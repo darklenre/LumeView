@@ -26,7 +26,8 @@ zip = { version = "0.6.6", default-features = false, features = ["deflate"] }
 
 # Printing through the XDG desktop portal (same ashpd as rfd, so no new crates).
 [target.'cfg(not(windows))'.dependencies]
-ashpd = { version = "0.11", default-features = false, features = ["async-std"] }
+# raw_handle + wayland: print dialog parented to the main window (x11:<xid> or xdg-foreign).
+ashpd = { version = "0.11", default-features = false, features = ["async-std", "raw_handle", "wayland"] }
 pollster = "0.4"
 
 [target.'cfg(windows)'.dependencies]

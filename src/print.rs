@@ -21,21 +21,38 @@ impl Default for Page {
     }
 }
 
-/// Shows the print dialog and prints. Ok(false) when the user cancels the dialog.
-pub fn print(pixels: &RgbaImage, title: &str) -> Result<bool, String> {
+/// Paper chosen in the print dialog and the portal's token for the matching print request.
+pub struct Prepared {
+    page: Page,
+    token: u32,
+}
+
+fn unavailable(_: ashpd::Error) -> String {
+    "A impressão requer o xdg-desktop-portal.".to_owned()
+}
+
+fn cancelled(error: &ashpd::Error) -> bool {
+    matches!(error, ashpd::Error::Response(ashpd::desktop::ResponseError::Cancelled))
+}
+
+/// Shows the desktop's print dialog attached to the main window; Ok(None) when cancelled.
+/// Like the file dialogs, this runs on the UI thread while the dialog is open.
+pub fn prepare(title: &str) -> Result<Option<Prepared>, String> {
     use ashpd::desktop::print::{Orientation, PageSetup, PrintProxy, Settings};
-    use ashpd::desktop::ResponseError;
-    let cancelled = |e: &ashpd::Error| matches!(e, ashpd::Error::Response(ResponseError::Cancelled));
-    let unavailable = |_: ashpd::Error| "A impressão requer o xdg-desktop-portal.".to_owned();
     pollster::block_on(async {
         let proxy = PrintProxy::new().await.map_err(unavailable)?;
+        // Kept alive until the dialog closes: on Wayland it holds the xdg-foreign export.
+        let parent = match crate::parent_window::get() {
+            Some(p) => ashpd::WindowIdentifier::from_raw_handle(&p.window, Some(&p.display)).await,
+            None => None,
+        };
         let request = proxy
-            .prepare_print(None, title, Settings::default(), PageSetup::default(), None, true)
+            .prepare_print(parent.as_ref(), title, Settings::default(), PageSetup::default(), None, true)
             .await
             .map_err(unavailable)?;
         let prepared = match request.response() {
             Ok(prepared) => prepared,
-            Err(e) if cancelled(&e) => return Ok(false),
+            Err(e) if cancelled(&e) => return Ok(None),
             Err(e) => return Err(e.to_string()),
         };
         let setup = &prepared.page_setup;
@@ -61,12 +78,21 @@ pub fn print(pixels: &RgbaImage, title: &str) -> Result<bool, String> {
             std::mem::swap(&mut page.width, &mut page.height);
             page.margins.rotate_right(1);
         }
+        Ok(Some(Prepared { page, token: prepared.token }))
+    })
+}
+
+/// Sends the image as a PDF with the settings chosen in `prepare`. Runs on a worker thread;
+/// Ok(false) if the portal reports the job as cancelled.
+pub fn print(pixels: &RgbaImage, title: &str, prepared: Prepared) -> Result<bool, String> {
+    pollster::block_on(async {
+        let proxy = ashpd::desktop::print::PrintProxy::new().await.map_err(unavailable)?;
         let mut file = tempfile::Builder::new()
             .prefix("lumeview-print-")
             .suffix(".pdf")
             .tempfile()
             .map_err(|e| e.to_string())?;
-        file.write_all(&pdf(pixels, page)?).map_err(|e| e.to_string())?;
+        file.write_all(&pdf(pixels, prepared.page)?).map_err(|e| e.to_string())?;
         file.as_file().sync_all().map_err(|e| e.to_string())?;
         let reopened = std::fs::File::open(file.path()).map_err(|e| e.to_string())?;
         let request = proxy

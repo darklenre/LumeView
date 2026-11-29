@@ -266,7 +266,7 @@ impl TextLayer {
             self.load_font();
         }
         if ui.button(t("Escolher fonte")).clicked() {
-            if let Some(path) = rfd::FileDialog::new()
+            if let Some(path) = crate::parent_window::file_dialog()
                 .add_filter("TrueType / OpenType", &["ttf", "otf"])
                 .pick_file()
             {

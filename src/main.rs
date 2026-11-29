@@ -4,6 +4,7 @@ mod text_layer;
 mod save_dialog;
 mod save_metadata;
 mod paint;
+mod parent_window;
 #[cfg(not(windows))]
 mod print;
 mod effects;
@@ -392,6 +393,7 @@ impl App {
             if binding!="Ctrl+Shift+S" {settings.shortcuts.entry("W".into()).or_insert(binding);}
         }
         ui_fonts::install(&cc.egui_ctx);
+        parent_window::remember(cc);
         cc.egui_ctx.set_theme(match settings.theme {
             Theme::Dark | Theme::Neon => egui::ThemePreference::Dark,
             Theme::Light => egui::ThemePreference::Light,
@@ -920,10 +922,16 @@ impl App {
                 .and_then(|p| p.file_name())
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "LumeView".into());
-            std::thread::spawn(move || {
-                let _ = tx.send(Message::Printed(print::print(&pixels, &title)));
-                ctx.request_repaint();
-            });
+            match print::prepare(&title) {
+                Ok(Some(prepared)) => {
+                    std::thread::spawn(move || {
+                        let _ = tx.send(Message::Printed(print::print(&pixels, &title, prepared)));
+                        ctx.request_repaint();
+                    });
+                }
+                Ok(None) => {}
+                Err(e) => self.fail(e),
+            }
         }
         #[cfg(windows)]
         std::thread::spawn(move || {
@@ -933,7 +941,7 @@ impl App {
         });
     }
     fn choose_open(&mut self) {
-        if let Some(p) = rfd::FileDialog::new()
+        if let Some(p) = parent_window::file_dialog()
             .add_filter(
                 t("Imagens"),
                 &[
@@ -1211,7 +1219,7 @@ impl App {
         let Some(prompt)=ai_webp::prompt(&self.image_info) else {return;};
         let source=self.source_path();
         let stem=source.as_deref().and_then(|p|p.file_stem()).unwrap_or_default().to_string_lossy();
-        let mut dialog=rfd::FileDialog::new().set_title(t("Salvar WebP com parâmetros de IA (80%)")).set_file_name(format!("{stem}-ai.webp")).add_filter("WebP", &["webp"]);
+        let mut dialog=parent_window::file_dialog().set_title(t("Salvar WebP com parâmetros de IA (80%)")).set_file_name(format!("{stem}-ai.webp")).add_filter("WebP", &["webp"]);
         if let Some(parent)=source.as_deref().and_then(|p|p.parent()) {dialog=dialog.set_directory(parent);}
         let Some(path)=dialog.save_file() else {return;};
         let tx=self.tx.clone();let context=self.loader.context();self.busy=true;self.saves.begin();
@@ -1287,7 +1295,7 @@ impl App {
             .and_then(|p| p.file_stem())
             .unwrap_or_default()
             .to_string_lossy();
-        let mut d = rfd::FileDialog::new()
+        let mut d = parent_window::file_dialog()
             .set_file_name(format!("{stem}-export.{}", format.ext()))
             .add_filter(format.coder(), &[format.ext()]);
         if let Some(p) = &self.path {
@@ -1493,7 +1501,7 @@ impl App {
         let Some(p) = self.path.clone() else {
             return;
         };
-        if let Some(dir) = rfd::FileDialog::new()
+        if let Some(dir) = parent_window::file_dialog()
             .set_title(if copy {
                 "Copiar para pasta"
             } else {
@@ -3326,7 +3334,7 @@ impl App {
                 Dialog::Panorama { files, vertical, gap, color } => {
                     ui.set_width(520.0);
                     if ui.button(t("Adicionar imagens")).clicked() {
-                        if let Some(selected) = rfd::FileDialog::new()
+                        if let Some(selected) = parent_window::file_dialog()
                             .add_filter(t("Imagens"), &["jpg","jpeg","png","webp","avif","gif","bmp","tif","tiff","heic","ico","svg","svgz"])
                             .pick_files() { files.extend(selected.into_iter().map(panorama::Input::File)); }
                     }
@@ -3367,10 +3375,10 @@ impl App {
                     ui.set_width(620.0);
                     egui::ScrollArea::vertical().max_height(500.0).show(ui,|ui| {
                     ui.label(format!("{} {}",files.len(),t("imagens selecionadas")));
-                    if ui.button(t("Selecionar imagens")).clicked(){if let Some(f)=rfd::FileDialog::new().pick_files(){*files=f;}}
+                    if ui.button(t("Selecionar imagens")).clicked(){if let Some(f)=parent_window::file_dialog().pick_files(){*files=f;}}
                     if ui.button(t("Usar imagens da pasta atual")).clicked(){*files=self.files.clone();}
                     ui.label(format!("{}: {}",t("Destino"),dest.display()));
-                    if ui.button(t("Escolher pasta de saída")).clicked(){if let Some(p)=rfd::FileDialog::new().pick_folder(){*dest=p;}}
+                    if ui.button(t("Escolher pasta de saída")).clicked(){if let Some(p)=parent_window::file_dialog().pick_folder(){*dest=p;}}
                     ui.checkbox(convert,t("Converter imagens"));
                     if *convert {
                         ui.horizontal(|ui|{ui.radio_value(format,Format::Jpeg,"JPEG");ui.radio_value(format,Format::Webp,"WebP");ui.radio_value(format,Format::Png,"PNG");ui.radio_value(format,Format::Jxl,"JPEG XL");});
