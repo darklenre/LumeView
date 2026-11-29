@@ -10,8 +10,8 @@ use crate::{
     backend::Format,
     effects,
     i18n::t,
-    keymap,
     model::Crop,
+    shortcuts,
 };
 use eframe::egui::{self, Color32, Pos2};
 use std::{path::Path, time::Instant};
@@ -123,7 +123,7 @@ impl App {
         if ui
             .add_enabled(
                 self.document.image.is_some(),
-                egui::Button::new(t("Imprimir")).shortcut_text(keymap::current_label("Ctrl+P")),
+                egui::Button::new(t("Imprimir")).shortcut_text(shortcuts::current_label("Ctrl+P")),
             )
             .clicked()
         {
@@ -370,7 +370,7 @@ impl App {
             ui.painter().layout_no_wrap(text, font.clone(), ui.visuals().text_color()).size().x
         };
         let width =
-            (measure(t("Atalhos")) + measure(keymap::current_label("F1")) + ui.spacing().item_spacing.x)
+            (measure(t("Atalhos")) + measure(shortcuts::current_label("F1")) + ui.spacing().item_spacing.x)
                 .max(measure(t("Sobre")))
                 + 2.0 * ui.spacing().button_padding.x
                 + 4.0;

@@ -9,9 +9,9 @@ use crate::{
         App,
     },
     backend::Format,
-    effects, keymap,
+    effects,
     model::{self, Fit},
-    paint, remove, text_layer, view_rotation,
+    paint, remove, shortcuts, text_layer, view_rotation,
 };
 use eframe::egui::{self, Color32, Key, Pos2, Rect, Stroke, Vec2};
 use image::RgbaImage;
@@ -138,7 +138,7 @@ impl App {
                 return None;
             }
         }
-        let (key, m) = keymap::remap(key, m, &self.settings.shortcuts)?;
+        let (key, m) = shortcuts::remap(key, m, &self.settings.shortcuts)?;
         // Any key resumes a paused slideshow, except the pause key itself (handled below).
         if self.slideshow.active && self.slideshow.paused && key != Key::F9 {
             self.slideshow.paused = false;

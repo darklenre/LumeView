@@ -8,7 +8,7 @@ use crate::{
         App,
     },
     i18n::{t, Language},
-    keymap, preferences,
+    preferences, shortcuts,
 };
 use eframe::egui::{self, Color32, Vec2};
 
@@ -174,14 +174,14 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui) {
     ui.separator();
     ui.label(t("Digite a tecla ou combinação, por exemplo Alt+K ou Ctrl+Shift+R."));
     ui.small(t("Navegação, área de transferência, Esc e Enter mantêm os atalhos padrão."));
-    for (action, default) in keymap::ACTIONS {
+    for (action, default) in shortcuts::ACTIONS {
         ui.horizontal(|ui| {
             ui.add_sized([255.0, 24.0], egui::Label::new(t(action)));
             let value = app.settings.shortcuts.entry((*default).into()).or_insert_with(|| (*default).into());
             ui.add(egui::TextEdit::singleline(value).desired_width(150.0));
         });
     }
-    if !keymap::validation(&app.settings.shortcuts) {
+    if !shortcuts::validation(&app.settings.shortcuts) {
         ui.colored_label(
             Color32::RED,
             t("Atalho inválido, reservado ou repetido. Os padrões serão usados até corrigir."),

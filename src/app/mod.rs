@@ -7,8 +7,8 @@ pub(crate) mod state;
 pub(crate) mod ui;
 
 use crate::{
-    cat_icon, dialog_art, editor, i18n, jobs, keymap, loader, model, paint, platform, save_guard, text_layer,
-    tiles, ui_fonts, view_rotation,
+    cat_icon, dialog_art, editor, i18n, jobs, loader, model, paint, platform, save_guard, shortcuts,
+    text_layer, tiles, ui_fonts, view_rotation,
 };
 use dialogs::Dialog;
 use eframe::egui::{self, Color32, Key, Rect, Stroke, Vec2};
@@ -401,7 +401,7 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        keymap::set_current(&self.settings.shortcuts);
+        shortcuts::set_current(&self.settings.shortcuts);
         let down = platform::pause_key_down();
         if down
             && !self.slideshow.pause_down

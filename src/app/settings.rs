@@ -3,9 +3,8 @@
 use crate::{
     backend::{self, Format},
     i18n::{self, Language},
-    keymap,
     model::Fit,
-    save_dialog,
+    save_dialog, shortcuts,
 };
 
 #[derive(Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -98,8 +97,8 @@ impl Settings {
             .and_then(|s| s.get_string("settings"))
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_else(|| Settings { language: i18n::system_language(), ..Settings::default() });
-        keymap::migrate_jpeg_shortcut(&mut settings.shortcuts);
-        keymap::preserve_existing_x_shortcut(&mut settings.shortcuts);
+        shortcuts::migrate_jpeg_shortcut(&mut settings.shortcuts);
+        shortcuts::preserve_existing_x_shortcut(&mut settings.shortcuts);
         if let Some(binding) = settings.shortcuts.remove("Ctrl+Shift+S") {
             if binding != "Ctrl+Shift+S" {
                 settings.shortcuts.entry("W".into()).or_insert(binding);

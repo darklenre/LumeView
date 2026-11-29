@@ -1,7 +1,7 @@
 //! The keyboard shortcuts dialog (F1).
 
 use super::Outcome;
-use crate::{dialog_art, i18n::t, icons, keymap, platform};
+use crate::{dialog_art, i18n::t, icons, platform, shortcuts};
 use eframe::egui::{self, Color32, Pos2, Rect, Vec2};
 
 /// Lists the shortcuts with the kitten artwork overlaid beside the Page Down row.
@@ -31,7 +31,7 @@ pub(super) fn show(ui: &mut egui::Ui, shortcuts_art: Option<&egui::TextureHandle
             ("F9","Pausar / continuar apresentação"),
             ("Pause (Windows)","Pausar apresentação; outra tecla continua"),
         ].into_iter().filter(|(k,_)|platform::PAUSE_KEY_AVAILABLE||*k!="Pause (Windows)"){
-            ui.horizontal_wrapped(|ui|{icons::shortcut(ui,&keymap::current_label(&t(k)));ui.label(t(v));});
+            ui.horizontal_wrapped(|ui|{icons::shortcut(ui,&shortcuts::current_label(&t(k)));ui.label(t(v));});
             if k=="Page Down / Page Up" {
                 art_bounds=Some(Rect::from_min_size(
                     Pos2::new(ui.max_rect().right()-dialog_art::DISPLAY_SIZE,ui.cursor().top()),

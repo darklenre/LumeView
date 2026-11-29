@@ -1,6 +1,6 @@
 //! Small widgets shared by dialogs, menus, the toolbar and the status bar.
 
-use crate::{i18n::t, icons, keymap};
+use crate::{i18n::t, icons, shortcuts};
 use eframe::egui::{self, Color32, Key, Sense, Stroke, Vec2};
 
 pub(crate) fn dialog_header(ui: &mut egui::Ui, title: &str) -> bool {
@@ -80,7 +80,7 @@ pub(crate) fn key_number(k: Key) -> Option<usize> {
 }
 pub(crate) fn item(ui: &mut egui::Ui, label: &str, shortcut: &str) -> bool {
     let clicked =
-        ui.add(egui::Button::new(t(label)).shortcut_text(keymap::current_label(shortcut))).clicked();
+        ui.add(egui::Button::new(t(label)).shortcut_text(shortcuts::current_label(shortcut))).clicked();
     if clicked {
         ui.close_menu();
     }
