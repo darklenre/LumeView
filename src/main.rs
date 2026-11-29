@@ -14,6 +14,7 @@ mod i18n;
 mod icons;
 mod image_details;
 mod information_panel;
+mod jobs;
 mod jxl_metadata;
 mod keymap;
 mod loader;
@@ -44,7 +45,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
-        mpsc, Arc,
+        Arc,
     },
     time::{Duration, Instant},
 };
@@ -375,8 +376,7 @@ struct App {
     loading: Option<(u64, Instant)>,
     texture_cache: VecDeque<(u64, egui::TextureHandle)>,
     menu_bottom: f32,
-    tx: mpsc::Sender<Message>,
-    rx: mpsc::Receiver<Message>,
+    jobs: jobs::Jobs<Message>,
     slide: bool,
     paused: bool,
     last_slide: Instant,
@@ -410,7 +410,6 @@ impl App {
             Theme::Light => egui::ThemePreference::Light,
             Theme::System => egui::ThemePreference::System,
         });
-        let (tx, rx) = mpsc::channel();
         let mut app = Self {
             editor: editor::Editor::new(),
             animation: None,
@@ -486,8 +485,7 @@ impl App {
             loading: None,
             texture_cache: VecDeque::new(),
             menu_bottom: 25.0,
-            tx,
-            rx,
+            jobs: jobs::Jobs::new(cc.egui_ctx.clone()),
             slide: false,
             paused: false,
             last_slide: Instant::now(),
@@ -572,12 +570,7 @@ impl App {
         if comic::supported(&p) {
             self.loading = None;
             self.busy = true;
-            let tx = self.tx.clone();
-            let ctx = self.loader.context();
-            std::thread::spawn(move || {
-                let _ = tx.send(Message::Book(comic::Book::open(p)));
-                ctx.request_repaint();
-            });
+            self.jobs.spawn(move || Message::Book(comic::Book::open(p)));
             return;
         }
         self.book = None;
@@ -633,12 +626,8 @@ impl App {
         self.animation = None;
         self.animation_generation = self.animation_generation.wrapping_add(1);
         if self.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif")) {
-            let (tx, ctx, path, generation) =
-                (self.tx.clone(), ctx.clone(), p.clone(), self.animation_generation);
-            std::thread::spawn(move || {
-                let _ = tx.send(Message::Animation(generation, animation::load(&path)));
-                ctx.request_repaint();
-            });
+            let (path, generation) = (p.clone(), self.animation_generation);
+            self.jobs.spawn(move || Message::Animation(generation, animation::load(&path)));
         }
         self.loading = None;
         self.tiles.clear();
@@ -713,7 +702,8 @@ impl App {
                 Err(e) => self.fail(e),
             }
         }
-        while let Ok(m) = self.rx.try_recv() {
+        let pending: Vec<Message> = self.jobs.drain().collect();
+        for m in pending {
             let save_result = match &m {
                 Message::Saved(_, result) | Message::Export(result) => Some(result.is_ok()),
                 Message::Lossless(result) => Some(result.is_ok()),
@@ -922,12 +912,10 @@ impl App {
         self.request_load(self.files[self.index].clone());
         self.last_slide = Instant::now();
     }
-    fn print_image(&mut self, ctx: &egui::Context) {
+    fn print_image(&mut self) {
         let Some(pixels) = self.image.clone() else {
             return;
         };
-        let tx = self.tx.clone();
-        let ctx = ctx.clone();
         #[cfg(not(windows))]
         {
             let title = self
@@ -938,21 +926,14 @@ impl App {
                 .unwrap_or_else(|| "LumeView".into());
             match print::prepare(&title) {
                 Ok(Some(prepared)) => {
-                    std::thread::spawn(move || {
-                        let _ = tx.send(Message::Printed(print::print(&pixels, &title, prepared)));
-                        ctx.request_repaint();
-                    });
+                    self.jobs.spawn(move || Message::Printed(print::print(&pixels, &title, prepared)));
                 }
                 Ok(None) => {}
                 Err(e) => self.fail(e),
             }
         }
         #[cfg(windows)]
-        std::thread::spawn(move || {
-            let result = backend::print_image(&pixels);
-            let _ = tx.send(Message::Print(result));
-            ctx.request_repaint();
-        });
+        self.jobs.spawn(move || Message::Print(backend::print_image(&pixels)));
     }
     fn choose_open(&mut self) {
         if let Some(p) = parent_window::file_dialog()
@@ -1016,10 +997,7 @@ impl App {
         };
         self.busy = true;
         self.saves.begin();
-        let tx = self.tx.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(Message::Lossless(backend::save_lossless_rotation(&path, degrees)));
-        });
+        self.jobs.spawn(move || Message::Lossless(backend::save_lossless_rotation(&path, degrees)));
     }
     fn crop_choices(&mut self, ui: &mut egui::Ui, lossless: bool) {
         for (n, (label, ratio)) in RATIOS.iter().enumerate() {
@@ -1100,7 +1078,7 @@ impl App {
         let entire = Crop { x: 0, y: 0, w, h };
         self.selection = if self.selection == Some(entire) { None } else { Some(entire) };
     }
-    fn apply_effect(&mut self, ctx: &egui::Context, effect: effects::Effect) {
+    fn apply_effect(&mut self, effect: effects::Effect) {
         if self.busy {
             return;
         }
@@ -1108,12 +1086,9 @@ impl App {
             return;
         };
         self.busy = true;
-        let tx = self.tx.clone();
-        let context = ctx.clone();
-        std::thread::spawn(move || {
+        self.jobs.spawn(move || {
             let pixels = effects::apply(&source, effect);
-            let _ = tx.send(Message::Painted(source, Ok(pixels)));
-            context.request_repaint();
+            Message::Painted(source, Ok(pixels))
         });
     }
     fn edit(&mut self, ctx: &egui::Context, f: impl FnOnce(&RgbaImage) -> RgbaImage) {
@@ -1174,11 +1149,7 @@ impl App {
             };
             self.busy = true;
             self.saves.begin();
-            let tx = self.tx.clone();
-            std::thread::spawn(move || {
-                let r = backend::save_lossless_crop(&p, c);
-                let _ = tx.send(Message::Lossless(r));
-            });
+            self.jobs.spawn(move || Message::Lossless(backend::save_lossless_crop(&p, c)));
         } else {
             self.edit(ctx, |im| image::imageops::crop_imm(im, c.x, c.y, c.w, c.h).to_image());
         }
@@ -1198,10 +1169,8 @@ impl App {
             let undo = self.file_undo.take().unwrap();
             self.busy = true;
             self.saves.begin();
-            let tx = self.tx.clone();
-            std::thread::spawn(move || {
-                let r = undo.restore().and_then(|p| backend::load(&p).map(|im| (p, im)));
-                let _ = tx.send(Message::Restore(r));
+            self.jobs.spawn(move || {
+                Message::Restore(undo.restore().and_then(|p| backend::load(&p).map(|im| (p, im))))
             });
         }
     }
@@ -1221,13 +1190,8 @@ impl App {
         };
         let path =
             self.path.clone().or_else(|| self.book.as_ref().and_then(|b| b.pages.get(self.index).cloned()));
-        let tx = self.tx.clone();
-        let ctx = self.loader.context();
         self.busy = true;
-        std::thread::spawn(move || {
-            let _ = tx.send(Message::Information(image_details::information(path.as_deref(), &pixels)));
-            ctx.request_repaint();
-        });
+        self.jobs.spawn(move || Message::Information(image_details::information(path.as_deref(), &pixels)));
     }
     fn export_ai_webp(&mut self) {
         if self.busy {
@@ -1251,15 +1215,10 @@ impl App {
         let Some(path) = dialog.save_file() else {
             return;
         };
-        let tx = self.tx.clone();
-        let context = self.loader.context();
         self.busy = true;
         self.saves.begin();
-        std::thread::spawn(move || {
-            let result = ai_webp::export(&pixels, &path, &prompt, Format::Webp, 80, true);
-            let _ = tx.send(Message::Export(result));
-            context.request_repaint();
-        });
+        self.jobs
+            .spawn(move || Message::Export(ai_webp::export(&pixels, &path, &prompt, Format::Webp, 80, true)));
     }
     fn save_original(&mut self) {
         if self.image.is_none() || self.busy {
@@ -1298,19 +1257,16 @@ impl App {
                         choice.quality.unwrap_or(last_quality)
                     };
                     let pixels = self.image.clone().unwrap();
-                    let tx = self.tx.clone();
-                    let context = self.loader.context();
                     self.busy = true;
                     self.saves.begin();
-                    std::thread::spawn(move || {
+                    self.jobs.spawn(move || {
                         let result = match source.as_deref().filter(|_| choice.preserve_metadata) {
                             Some(source) => {
                                 save_metadata::save(&pixels, source, &choice.path, choice.format, quality)
                             }
                             None => backend::export(&pixels, &choice.path, choice.format, quality),
                         };
-                        let _ = tx.send(Message::Saved(choice.path, result));
-                        context.request_repaint();
+                        Message::Saved(choice.path, result)
                     });
                 }
                 Ok(None) => {}
@@ -1356,7 +1312,6 @@ impl App {
         };
         self.busy = true;
         self.saves.begin();
-        let tx = self.tx.clone();
         let q = quality.unwrap_or_else(|| self.settings.export_quality(format));
         let source = preserve_metadata
             .then(|| {
@@ -1365,14 +1320,12 @@ impl App {
                     .or_else(|| self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned()))
             })
             .flatten();
-        let context = self.loader.context();
-        std::thread::spawn(move || {
+        self.jobs.spawn(move || {
             let result = match source.as_deref() {
                 Some(source) => save_metadata::save(&im, source, &p, format, q),
                 None => backend::export(&im, &p, format, q),
             };
-            let _ = tx.send(Message::Export(result));
-            context.request_repaint();
+            Message::Export(result)
         });
     }
     fn toggle_fullscreen(&mut self, ctx: &egui::Context) {
@@ -1641,10 +1594,10 @@ impl App {
         self.busy = true;
         self.saves.begin();
         self.batch_progress = Some((0, files.len()));
-        let tx = self.tx.clone();
+        let reporter = self.jobs.sender();
         let cancel = Arc::new(AtomicBool::new(false));
         self.batch_cancel = Some(cancel.clone());
-        std::thread::spawn(move || {
+        self.jobs.spawn(move || {
             let mut errors = vec![];
             let total = files.len();
             for (n, p) in files.iter().enumerate() {
@@ -1657,7 +1610,7 @@ impl App {
                         let extension = p.extension().unwrap_or_default().to_string_lossy();
                         let name = naming.filename(n, &extension)?;
                         let new = batch::rename_file(p, &name)?;
-                        let _ = tx.send(Message::BatchRenamed(p.clone(), new));
+                        reporter.send(Message::BatchRenamed(p.clone(), new));
                         return Ok(());
                     }
                     let source_extension = p.extension().unwrap_or_default().to_string_lossy();
@@ -1700,9 +1653,9 @@ impl App {
                 if let Err(e) = r {
                     errors.push(format!("{}: {e}", p.display()));
                 }
-                let _ = tx.send(Message::BatchProgress(n + 1, total));
+                reporter.send(Message::BatchProgress(n + 1, total));
             }
-            let _ = tx.send(Message::BatchDone(errors));
+            Message::BatchDone(errors)
         });
     }
 
@@ -1873,7 +1826,7 @@ impl App {
                 }
                 match key {
                     Key::O => self.choose_open(),
-                    Key::P => self.print_image(ctx),
+                    Key::P => self.print_image(),
                     Key::A => self.select_entire_image(),
                     Key::C | Key::Insert => self.clipboard_copy(),
                     Key::V => self.clipboard_paste(ctx),
@@ -1884,7 +1837,7 @@ impl App {
                     Key::H => {
                         self.set_fit(Fit::Original);
                     }
-                    Key::G => self.apply_effect(ctx, effects::Effect::Grayscale),
+                    Key::G => self.apply_effect(effects::Effect::Grayscale),
                     Key::R => {
                         let (w, h) = self.dimensions();
                         self.dialog = Some(Dialog::Resize(w.to_string(), h.to_string(), true));
@@ -2123,7 +2076,7 @@ impl App {
                                     .clicked()
                                 {
                                     ui.close_menu();
-                                    self.print_image(ctx);
+                                    self.print_image();
                                 }
                                 if item(ui, "Renomear", "F2") {
                                     if let Some(p) = &self.path {
@@ -2291,13 +2244,13 @@ impl App {
                                 });
                                 ui.menu_button(t("Efeitos"), |ui| {
                                     if item(ui, "Preto e branco", "Ctrl+G") {
-                                        self.apply_effect(ctx, effects::Effect::Grayscale);
+                                        self.apply_effect(effects::Effect::Grayscale);
                                     }
                                     if item(ui, "Sépia", "") {
-                                        self.apply_effect(ctx, effects::Effect::Sepia);
+                                        self.apply_effect(effects::Effect::Sepia);
                                     }
                                     if item(ui, "Negativo", "") {
-                                        self.apply_effect(ctx, effects::Effect::Negative);
+                                        self.apply_effect(effects::Effect::Negative);
                                     }
                                     for (label, effect) in [
                                         (
@@ -2907,9 +2860,7 @@ impl App {
                     let tolerance = self.editor.tolerance;
                     let path = std::mem::take(&mut self.editor.path);
                     self.busy = true;
-                    let tx = self.tx.clone();
-                    let context = ctx.clone();
-                    std::thread::spawn(move || {
+                    self.jobs.spawn(move || {
                         let mut pixels = (*im).clone();
                         let mut result = Ok(());
                         match tool {
@@ -2935,8 +2886,7 @@ impl App {
                             ),
                             _ => {}
                         }
-                        let _ = tx.send(Message::Painted(im, result.map(|_| pixels)));
-                        context.request_repaint();
+                        Message::Painted(im, result.map(|_| pixels))
                     });
                 }
                 self.editor.reset_gesture();
@@ -3754,7 +3704,7 @@ impl App {
                 },
                 Dialog::Effect(adjustment) => {
                     ui.set_width(380.0);
-                    if adjustment.ui(ui) { self.apply_effect(ctx, adjustment.effect); keep=false; }
+                    if adjustment.ui(ui) { self.apply_effect(adjustment.effect); keep=false; }
                 },
                 Dialog::Resize(w,h,locked)=>{
                     let (ow,oh)=self.dimensions();
@@ -3854,12 +3804,12 @@ impl App {
                     ui.set_width(440.0);ui.label(t("Substituir o arquivo atual pelas alterações?"));dialog_file(ui,path);
                     ui.small(t("O formato real será mantido. Formatos com perdas serão recomprimidos e os metadados serão removidos."));
                     if ui.button(t("Salvar")).clicked(){
-                        if let Some(pixels)=self.image.clone(){let path=path.clone();let tx=self.tx.clone();let ctx=ctx.clone();let quality=match path.extension().and_then(|ext|ext.to_str()).map(str::to_ascii_lowercase).as_deref(){
+                        if let Some(pixels)=self.image.clone(){let path=path.clone();let quality=match path.extension().and_then(|ext|ext.to_str()).map(str::to_ascii_lowercase).as_deref(){
                                 Some("webp")=>self.settings.webp_quality,
                                 Some("jxl")=>self.settings.jxl_quality,
                                 _=>self.settings.jpeg_quality,
                             };self.busy=true;self.saves.begin();
-                            std::thread::spawn(move||{let result=image_details::save_original(&pixels,&path,quality);let _=tx.send(Message::Saved(path,result));ctx.request_repaint();});}
+                            self.jobs.spawn(move||{let result=image_details::save_original(&pixels,&path,quality);Message::Saved(path,result)});}
                         keep=false;
                     }
                 },
@@ -4062,8 +4012,7 @@ impl App {
                     if ui.add_enabled(files.len() >= 2 && parsed_gap.is_some(),egui::Button::new(t("Criar panorama"))).clicked() {
                         let (files,vertical,gap,color) = (files.clone(),*vertical,parsed_gap.unwrap(),*color);
                         self.busy = true;
-                        let tx = self.tx.clone();
-                        std::thread::spawn(move || { let _ = tx.send(Message::Panorama(panorama::create(&files,vertical,gap,color))); });
+                        self.jobs.spawn(move || Message::Panorama(panorama::create(&files,vertical,gap,color)));
                         keep = false;
                     }
                 },
@@ -4378,9 +4327,7 @@ impl eframe::App for App {
                         text.pixels,
                     ) {
                         self.busy = true;
-                        let tx = self.tx.clone();
-                        let context = ctx.clone();
-                        std::thread::spawn(move || {
+                        self.jobs.spawn(move || {
                             let mut result = (*im).clone();
                             image::imageops::overlay(
                                 &mut result,
@@ -4388,8 +4335,7 @@ impl eframe::App for App {
                                 i64::from(text.position[0] - text.inset),
                                 i64::from(text.position[1] - text.inset),
                             );
-                            let _ = tx.send(Message::Painted(im, Ok(result)));
-                            context.request_repaint();
+                            Message::Painted(im, Ok(result))
                         });
                     }
                 }
@@ -4417,13 +4363,10 @@ impl eframe::App for App {
                         .filter(|im| floating.image.upgrade().is_some_and(|source| Arc::ptr_eq(&source, im)))
                     {
                         self.busy = true;
-                        let tx = self.tx.clone();
-                        let context = ctx.clone();
-                        std::thread::spawn(move || {
+                        self.jobs.spawn(move || {
                             let pixels =
                                 paint::transfer(&im, floating.source, floating.offset, floating.copy);
-                            let _ = tx.send(Message::Painted(im, Ok(pixels)));
-                            context.request_repaint();
+                            Message::Painted(im, Ok(pixels))
                         });
                     }
                 }
