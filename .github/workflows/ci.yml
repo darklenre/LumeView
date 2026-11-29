@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install build tools
+        run: pacman -Syu --noconfirm --needed git
+
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          source packaging/arch/PKGBUILD
+          # rust explicitly: as a provider of "cargo" pacman could pick rustup, which has no toolchain.
+          # ttf-dejavu gives the font tests something to resolve.
+          pacman -S --noconfirm --needed rust ttf-dejavu "${depends[@]}" "${checkdepends[@]}"
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --bin lumeview
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Clippy
+        run: cargo clippy --bin lumeview -- -D warnings
+
+      - name: Build tests
+        run: cargo test --bin lumeview --no-run
