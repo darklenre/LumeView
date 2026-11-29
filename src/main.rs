@@ -905,7 +905,7 @@ impl App {
     fn choose_open(&mut self) {
         if let Some(p) = rfd::FileDialog::new()
             .add_filter(
-                "Imagens",
+                t("Imagens"),
                 &[
                     "jpg", "jpeg", "png", "webp", "jxl", "avif", "gif", "bmp", "tif", "tiff", "heic",
                     "ico", "svg", "svgz", "cbz",

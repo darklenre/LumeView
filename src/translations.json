@@ -1,4 +1,9 @@
 {
+  "Rename file": ["Renombrar archivo", "Renommer le fichier"],
+  "Delete file": ["Eliminar archivo", "Supprimer le fichier"],
+  "LumeView · Shortcuts": ["LumeView · Atajos", "LumeView · Raccourcis"],
+  "Images": ["Imágenes", "Images"],
+  "JPEG/WebP open directly. ImageMagick handles additional formats and export on demand. jpegtran crops and rotates JPEG without recompression.": ["JPEG/WebP se abren directamente. ImageMagick gestiona formatos adicionales y la exportación bajo demanda. jpegtran recorta y gira JPEG sin recompresión.", "JPEG/WebP s'ouvrent directement. ImageMagick prend en charge les formats supplémentaires et l'exportation à la demande. jpegtran recadre et fait pivoter les JPEG sans recompression."],
   "Preserve metadata": ["Conservar metadatos", "Conserver les métadonnées"],
   "Metadata exceeds the JPEG EXIF limit. Choose another format.": ["Los metadatos superan el límite EXIF de JPEG. Elige otro formato.", "Les métadonnées dépassent la limite EXIF du JPEG. Choisissez un autre format."],
   "Lossless (WebP / JPEG XL)": ["Sin pérdida (WebP / JPEG XL)", "Sans perte (WebP / JPEG XL)"],

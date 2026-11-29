@@ -416,6 +416,11 @@ fn english(text: &str) -> String {
         ("Excluir permanentemente", "Delete permanently"),
         ("Abrir imagem", "Open image"),
         ("Renomear", "Rename"),
+        ("Renomear arquivo", "Rename file"),
+        ("Excluir arquivo", "Delete file"),
+        ("LumeView · Atalhos", "LumeView · Shortcuts"),
+        ("Imagens", "Images"),
+        ("JPEG/WebP são abertos diretamente. ImageMagick atende formatos adicionais e exportação sob demanda. jpegtran realiza recorte e rotação JPEG sem recompressão.", "JPEG/WebP open directly. ImageMagick handles additional formats and export on demand. jpegtran crops and rotates JPEG without recompression."),
         ("Abrir", "Open"),
         ("Desfazer", "Undo"),
         ("Refazer", "Redo"),
@@ -552,6 +557,12 @@ mod tests {
         for language in [Language::Spanish, Language::French] {
             let saved = serde_json::to_string(&language).unwrap();
             assert!(serde_json::from_str::<Language>(&saved).unwrap() == language);
+        }
+        assert_eq!(t("Excluir arquivo"), "Supprimer le fichier");
+        assert_eq!(t("Imagens"), "Images");
+        set_language(Language::English);
+        for (source, english) in [("Renomear arquivo", "Rename file"), ("LumeView · Atalhos", "LumeView · Shortcuts")] {
+            assert_eq!(t(source), english);
         }
         set_language(Language::Portuguese);
         assert_eq!(t("Arquivo"), "Arquivo");
