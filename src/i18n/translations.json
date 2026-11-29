@@ -1,0 +1,2420 @@
+{
+  "1  Tamanho original (1:1)": {
+    "en": "1  Original size (1:1)",
+    "es": "1  Tamaño original (1:1)",
+    "fr": "1  Taille d’origine (1:1)",
+    "it": "1  Dimensione originale (1:1)"
+  },
+  "2  Ajustar apenas imagens grandes": {
+    "en": "2  Fit large images only",
+    "es": "2  Ajustar solo imágenes grandes",
+    "fr": "2  Adapter uniquement les grandes images",
+    "it": "2  Adatta solo le immagini grandi"
+  },
+  "3  Ajustar todas à janela": {
+    "en": "3  Fit all images to window",
+    "es": "3  Ajustar todas a la ventana",
+    "fr": "3  Adapter toutes les images à la fenêtre",
+    "it": "3  Adatta tutte le immagini alla finestra"
+  },
+  "4  Esticar à janela": {
+    "en": "4  Stretch to window",
+    "es": "4  Estirar a la ventana",
+    "fr": "4  Étirer à la fenêtre",
+    "it": "4  Estendi alla finestra"
+  },
+  "5  Ajustar largura": {
+    "en": "5  Fit width",
+    "es": "5  Ajustar ancho",
+    "fr": "5  Adapter à la largeur",
+    "it": "5  Adatta alla larghezza"
+  },
+  "50% reduz largura e altura pela metade.": {
+    "en": "50% halves both width and height.",
+    "es": "50% reduce a la mitad el ancho y la altura.",
+    "fr": "50 % réduit de moitié la largeur et la hauteur.",
+    "it": "50% dimezza sia la larghezza sia l'altezza."
+  },
+  "6  Ajustar altura": {
+    "en": "6  Fit height",
+    "es": "6  Ajustar alto",
+    "fr": "6  Adapter à la hauteur",
+    "it": "6  Adatta all'altezza"
+  },
+  "7  Ajustar lado menor": {
+    "en": "7  Fit shorter side",
+    "es": "7  Ajustar lado menor",
+    "fr": "7  Adapter au côté le plus court",
+    "it": "7  Adatta il lato più corto"
+  },
+  "A imagem ainda está sendo salva.": {
+    "en": "The image is still being saved.",
+    "es": "La imagen todavía se está guardando.",
+    "fr": "L’image est en cours d’enregistrement.",
+    "it": "L'immagine è ancora in fase di salvataggio."
+  },
+  "A impressão requer o xdg-desktop-portal.": {
+    "en": "Printing requires xdg-desktop-portal.",
+    "es": "La impresión requiere xdg-desktop-portal.",
+    "fr": "L'impression nécessite xdg-desktop-portal.",
+    "it": "La stampa richiede xdg-desktop-portal."
+  },
+  "A numeração será aplicada aos arquivos exportados; originais preservados.": {
+    "en": "Numbering applies to exported files; originals are preserved.",
+    "es": "La numeración se aplica a los archivos exportados; se conservan los originales.",
+    "fr": "La numérotation s’applique aux fichiers exportés ; les originaux sont conservés.",
+    "it": "La numerazione si applica ai file esportati; gli originali vengono conservati."
+  },
+  "A opção sem perdas está disponível para WebP e JPEG XL.": {
+    "en": "Lossless mode is available for WebP and JPEG XL.",
+    "es": "El modo sin pérdida está disponible para WebP y JPEG XL.",
+    "fr": "Le mode sans perte est disponible pour WebP et JPEG XL.",
+    "it": "La modalità senza perdita è disponibile per WebP e JPEG XL."
+  },
+  "A ordem abaixo define a sequência das imagens.": {
+    "en": "The order below defines the image sequence.",
+    "es": "El orden siguiente define la secuencia de imágenes.",
+    "fr": "L’ordre ci-dessous définit la séquence des images.",
+    "it": "L'ordine qui sotto definisce la sequenza delle immagini."
+  },
+  "Abra uma imagem ou cole da área de transferência.": {
+    "en": "Open an image or paste from the clipboard.",
+    "es": "Abre una imagen o pégala desde el portapapeles.",
+    "fr": "Ouvrez une image ou collez-la depuis le presse-papiers.",
+    "it": "Apri un'immagine o incollala dagli appunti."
+  },
+  "Abrir": {
+    "en": "Open",
+    "es": "Abrir",
+    "fr": "Ouvrir",
+    "it": "Apri"
+  },
+  "Abrir em outra janela": {
+    "en": "Open in another window",
+    "es": "Abrir en otra ventana",
+    "fr": "Ouvrir dans une autre fenêtre",
+    "it": "Apri in un'altra finestra"
+  },
+  "Abrir imagem": {
+    "en": "Open image",
+    "es": "Imagen abierta",
+    "fr": "Image ouverte",
+    "it": "Apri immagine"
+  },
+  "Abrir outra imagem": {
+    "en": "Open another image",
+    "es": "Abrir otra imagen",
+    "fr": "Ouvrir une autre image",
+    "it": "Apri un'altra immagine"
+  },
+  "Adicionar imagem aberta": {
+    "en": "Add open image",
+    "es": "Añadir imagen abierta",
+    "fr": "Ajouter l’image ouverte",
+    "it": "Aggiungi l'immagine aperta"
+  },
+  "Adicionar imagens": {
+    "en": "Add images",
+    "es": "Añadir imágenes",
+    "fr": "Ajouter des images",
+    "it": "Aggiungi immagini"
+  },
+  "Aguardar": {
+    "en": "Wait",
+    "es": "Esperar",
+    "fr": "Attendre",
+    "it": "Attendi"
+  },
+  "Ajuda": {
+    "en": "Help",
+    "es": "Ayuda",
+    "fr": "Aide",
+    "it": "Aiuto"
+  },
+  "Ajustar": {
+    "en": "Fit to window",
+    "es": "Ajustar a la ventana",
+    "fr": "Adapter à la fenêtre",
+    "it": "Adatta alla finestra"
+  },
+  "Ajustar tamanho: pincel, carimbo e correção localizada; dureza: somente pincel": {
+    "en": "Adjust size: brush, clone stamp and spot healing; hardness: brush only",
+    "es": "Ajustar tamaño: pincel, tampón y corrector puntual; dureza: solo pincel",
+    "fr": "Régler la taille : pinceau, tampon et correcteur localisé ; dureté : pinceau uniquement",
+    "it": "Regola la dimensione: pennello, timbro clone e correzione puntuale; durezza: solo pennello"
+  },
+  "Alinhamento do texto": {
+    "en": "Text alignment",
+    "es": "Alineación del texto",
+    "fr": "Alignement du texte",
+    "it": "Allineamento del testo"
+  },
+  "Alt + arrastar botão direito": {
+    "en": "Alt + right-drag",
+    "es": "Alt + arrastrar con botón derecho",
+    "fr": "Alt + glisser avec le bouton droit",
+    "it": "Alt + trascinamento destro"
+  },
+  "Alt + setas": {
+    "en": "Alt + arrows",
+    "es": "Alt + flechas",
+    "fr": "Alt + flèches",
+    "it": "Alt + frecce"
+  },
+  "Alt+clique define a origem do carimbo.": {
+    "en": "Alt+click sets the clone source.",
+    "es": "Alt+clic establece el origen de clonación.",
+    "fr": "Alt+clic définit la source de duplication.",
+    "it": "Alt+clic imposta l'origine del timbro clone."
+  },
+  "Alterar a extensão não converte o formato da imagem.": {
+    "en": "Changing the extension does not convert the image format.",
+    "es": "Cambiar la extensión no convierte el formato de la imagen.",
+    "fr": "Modifier l’extension ne convertit pas le format de l’image.",
+    "it": "Cambiare l'estensione non converte il formato dell'immagine."
+  },
+  "Alterar largura / altura da seleção": {
+    "en": "Change selection width / height",
+    "es": "Cambiar ancho / alto de selección",
+    "fr": "Modifier la largeur / hauteur de la sélection",
+    "it": "Cambia larghezza / altezza della selezione"
+  },
+  "Alterações não salvas": {
+    "en": "Unsaved changes",
+    "es": "Cambios sin guardar",
+    "fr": "Modifications non enregistrées",
+    "it": "Modifiche non salvate"
+  },
+  "Alternar zoom entre centro e canto superior esquerdo": {
+    "en": "Toggle zoom between center and top-left corner",
+    "es": "Alternar el zoom entre el centro y la esquina superior izquierda",
+    "fr": "Basculer le zoom entre le centre et le coin supérieur gauche",
+    "it": "Alterna lo zoom tra centro e angolo in alto a sinistra"
+  },
+  "Altura": {
+    "en": "Height",
+    "es": "Alto",
+    "fr": "Hauteur",
+    "it": "Altezza"
+  },
+  "Ampliar": {
+    "en": "Zoom in",
+    "es": "Ampliar",
+    "fr": "Zoom avant",
+    "it": "Ingrandisci"
+  },
+  "Ampliar / reduzir": {
+    "en": "Zoom in / out",
+    "es": "Ampliar / reducir",
+    "fr": "Zoom avant / arrière",
+    "it": "Ingrandisci / riduci"
+  },
+  "Anterior": {
+    "en": "Previous",
+    "es": "Anterior",
+    "fr": "Précédente",
+    "it": "Precedente"
+  },
+  "Aparência": {
+    "en": "Appearance",
+    "es": "Apariencia",
+    "fr": "Apparence",
+    "it": "Aspetto"
+  },
+  "Aplicar": {
+    "en": "Apply",
+    "es": "Aplicar",
+    "fr": "Appliquer",
+    "it": "Applica"
+  },
+  "Aplicar recorte": {
+    "en": "Apply selection",
+    "es": "Aplicar recorte",
+    "fr": "Appliquer le recadrage",
+    "it": "Applica selezione"
+  },
+  "Aplicar recorte selecionado": {
+    "en": "Apply selection",
+    "es": "Aplicar recorte",
+    "fr": "Appliquer le recadrage",
+    "it": "Applica selezione"
+  },
+  "Apresentação": {
+    "en": "Slideshow",
+    "es": "Presentación",
+    "fr": "Diaporama",
+    "it": "Presentazione"
+  },
+  "Arquivo": {
+    "en": "File",
+    "es": "Archivo",
+    "fr": "Fichier",
+    "it": "File"
+  },
+  "Arquivo não encontrado.": {
+    "en": "File not found.",
+    "es": "Archivo no encontrado.",
+    "fr": "Fichier introuvable.",
+    "it": "File non trovato."
+  },
+  "Arquivo renomeado. O conteúdo e o formato não foram convertidos.": {
+    "en": "File renamed. Its content and format were not converted.",
+    "es": "Archivo renombrado. Su contenido y formato no se convirtieron.",
+    "fr": "Fichier renommé. Son contenu et son format n’ont pas été convertis.",
+    "it": "File rinominato. Contenuto e formato non sono stati convertiti."
+  },
+  "Arraste um arquivo para a janela • Ctrl+O abrir • Ctrl+V colar": {
+    "en": "Drop a file here • Ctrl+O open • Ctrl+V paste",
+    "es": "Arrastra un archivo aquí • Ctrl+O abrir • Ctrl+V pegar",
+    "fr": "Déposez un fichier ici • Ctrl+O ouvrir • Ctrl+V coller",
+    "it": "Trascina qui un file • Ctrl+O apri • Ctrl+V incolla"
+  },
+  "Atalho inválido, reservado ou repetido. Os padrões serão usados até corrigir.": {
+    "en": "Invalid, reserved or duplicate shortcut. Defaults apply until corrected.",
+    "es": "Atajo inválido, reservado o duplicado. Se usan los predeterminados hasta corregirlo.",
+    "fr": "Raccourci invalide, réservé ou en double. Les valeurs par défaut restent actives jusqu’à correction.",
+    "it": "Scorciatoia non valida, riservata o duplicata. Si usano quelle predefinite finché non viene corretta."
+  },
+  "Atalhos": {
+    "en": "Shortcuts",
+    "es": "Atajos",
+    "fr": "Raccourcis",
+    "it": "Scorciatoie"
+  },
+  "Atalhos personalizáveis": {
+    "en": "Custom shortcuts",
+    "es": "Atajos personalizables",
+    "fr": "Raccourcis personnalisables",
+    "it": "Scorciatoie personalizzate"
+  },
+  "Avançar N (0 = 10); Shift inverte": {
+    "en": "Advance N images (0 = 10); Shift reverses",
+    "es": "Avanzar N imágenes (0 = 10); Shift invierte",
+    "fr": "Avancer de N images (0 = 10) ; Maj inverse le sens",
+    "it": "Avanza di N immagini (0 = 10); Maiusc inverte la direzione"
+  },
+  "Aviso": {
+    "en": "Notice",
+    "es": "Aviso",
+    "fr": "Avis",
+    "it": "Avviso"
+  },
+  "Balde de tinta": {
+    "en": "Paint bucket",
+    "es": "Bote de pintura",
+    "fr": "Pot de peinture",
+    "it": "Secchiello"
+  },
+  "Barra de ferramentas": {
+    "en": "Toolbar",
+    "es": "Barra de herramientas",
+    "fr": "Barre d’outils",
+    "it": "Barra degli strumenti"
+  },
+  "Barra de status": {
+    "en": "Status bar",
+    "es": "Barra de estado",
+    "fr": "Barre d’état",
+    "it": "Barra di stato"
+  },
+  "Barra de título": {
+    "en": "Title bar",
+    "es": "Barra de título",
+    "fr": "Barre de titre",
+    "it": "Barra del titolo"
+  },
+  "Brilho": {
+    "en": "Brightness",
+    "es": "Brillo",
+    "fr": "Luminosité",
+    "it": "Luminosità"
+  },
+  "Brilho e contraste": {
+    "en": "Brightness and contrast",
+    "es": "Brillo y contraste",
+    "fr": "Luminosité et contraste",
+    "it": "Luminosità e contrasto"
+  },
+  "Cancelar": {
+    "en": "Cancel",
+    "es": "Cancelar",
+    "fr": "Annuler",
+    "it": "Annulla"
+  },
+  "Cancelar após a imagem atual": {
+    "en": "Cancel after the current image",
+    "es": "Cancelar después de la imagen actual",
+    "fr": "Annuler après l’image actuelle",
+    "it": "Annulla dopo l'immagine corrente"
+  },
+  "Cancelar seleção": {
+    "en": "Cancel selection",
+    "es": "Cancelar selección",
+    "fr": "Annuler la sélection",
+    "it": "Annulla selezione"
+  },
+  "Cancelar seleção, sair da tela cheia ou fechar": {
+    "en": "Cancel selection, exit fullscreen or close",
+    "es": "Cancelar selección, salir de pantalla completa o cerrar",
+    "fr": "Annuler la sélection, quitter le plein écran ou fermer",
+    "it": "Annulla la selezione, esci dallo schermo intero o chiudi"
+  },
+  "Carimbo": {
+    "en": "Clone stamp",
+    "es": "Tampón de clonar",
+    "fr": "Tampon de duplication",
+    "it": "Timbro clone"
+  },
+  "Carregando": {
+    "en": "Loading",
+    "es": "Cargando",
+    "fr": "Chargement",
+    "it": "Caricamento"
+  },
+  "Centro": {
+    "en": "Center",
+    "es": "Centro",
+    "fr": "Au centre",
+    "it": "Centro"
+  },
+  "Claro": {
+    "en": "Light",
+    "es": "Claro",
+    "fr": "Clair",
+    "it": "Chiaro"
+  },
+  "Colar": {
+    "en": "Paste",
+    "es": "Pegar",
+    "fr": "Coller",
+    "it": "Incolla"
+  },
+  "Colar como nova imagem": {
+    "en": "Paste as new image",
+    "es": "Pegar como nueva imagen",
+    "fr": "Coller comme nouvelle image",
+    "it": "Incolla come nuova immagine"
+  },
+  "Com proporção mantida, as dimensões são os limites da imagem final.": {
+    "en": "With aspect ratio preserved, dimensions bound the output image.",
+    "es": "Con proporción conservada, las dimensiones limitan la imagen final.",
+    "fr": "Avec les proportions conservées, les dimensions limitent l’image finale.",
+    "it": "Con le proporzioni mantenute, le dimensioni sono i limiti dell'immagine finale."
+  },
+  "Conta-gotas": {
+    "en": "Eyedropper",
+    "es": "Cuentagotas",
+    "fr": "Pipette",
+    "it": "Contagocce"
+  },
+  "Conteúdo de IA copiado.": {
+    "en": "AI content copied.",
+    "es": "Contenido de IA copiado.",
+    "fr": "Contenu IA copié.",
+    "it": "Contenuto IA copiato."
+  },
+  "Continuar": {
+    "en": "Resume",
+    "es": "Continuar",
+    "fr": "Reprendre",
+    "it": "Riprendi"
+  },
+  "Contorno": {
+    "en": "Outline",
+    "es": "Contorno",
+    "fr": "Contour",
+    "it": "Contorno"
+  },
+  "Contraste": {
+    "en": "Contrast",
+    "es": "Contraste",
+    "fr": "Contraste",
+    "it": "Contrasto"
+  },
+  "Converte os arquivos originais. Nomes existentes recebem um sufixo numérico.": {
+    "en": "Converts original files. Existing names receive a numeric suffix.",
+    "es": "Convierte archivos originales. Los nombres existentes reciben un sufijo numérico.",
+    "fr": "Convertit les fichiers d’origine. Les noms existants reçoivent un suffixe numérique.",
+    "it": "Converte i file originali. I nomi già esistenti ricevono un suffisso numerico."
+  },
+  "Convertendo": {
+    "en": "Converting",
+    "es": "Convirtiendo",
+    "fr": "Conversion",
+    "it": "Conversione"
+  },
+  "Converter": {
+    "en": "Convert",
+    "es": "Convertir",
+    "fr": "Convertir",
+    "it": "Converti"
+  },
+  "Converter em lote": {
+    "en": "Batch conversion",
+    "es": "Conversión por lotes",
+    "fr": "Conversion par lots",
+    "it": "Conversione in blocco"
+  },
+  "Converter imagens": {
+    "en": "Convert images",
+    "es": "Convertir imágenes",
+    "fr": "Convertir les images",
+    "it": "Converti immagini"
+  },
+  "Copiar": {
+    "en": "Copy",
+    "es": "Copiar",
+    "fr": "Copier",
+    "it": "Copia"
+  },
+  "Copiar arquivo": {
+    "en": "Copy file",
+    "es": "Copiar archivo",
+    "fr": "Copier le fichier",
+    "it": "Copia file"
+  },
+  "Copiar código hexadecimal": {
+    "en": "Copy hexadecimal color code",
+    "es": "Copiar código de color hexadecimal",
+    "fr": "Copier le code couleur hexadécimal",
+    "it": "Copia il codice colore esadecimale"
+  },
+  "Copiar imagem / seleção": {
+    "en": "Copy image / selection",
+    "es": "Copiar imagen / selección",
+    "fr": "Copier l’image / la sélection",
+    "it": "Copia immagine / selezione"
+  },
+  "Copiar imagem ou seleção": {
+    "en": "Copy image or selection",
+    "es": "Copiar imagen o selección",
+    "fr": "Copier l’image ou la sélection",
+    "it": "Copia immagine o selezione"
+  },
+  "Copiar para pasta": {
+    "en": "Copy to folder",
+    "es": "Copiar a carpeta",
+    "fr": "Copier vers un dossier",
+    "it": "Copia nella cartella"
+  },
+  "Copiar tudo": {
+    "en": "Copy all",
+    "es": "Copiar todo",
+    "fr": "Tout copier",
+    "it": "Copia tutto"
+  },
+  "Cor": {
+    "en": "Color",
+    "es": "Color",
+    "fr": "Couleur",
+    "it": "Colore"
+  },
+  "Cor da tela": {
+    "en": "Screen color",
+    "es": "Color del fondo",
+    "fr": "Couleur du fond",
+    "it": "Colore dello schermo"
+  },
+  "Cor do espaçamento e fundo": {
+    "en": "Gap and background color",
+    "es": "Color de separación y fondo",
+    "fr": "Couleur de l’espacement et du fond",
+    "it": "Spaziatura e colore di sfondo"
+  },
+  "Cor do título em tela cheia": {
+    "en": "Fullscreen title color",
+    "es": "Color del título en pantalla completa",
+    "fr": "Couleur du titre en plein écran",
+    "it": "Colore del titolo a schermo intero"
+  },
+  "Cor neon": {
+    "en": "Neon color",
+    "es": "Color neón",
+    "fr": "Couleur néon",
+    "it": "Colore neon"
+  },
+  "Correção localizada": {
+    "en": "Spot healing",
+    "es": "Corrección puntual",
+    "fr": "Correcteur localisé",
+    "it": "Correzione puntuale"
+  },
+  "Criado em": {
+    "en": "Created",
+    "es": "Creación",
+    "fr": "Création",
+    "it": "Creato"
+  },
+  "Criado por flavw · CC0 1.0": {
+    "en": "Created by flavw · CC0 1.0",
+    "es": "Creado por flavw · CC0 1.0",
+    "fr": "Créé par flavw · CC0 1.0",
+    "it": "Creato da flavw · CC0 1.0"
+  },
+  "Criar panorama": {
+    "en": "Create panorama",
+    "es": "Crear panorama",
+    "fr": "Créer un panorama",
+    "it": "Crea panorama"
+  },
+  "Ctrl + navegação": {
+    "en": "Ctrl + navigation",
+    "es": "Ctrl + navegación",
+    "fr": "Ctrl + navigation",
+    "it": "Ctrl + navigazione"
+  },
+  "Ctrl + setas": {
+    "en": "Ctrl + arrows",
+    "es": "Ctrl + flechas",
+    "fr": "Ctrl + flèches",
+    "it": "Ctrl + frecce"
+  },
+  "Ctrl+O abrir • Ctrl+V colar": {
+    "en": "Ctrl+O open • Ctrl+V paste",
+    "es": "Ctrl+O abrir • Ctrl+V pegar",
+    "fr": "Ctrl+O ouvrir • Ctrl+V coller",
+    "it": "Ctrl+O apri • Ctrl+V incolla"
+  },
+  "Ctrl+Z desfaz · Ctrl+J refaz": {
+    "en": "Ctrl+Z undo · Ctrl+J redo",
+    "es": "Ctrl+Z deshacer · Ctrl+J rehacer",
+    "fr": "Ctrl+Z annuler · Ctrl+J rétablir",
+    "it": "Ctrl+Z annulla · Ctrl+J ripeti"
+  },
+  "Data de criação do arquivo no sistema": {
+    "en": "File creation time on the filesystem",
+    "es": "Fecha de creación del archivo en el sistema",
+    "fr": "Date de création du fichier dans le système",
+    "it": "Data di creazione del file nel filesystem"
+  },
+  "Dependências": {
+    "en": "Dependencies",
+    "es": "Dependencias",
+    "fr": "Dépendances",
+    "it": "Dipendenze"
+  },
+  "Descartar alterações": {
+    "en": "Discard changes",
+    "es": "Descartar cambios",
+    "fr": "Abandonner les modifications",
+    "it": "Scarta modifiche"
+  },
+  "Deseja voltar à primeira imagem ou abrir outra imagem?": {
+    "en": "Return to the first image or open another image?",
+    "es": "¿Volver a la primera imagen o abrir otra?",
+    "fr": "Revenir à la première image ou en ouvrir une autre ?",
+    "it": "Tornare alla prima immagine o aprirne un'altra?"
+  },
+  "Desfazer": {
+    "en": "Undo",
+    "es": "Deshacer",
+    "fr": "Annuler",
+    "it": "Annulla"
+  },
+  "Desfazer / refazer edições": {
+    "en": "Undo / redo edits",
+    "es": "Deshacer / rehacer cambios",
+    "fr": "Annuler / rétablir les modifications",
+    "it": "Annulla / ripeti modifiche"
+  },
+  "Destino": {
+    "en": "Destination",
+    "es": "Destino",
+    "fr": "Destination",
+    "it": "Destinazione"
+  },
+  "Digite a tecla ou combinação, por exemplo Alt+K ou Ctrl+Shift+R.": {
+    "en": "Type a key or combination, such as Alt+K or Ctrl+Shift+R.",
+    "es": "Escribe una tecla o combinación, como Alt+K o Ctrl+Shift+R.",
+    "fr": "Saisissez une touche ou combinaison, comme Alt+K ou Ctrl+Shift+R.",
+    "it": "Digita un tasto o una combinazione, per esempio Alt+K o Ctrl+Shift+R."
+  },
+  "Digite o texto": {
+    "en": "Type your text",
+    "es": "Escriba el texto",
+    "fr": "Saisissez votre texte",
+    "it": "Scrivi il testo"
+  },
+  "Digite uma qualidade de 1 a 100.": {
+    "en": "Enter a quality from 1 to 100.",
+    "es": "Introduce una calidad del 1 al 100.",
+    "fr": "Saisissez une qualité de 1 à 100.",
+    "it": "Inserisci una qualità da 1 a 100."
+  },
+  "Dimensões": {
+    "en": "Dimensions",
+    "es": "Dimensiones",
+    "fr": "Dimensions",
+    "it": "Dimensioni"
+  },
+  "Direita": {
+    "en": "Right",
+    "es": "Derecha",
+    "fr": "À droite",
+    "it": "Destra"
+  },
+  "Documento em memória": {
+    "en": "In-memory document",
+    "es": "Documento en memoria",
+    "fr": "Document en mémoire",
+    "it": "Documento in memoria"
+  },
+  "Duplo clique esquerdo": {
+    "en": "Left double-click",
+    "es": "Doble clic izquierdo",
+    "fr": "Double clic gauche",
+    "it": "Doppio clic sinistro"
+  },
+  "Dureza": {
+    "en": "Hardness",
+    "es": "Dureza",
+    "fr": "Dureté",
+    "it": "Durezza"
+  },
+  "Editar": {
+    "en": "Edit",
+    "es": "Editar",
+    "fr": "Édition",
+    "it": "Modifica"
+  },
+  "Edição": {
+    "en": "Editing",
+    "es": "Edición",
+    "fr": "Édition",
+    "it": "Modifica"
+  },
+  "Edições comuns ficam em memória até exportar. Navegar descarta essas edições. Recorte JPEG sem perdas salva uma cópia com sufixo _crop, _crop1, _crop2, preservando o original. JPEG com orientação EXIF diferente de 1 usa recorte comum nesta versão.": {
+    "en": "Edits remain in memory until exported. Navigation discards them. Lossless JPEG selections save a separate _crop, _crop1, _crop2 file and preserve the original. JPEGs with EXIF orientation other than 1 require a regular selection in this version.",
+    "es": "Los cambios permanecen en memoria hasta exportar. Navegar los descarta. El recorte JPEG sin pérdidas guarda una copia _crop, _crop1, _crop2 y conserva el original. Los JPEG con orientación EXIF distinta de 1 requieren recorte normal.",
+    "fr": "Les modifications restent en mémoire jusqu’à l’exportation. La navigation les abandonne. Le recadrage JPEG sans perte crée une copie _crop, _crop1, _crop2 et préserve l’original. Une orientation EXIF autre que 1 nécessite un recadrage normal.",
+    "it": "Le modifiche restano in memoria finché non esporti. La navigazione le scarta. Le selezioni JPEG senza perdita salvano un file separato _crop, _crop1, _crop2 e conservano l'originale. I JPEG con orientamento EXIF diverso da 1 richiedono una selezione normale in questa versione."
+  },
+  "Edições comuns ficam em memória até exportar. Navegar descarta essas ediçōes.": {
+    "en": "Edits remain in memory until exported. Navigation discards them.",
+    "es": "Los cambios permanecen en memoria hasta exportar. La navegación los descarta.",
+    "fr": "Les modifications restent en mémoire jusqu’à l’exportation. La navigation les abandonne.",
+    "it": "Le modifiche restano in memoria finché non esporti. La navigazione le scarta."
+  },
+  "Efeitos": {
+    "en": "Effects",
+    "es": "Efectos",
+    "fr": "Effets",
+    "it": "Effetti"
+  },
+  "Elipse": {
+    "en": "Ellipse",
+    "es": "Elipse",
+    "fr": "Ellipse",
+    "it": "Ellisse"
+  },
+  "Embaixo": {
+    "en": "Bottom",
+    "es": "Abajo",
+    "fr": "En bas",
+    "it": "In basso"
+  },
+  "English": {
+    "en": "English",
+    "es": "English",
+    "fr": "English",
+    "it": "English"
+  },
+  "Enter: confirmar opção · Tab: alternar · Esc: cancelar": {
+    "en": "Enter: confirm choice · Tab: switch · Esc: cancel",
+    "es": "Enter: confirmar · Tab: alternar · Esc: cancelar",
+    "fr": "Entrée : confirmer · Tab : changer · Échap : annuler",
+    "it": "Invio: conferma la scelta · Tab: cambia · Esc: annulla"
+  },
+  "Enviar este arquivo à lixeira?": {
+    "en": "Move this file to the recycle bin?",
+    "es": "¿Enviar este archivo a la papelera?",
+    "fr": "Mettre ce fichier à la corbeille ?",
+    "it": "Spostare questo file nel cestino?"
+  },
+  "Enviar à lixeira": {
+    "en": "Move to recycle bin",
+    "es": "Enviar a la papelera",
+    "fr": "Mettre à la corbeille",
+    "it": "Sposta nel cestino"
+  },
+  "Escala de cinza": {
+    "en": "Grayscale",
+    "es": "Escala de grises",
+    "fr": "Niveaux de gris",
+    "it": "Scala di grigi"
+  },
+  "Escolha um arquivo de fonte.": {
+    "en": "Choose a font file.",
+    "es": "Elija un archivo de fuente.",
+    "fr": "Choisissez un fichier de police.",
+    "it": "Scegli un file di carattere."
+  },
+  "Escolher": {
+    "en": "Choose",
+    "es": "Elegir",
+    "fr": "Choisir",
+    "it": "Scegli"
+  },
+  "Escolher fonte": {
+    "en": "Choose font",
+    "es": "Elegir fuente",
+    "fr": "Choisir une police",
+    "it": "Scegli carattere"
+  },
+  "Escolher pasta de saída": {
+    "en": "Choose output folder",
+    "es": "Elegir carpeta de salida",
+    "fr": "Choisir le dossier de destination",
+    "it": "Scegli la cartella di destinazione"
+  },
+  "Escuro": {
+    "en": "Dark",
+    "es": "Oscuro",
+    "fr": "Sombre",
+    "it": "Scuro"
+  },
+  "Espaçamento (px)": {
+    "en": "Gap (px)",
+    "es": "Separación (px)",
+    "fr": "Espacement (px)",
+    "it": "Spaziatura (px)"
+  },
+  "Espaço / Backspace": {
+    "en": "Space / Backspace",
+    "es": "Espacio / Retroceso",
+    "fr": "Espace / Retour arrière",
+    "it": "Spazio / Backspace"
+  },
+  "Espelhar horizontalmente": {
+    "en": "Flip horizontally",
+    "es": "Voltear horizontalmente",
+    "fr": "Retourner horizontalement",
+    "it": "Rifletti orizzontalmente"
+  },
+  "Espelhar verticalmente": {
+    "en": "Flip vertically",
+    "es": "Voltear verticalmente",
+    "fr": "Retourner verticalement",
+    "it": "Rifletti verticalmente"
+  },
+  "Espessura": {
+    "en": "Thickness",
+    "es": "Grosor",
+    "fr": "Épaisseur",
+    "it": "Spessore"
+  },
+  "Esquerda": {
+    "en": "Left",
+    "es": "Izquierda",
+    "fr": "À gauche",
+    "it": "Sinistra"
+  },
+  "Esta imagem tem alterações não salvas. Deseja descartá-las?": {
+    "en": "This image has unsaved changes. Discard them?",
+    "es": "Esta imagen tiene cambios sin guardar. ¿Descartarlos?",
+    "fr": "Cette image contient des modifications non enregistrées. Les abandonner ?",
+    "it": "Questa immagine ha modifiche non salvate. Scartarle?"
+  },
+  "Esta versão exige JPEG com orientação EXIF normal (1) para crop sem perdas. Use o recorte comum.": {
+    "en": "Lossless JPEG selections require normal EXIF orientation (1). Use a regular selection.",
+    "es": "El recorte JPEG sin pérdidas requiere orientación EXIF normal (1). Usa el recorte normal.",
+    "fr": "Le recadrage JPEG sans perte nécessite une orientation EXIF normale (1). Utilisez le recadrage normal.",
+    "it": "Le selezioni JPEG senza perdita richiedono l'orientamento EXIF normale (1). Usa una selezione normale."
+  },
+  "Este arquivo será excluído permanentemente.": {
+    "en": "This file will be permanently deleted.",
+    "es": "Este archivo se eliminará permanentemente.",
+    "fr": "Ce fichier sera supprimé définitivement.",
+    "it": "Questo file verrà eliminato definitivamente."
+  },
+  "Este gatinho se chama Lume.": {
+    "en": "This kitten is called Lume.",
+    "es": "Este gatito se llama Lume.",
+    "fr": "Ce petit chat s’appelle Lume.",
+    "it": "Questo gattino si chiama Lume."
+  },
+  "Excluir arquivo": {
+    "en": "Delete file",
+    "es": "Eliminar archivo",
+    "fr": "Supprimer le fichier",
+    "it": "Elimina file"
+  },
+  "Excluir permanentemente": {
+    "en": "Delete permanently",
+    "es": "Eliminar permanentemente",
+    "fr": "Supprimer définitivement",
+    "it": "Elimina definitivamente"
+  },
+  "Excluir permanentemente este arquivo?": {
+    "en": "Permanently delete this file?",
+    "es": "¿Eliminar permanentemente este archivo?",
+    "fr": "Supprimer définitivement ce fichier ?",
+    "it": "Eliminare definitivamente questo file?"
+  },
+  "Executar lote": {
+    "en": "Run batch",
+    "es": "Ejecutar lote",
+    "fr": "Exécuter le lot",
+    "it": "Esegui"
+  },
+  "Exibir": {
+    "en": "View",
+    "es": "Ver",
+    "fr": "Affichage",
+    "it": "Visualizza"
+  },
+  "Exportar": {
+    "en": "Export",
+    "es": "Exportar",
+    "fr": "Exporter",
+    "it": "Esporta"
+  },
+  "Exportar JPEG / WebP": {
+    "en": "Export JPEG / WebP",
+    "es": "Exportar JPEG / WebP",
+    "fr": "Exporter en JPEG / WebP",
+    "it": "Esporta JPEG / WebP"
+  },
+  "Exportar WebP": {
+    "en": "Export WebP",
+    "es": "Exportar WebP",
+    "fr": "Exporter en WebP",
+    "it": "Esporta WebP"
+  },
+  "Exportação": {
+    "en": "Export",
+    "es": "Exportar",
+    "fr": "Exporter",
+    "it": "Esporta"
+  },
+  "Exportação concluída.": {
+    "en": "Export completed.",
+    "es": "Exportación completada.",
+    "fr": "Exportation terminée.",
+    "it": "Esportazione completata."
+  },
+  "Extensão:": {
+    "en": "Extension:",
+    "es": "Extensión:",
+    "fr": "Extension :",
+    "it": "Estensione:"
+  },
+  "Falha na verificação de integridade da página (CRC). Provavelmente há um erro ou corrupção no arquivo ZIP/CBZ. Teste o arquivo com o 7-Zip ou obtenha uma nova cópia.": {
+    "en": "Page integrity check failed (CRC). The ZIP/CBZ archive probably contains an error or corrupted data. Test the archive with 7-Zip or obtain a new copy.",
+    "es": "Falló la verificación de integridad de la página (CRC). Probablemente hay un error o datos dañados en el archivo ZIP/CBZ. Comprueba el archivo con 7-Zip u obtén una nueva copia.",
+    "fr": "La vérification d’intégrité de la page a échoué (CRC). L’archive ZIP/CBZ contient probablement une erreur ou des données corrompues. Testez l’archive avec 7-Zip ou obtenez une nouvelle copie.",
+    "it": "Controllo di integrità della pagina non riuscito (CRC). L'archivio ZIP/CBZ probabilmente contiene un errore o dati danneggiati. Verifica l'archivio con 7-Zip o procurati una nuova copia."
+  },
+  "Fechar": {
+    "en": "Close",
+    "es": "Cerrar",
+    "fr": "Fermer",
+    "it": "Chiudi"
+  },
+  "Fechar / cancelar": {
+    "en": "Close / cancel",
+    "es": "Cerrar / cancelar",
+    "fr": "Fermer / annuler",
+    "it": "Chiudi / annulla"
+  },
+  "Fechar agora pode interromper o salvamento e deixar um arquivo temporário.": {
+    "en": "Closing now may interrupt saving and leave a temporary file.",
+    "es": "Cerrar ahora puede interrumpir el guardado y dejar un archivo temporal.",
+    "fr": "Fermer maintenant peut interrompre l’enregistrement et laisser un fichier temporaire.",
+    "it": "Chiudere ora potrebbe interrompere il salvataggio e lasciare un file temporaneo."
+  },
+  "Fechar mesmo assim": {
+    "en": "Close anyway",
+    "es": "Cerrar de todos modos",
+    "fr": "Fermer quand même",
+    "it": "Chiudi comunque"
+  },
+  "Fechar programa": {
+    "en": "Close app",
+    "es": "Cerrar aplicación",
+    "fr": "Fermer l’application",
+    "it": "Chiudi l'app"
+  },
+  "Fim da pasta": {
+    "en": "End of folder",
+    "es": "Fin de la carpeta",
+    "fr": "Fin du dossier",
+    "it": "Fine della cartella"
+  },
+  "Formato": {
+    "en": "Format",
+    "es": "Formato",
+    "fr": "Format",
+    "it": "Formato"
+  },
+  "Formato real": {
+    "en": "Actual format",
+    "es": "Formato real",
+    "fr": "Format réel",
+    "it": "Formato effettivo"
+  },
+  "Formatos adicionais (ImageMagick)": {
+    "en": "Additional formats (ImageMagick)",
+    "es": "Formatos adicionales (ImageMagick)",
+    "fr": "Formats supplémentaires (ImageMagick)",
+    "it": "Formati aggiuntivi (ImageMagick)"
+  },
+  "Fundo quadriculado para transparência": {
+    "en": "Checkerboard background for transparency",
+    "es": "Fondo de cuadros para la transparencia",
+    "fr": "Damier pour la transparence",
+    "it": "Sfondo a scacchiera per la trasparenza"
+  },
+  "GIF grande demais.": {
+    "en": "GIF exceeds the animation memory or frame limit.",
+    "es": "El GIF supera el límite de memoria o cuadros.",
+    "fr": "Le GIF dépasse la limite mémoire ou le nombre d’images.",
+    "it": "La GIF supera il limite di memoria o di fotogrammi dell'animazione."
+  },
+  "GIF sem quadros.": {
+    "en": "GIF contains no frames.",
+    "es": "El GIF no contiene cuadros.",
+    "fr": "Le GIF ne contient aucune image.",
+    "it": "La GIF non contiene fotogrammi."
+  },
+  "Geração por IA · parameters": {
+    "en": "AI generation · parameters",
+    "es": "Generación con IA · parámetros",
+    "fr": "Génération IA · paramètres",
+    "it": "Generazione IA · parametri"
+  },
+  "Geração por IA · prompt": {
+    "en": "AI generation · prompt",
+    "es": "Generación con IA · prompt",
+    "fr": "Génération IA · prompt",
+    "it": "Generazione IA · prompt"
+  },
+  "Geração por IA · workflow": {
+    "en": "AI generation · workflow",
+    "es": "Generación con IA · flujo de trabajo",
+    "fr": "Génération IA · workflow",
+    "it": "Generazione IA · workflow"
+  },
+  "Girar 180°": {
+    "en": "Rotate 180°",
+    "es": "Girar 180°",
+    "fr": "Pivoter de 180°",
+    "it": "Ruota di 180°"
+  },
+  "Girar 90° à direita": {
+    "en": "Rotate 90° clockwise",
+    "es": "Girar 90° a la derecha",
+    "fr": "Pivoter de 90° vers la droite",
+    "it": "Ruota di 90° in senso orario"
+  },
+  "Girar 90° à esquerda": {
+    "en": "Rotate 90° counterclockwise",
+    "es": "Girar 90° a la izquierda",
+    "fr": "Pivoter de 90° vers la gauche",
+    "it": "Ruota di 90° in senso antiorario"
+  },
+  "Girar exibição": {
+    "en": "Rotate view",
+    "es": "Girar la vista",
+    "fr": "Tourner la vue",
+    "it": "Ruota vista"
+  },
+  "Girar exibição 90° à direita": {
+    "en": "Rotate view 90° clockwise",
+    "es": "Girar la vista 90° a la derecha",
+    "fr": "Tourner la vue de 90° vers la droite",
+    "it": "Ruota vista di 90° in senso orario"
+  },
+  "Girar exibição 90° à esquerda": {
+    "en": "Rotate view 90° counterclockwise",
+    "es": "Girar la vista 90° a la izquierda",
+    "fr": "Tourner la vue de 90° vers la gauche",
+    "it": "Ruota vista di 90° in senso antiorario"
+  },
+  "Horizontal": {
+    "en": "Horizontal",
+    "es": "Horizontal",
+    "fr": "Horizontal",
+    "it": "Orizzontale"
+  },
+  "Idioma": {
+    "en": "Language",
+    "es": "Idioma",
+    "fr": "Langue",
+    "it": "Lingua"
+  },
+  "Imagem": {
+    "en": "Image",
+    "es": "Imagen",
+    "fr": "Image",
+    "it": "Immagine"
+  },
+  "Imagem aberta": {
+    "en": "Opened image",
+    "es": "Imagen abierta",
+    "fr": "Image ouverte",
+    "it": "Immagine aperta"
+  },
+  "Imagem aleatória": {
+    "en": "Random image",
+    "es": "Imagen aleatoria",
+    "fr": "Image aléatoire",
+    "it": "Immagine casuale"
+  },
+  "Imagem anterior": {
+    "en": "Previous image",
+    "es": "Imagen anterior",
+    "fr": "Image précédente",
+    "it": "Immagine precedente"
+  },
+  "Imagem anterior / próxima; com seleção, mover recorte": {
+    "en": "Previous / next image; with a selection, move it",
+    "es": "Imagen anterior / siguiente; con selección, moverla",
+    "fr": "Image précédente / suivante ; déplacer la sélection si elle existe",
+    "it": "Immagine precedente / successiva; con una selezione, la sposta"
+  },
+  "Imagem copiada.": {
+    "en": "Image copied.",
+    "es": "Imagen copiada.",
+    "fr": "Image copiée.",
+    "it": "Immagine copiata."
+  },
+  "Imagem enviada para a impressora.": {
+    "en": "Image sent to the printer.",
+    "es": "Imagen enviada a la impresora.",
+    "fr": "Image envoyée à l'imprimante.",
+    "it": "Immagine inviata alla stampante."
+  },
+  "Imagem salva.": {
+    "en": "Image saved.",
+    "es": "Imagen guardada.",
+    "fr": "Image enregistrée.",
+    "it": "Immagine salvata."
+  },
+  "Imagens": {
+    "en": "Images",
+    "es": "Imágenes",
+    "fr": "Images",
+    "it": "Immagini"
+  },
+  "Imagens animadas e multipáginas: apenas o primeiro quadro. Sem OCR, miniaturas, impressão, captura de tela, filtros 8BF ou edição IPTC nesta versão.": {
+    "en": "GIF animation is supported. Other multipage images display the first page. OCR, thumbnails, screen capture, 8BF filters and IPTC editing are not available.",
+    "es": "Se admiten GIF animados. Otras imágenes multipágina muestran la primera página. Sin OCR, miniaturas, captura, filtros 8BF ni edición IPTC.",
+    "fr": "Les GIF animés sont pris en charge. Les autres images multipages affichent la première page. OCR, miniatures, capture, filtres 8BF et édition IPTC indisponibles.",
+    "it": "Le animazioni GIF sono supportate. Le altre immagini multipagina mostrano la prima pagina. OCR, miniature, cattura dello schermo, filtri 8BF e modifica IPTC non sono disponibili."
+  },
+  "Imprimir": {
+    "en": "Print",
+    "es": "Imprimir",
+    "fr": "Imprimer",
+    "it": "Stampa"
+  },
+  "Informações da imagem": {
+    "en": "Image information",
+    "es": "Información de la imagen",
+    "fr": "Informations sur l’image",
+    "it": "Informazioni immagine"
+  },
+  "Iniciar / parar apresentação": {
+    "en": "Start / stop slideshow",
+    "es": "Iniciar / detener presentación",
+    "fr": "Démarrer / arrêter le diaporama",
+    "it": "Avvia / ferma presentazione"
+  },
+  "Iniciar apresentação": {
+    "en": "Start slideshow",
+    "es": "Iniciar presentación",
+    "fr": "Démarrer le diaporama",
+    "it": "Avvia presentazione"
+  },
+  "Iniciar recorte JPEG sem perdas": {
+    "en": "Start lossless JPEG selection",
+    "es": "Iniciar recorte JPEG sin pérdidas",
+    "fr": "Commencer un recadrage JPEG sans perte",
+    "it": "Avvia selezione JPEG senza perdita"
+  },
+  "Iniciar zoom no canto superior esquerdo (C)": {
+    "en": "Start zoom at the top-left corner (C)",
+    "es": "Iniciar el zoom en la esquina superior izquierda (C)",
+    "fr": "Commencer le zoom dans le coin supérieur gauche (C)",
+    "it": "Avvia lo zoom dall'angolo in alto a sinistra (C)"
+  },
+  "Intervalo da apresentação": {
+    "en": "Slideshow interval",
+    "es": "Intervalo de la presentación",
+    "fr": "Intervalle du diaporama",
+    "it": "Intervallo della presentazione"
+  },
+  "Intervalo entre imagens": {
+    "en": "Time between images",
+    "es": "Intervalo entre imágenes",
+    "fr": "Intervalle entre les images",
+    "it": "Tempo tra le immagini"
+  },
+  "Inverter": {
+    "en": "Swap",
+    "es": "Invertir",
+    "fr": "Inverser",
+    "it": "Scambia"
+  },
+  "Inverter proporção": {
+    "en": "Invert aspect ratio",
+    "es": "Invertir proporción",
+    "fr": "Inverser le rapport",
+    "it": "Inverti proporzioni"
+  },
+  "Ir": {
+    "en": "Go",
+    "es": "Ir",
+    "fr": "Aller",
+    "it": "Vai"
+  },
+  "Ir para imagem": {
+    "en": "Go to image",
+    "es": "Ir a imagen",
+    "fr": "Aller à une image",
+    "it": "Vai all'immagine"
+  },
+  "JPEG e WebP • qualidade padrão": {
+    "en": "JPEG and WebP • default quality",
+    "es": "JPEG y WebP • calidad predeterminada",
+    "fr": "JPEG et WebP • qualité par défaut",
+    "it": "JPEG e WebP • qualità predefinita"
+  },
+  "JPEG sem perdas · proporção": {
+    "en": "lossless JPEG · aspect ratio",
+    "es": "JPEG sin pérdidas · proporción",
+    "fr": "JPEG sans perte · rapport",
+    "it": "JPEG senza perdita · proporzioni"
+  },
+  "JPEG/WebP são abertos diretamente. ImageMagick atende formatos adicionais e exportação sob demanda. jpegtran realiza recorte JPEG sem recompressão.": {
+    "en": "JPEG/WebP open directly. ImageMagick handles additional formats and export on demand. jpegtran saves JPEG selections without recompression.",
+    "es": "JPEG/WebP se abren directamente. ImageMagick procesa formatos adicionales y exportaciones bajo demanda. jpegtran recorta JPEG sin recomprimir.",
+    "fr": "JPEG/WebP s’ouvrent directement. ImageMagick traite les autres formats et les exportations à la demande. jpegtran recadre les JPEG sans recompression.",
+    "it": "JPEG/WebP si aprono direttamente. ImageMagick gestisce i formati aggiuntivi e l'esportazione su richiesta. jpegtran salva le selezioni JPEG senza ricompressione."
+  },
+  "JPEG/WebP são abertos diretamente. ImageMagick atende formatos adicionais e exportação sob demanda. jpegtran realiza recorte e rotação JPEG sem recompressão.": {
+    "en": "JPEG/WebP open directly. ImageMagick handles additional formats and export on demand. jpegtran crops and rotates JPEG without recompression.",
+    "es": "JPEG/WebP se abren directamente. ImageMagick gestiona formatos adicionales y la exportación bajo demanda. jpegtran recorta y gira JPEG sin recompresión.",
+    "fr": "JPEG/WebP s'ouvrent directement. ImageMagick prend en charge les formats supplémentaires et l'exportation à la demande. jpegtran recadre et fait pivoter les JPEG sans recompression.",
+    "it": "JPEG/WebP si aprono direttamente. ImageMagick gestisce i formati aggiuntivi e l'esportazione su richiesta. jpegtran ritaglia e ruota i JPEG senza ricompressione."
+  },
+  "Já existe um arquivo com esse nome. Nenhum arquivo foi substituído.": {
+    "en": "A file with this name already exists. No file was replaced.",
+    "es": "Ya existe un archivo con este nombre. Ningún archivo fue reemplazado.",
+    "fr": "Un fichier porte déjà ce nom. Aucun fichier n’a été remplacé.",
+    "it": "Esiste già un file con questo nome. Nessun file è stato sostituito."
+  },
+  "Largura": {
+    "en": "Width",
+    "es": "Ancho",
+    "fr": "Largeur",
+    "it": "Larghezza"
+  },
+  "Limite desta versão: 100 megapixels.": {
+    "en": "Limit in this version: 100 megapixels.",
+    "es": "Límite de esta versión: 100 megapíxeles.",
+    "fr": "Limite de cette version : 100 mégapixels.",
+    "it": "Limite di questa versione: 100 megapixel."
+  },
+  "Linha": {
+    "en": "Line",
+    "es": "Línea",
+    "fr": "Ligne",
+    "it": "Linea"
+  },
+  "Linux: instale ImageMagick 7 com suporte AVIF/WebP e libjpeg-turbo. Variáveis LUMEVIEW_MAGICK e LUMEVIEW_JPEGTRAN permitem indicar os executáveis.": {
+    "en": "Linux: install ImageMagick 7 with AVIF/WebP support and libjpeg-turbo. LUMEVIEW_MAGICK and LUMEVIEW_JPEGTRAN specify alternative executable paths.",
+    "es": "Linux: instala ImageMagick 7 con soporte AVIF/WebP y libjpeg-turbo. LUMEVIEW_MAGICK y LUMEVIEW_JPEGTRAN indican rutas alternativas.",
+    "fr": "Linux : installez ImageMagick 7 avec AVIF/WebP et libjpeg-turbo. LUMEVIEW_MAGICK et LUMEVIEW_JPEGTRAN indiquent les chemins alternatifs.",
+    "it": "Linux: installa ImageMagick 7 con supporto AVIF/WebP e libjpeg-turbo. LUMEVIEW_MAGICK e LUMEVIEW_JPEGTRAN indicano percorsi alternativi degli eseguibili."
+  },
+  "Livre": {
+    "en": "Free",
+    "es": "Libre",
+    "fr": "Libre",
+    "it": "Libero"
+  },
+  "Lixeira / exclusão permanente, com confirmação": {
+    "en": "Recycle bin / permanent deletion, with confirmation",
+    "es": "Papelera / eliminación permanente, con confirmación",
+    "fr": "Corbeille / suppression définitive, avec confirmation",
+    "it": "Cestino / eliminazione definitiva, con conferma"
+  },
+  "Lote cancelado. Arquivos concluídos foram mantidos.": {
+    "en": "Batch canceled. Completed files were kept.",
+    "es": "Lote cancelado. Se conservaron los archivos completados.",
+    "fr": "Traitement annulé. Les fichiers terminés ont été conservés.",
+    "it": "Elaborazione in blocco annullata. I file completati sono stati mantenuti."
+  },
+  "Lote concluído.": {
+    "en": "Batch completed.",
+    "es": "Lote completado.",
+    "fr": "Traitement par lots terminé.",
+    "it": "Elaborazione in blocco completata."
+  },
+  "LumeView 0.7 · Visualizador minimalista em Rust": {
+    "en": "LumeView 0.7 · Minimal image viewer in Rust",
+    "es": "LumeView 0.7 · Visor minimalista en Rust",
+    "fr": "LumeView 0.7 · Visionneuse minimaliste en Rust",
+    "it": "LumeView 0.7 · Visualizzatore di immagini minimale in Rust"
+  },
+  "LumeView · Atalhos": {
+    "en": "LumeView · Shortcuts",
+    "es": "LumeView · Atajos",
+    "fr": "LumeView · Raccourcis",
+    "it": "LumeView · Scorciatoie"
+  },
+  "M ou V / C / G / T": {
+    "en": "M or V / C / G / T",
+    "es": "M o V / C / G / T",
+    "fr": "M ou V / C / G / T",
+    "it": "M o V / C / G / T"
+  },
+  "Manter proporção": {
+    "en": "Keep aspect ratio",
+    "es": "Mantener proporción",
+    "fr": "Conserver les proportions",
+    "it": "Mantieni le proporzioni"
+  },
+  "Mantém o formato original e salva cópias na pasta de saída.": {
+    "en": "Keeps the original format and saves copies to the output folder.",
+    "es": "Mantiene el formato original y guarda copias en la carpeta de salida.",
+    "fr": "Conserve le format original et enregistre des copies dans le dossier de sortie.",
+    "it": "Mantiene il formato originale e salva copie nella cartella di destinazione."
+  },
+  "Mantém o tamanho original e centraliza imagens de tamanhos diferentes.": {
+    "en": "Keeps original sizes and centers images of different sizes.",
+    "es": "Mantiene el tamaño original y centra imágenes de distintos tamaños.",
+    "fr": "Conserve les tailles d’origine et centre les images de tailles différentes.",
+    "it": "Mantiene le dimensioni originali e centra le immagini di dimensioni diverse."
+  },
+  "Marque uma área menor e deixe pixels do fundo ao redor.": {
+    "en": "Mark a smaller area and leave background pixels around it.",
+    "es": "Marca un área más pequeña y deja píxeles del fondo alrededor.",
+    "fr": "Marquez une zone plus petite et laissez des pixels du fond autour.",
+    "it": "Seleziona un'area più piccola e lascia attorno pixel di sfondo."
+  },
+  "Meio": {
+    "en": "Middle",
+    "es": "Medio",
+    "fr": "Au milieu",
+    "it": "Al centro"
+  },
+  "Metadados copiados.": {
+    "en": "Metadata copied.",
+    "es": "Metadatos copiados.",
+    "fr": "Métadonnées copiées.",
+    "it": "Metadati copiati."
+  },
+  "Modificada": {
+    "en": "Modified",
+    "es": "Modificada",
+    "fr": "Modifiée",
+    "it": "Modificato"
+  },
+  "Modo de zoom": {
+    "en": "Zoom mode",
+    "es": "Modo de zoom",
+    "fr": "Mode de zoom",
+    "it": "Modalità zoom"
+  },
+  "Modo de zoom (1–7)": {
+    "en": "Zoom mode (1–7)",
+    "es": "Modo de zoom (1–7)",
+    "fr": "Mode de zoom (1–7)",
+    "it": "Modalità zoom (1–7)"
+  },
+  "Modo inicial": {
+    "en": "Startup mode",
+    "es": "Modo inicial",
+    "fr": "Mode initial",
+    "it": "Modalità all'avvio"
+  },
+  "Modos de ajuste, conforme menu Exibir": {
+    "en": "Fit modes listed in the View menu",
+    "es": "Modos de ajuste del menú Ver",
+    "fr": "Modes d’affichage du menu Affichage",
+    "it": "Modalità di adattamento elencate nel menu Visualizza"
+  },
+  "Mostrar / ocultar título da arte (tela cheia)": {
+    "en": "Show / hide artwork filename (fullscreen)",
+    "es": "Mostrar / ocultar nombre del archivo (pantalla completa)",
+    "fr": "Afficher / masquer le nom du fichier (plein écran)",
+    "it": "Mostra / nascondi il nome del file dell'opera (schermo intero)"
+  },
+  "Mostrar título da arte (T, somente em tela cheia)": {
+    "en": "Show artwork title (T, fullscreen only)",
+    "es": "Mostrar título (T, solo en pantalla completa)",
+    "fr": "Afficher le titre (T, plein écran uniquement)",
+    "it": "Mostra il titolo dell'opera (T, solo a schermo intero)"
+  },
+  "Mostrar título da arte (somente em tela cheia)": {
+    "en": "Show artwork title (fullscreen only)",
+    "es": "Mostrar título (solo en pantalla completa)",
+    "fr": "Afficher le titre (plein écran uniquement)",
+    "it": "Mostra il titolo dell'opera (solo a schermo intero)"
+  },
+  "Mover / copiar arquivo": {
+    "en": "Move / copy file",
+    "es": "Mover / copiar archivo",
+    "fr": "Déplacer / copier le fichier",
+    "it": "Sposta / copia file"
+  },
+  "Mover arquivo": {
+    "en": "Move file",
+    "es": "Mover archivo",
+    "fr": "Déplacer le fichier",
+    "it": "Sposta file"
+  },
+  "Mover imagem verticalmente; com seleção, mover recorte": {
+    "en": "Pan vertically; with a selection, move it",
+    "es": "Desplazar verticalmente; con selección, moverla",
+    "fr": "Déplacer verticalement l’image ou la sélection",
+    "it": "Scorri in verticale; con una selezione, la sposta"
+  },
+  "Mover para baixo": {
+    "en": "Move down",
+    "es": "Bajar",
+    "fr": "Descendre",
+    "it": "Sposta giù"
+  },
+  "Mover para cima": {
+    "en": "Move up",
+    "es": "Subir",
+    "fr": "Monter",
+    "it": "Sposta su"
+  },
+  "Mover para pasta": {
+    "en": "Move to folder",
+    "es": "Mover a carpeta",
+    "fr": "Déplacer vers un dossier",
+    "it": "Sposta nella cartella"
+  },
+  "Mover seleção em passos maiores": {
+    "en": "Move selection in larger steps",
+    "es": "Mover selección con pasos mayores",
+    "fr": "Déplacer la sélection par pas plus grands",
+    "it": "Sposta la selezione a passi più ampi"
+  },
+  "Mão": {
+    "en": "Hand",
+    "es": "Mano",
+    "fr": "Main",
+    "it": "Mano"
+  },
+  "Navegação, área de transferência, Esc e Enter mantêm os atalhos padrão.": {
+    "en": "Navigation, clipboard, Esc and Enter keep standard shortcuts.",
+    "es": "Navegación, portapapeles, Esc y Enter conservan los atajos estándar.",
+    "fr": "La navigation, le presse-papiers, Échap et Entrée conservent leurs raccourcis standard.",
+    "it": "Navigazione, appunti, Esc e Invio mantengono le scorciatoie standard."
+  },
+  "Negativo": {
+    "en": "Negative",
+    "es": "Negativo",
+    "fr": "Négatif",
+    "it": "Negativo"
+  },
+  "Negativo: frio · Positivo: quente": {
+    "en": "Negative: cool · Positive: warm",
+    "es": "Negativo: frío · Positivo: cálido",
+    "fr": "Négatif : froid · Positif : chaud",
+    "it": "Negativo: freddo · Positivo: caldo"
+  },
+  "Nenhuma imagem aberta": {
+    "en": "No image open",
+    "es": "Ninguna imagen abierta",
+    "fr": "Aucune image ouverte",
+    "it": "Nessuna immagine aperta"
+  },
+  "Neon + preto": {
+    "en": "Neon + black",
+    "es": "Neón + negro",
+    "fr": "Néon + noir",
+    "it": "Neon + nero"
+  },
+  "Nome base": {
+    "en": "Base name",
+    "es": "Nombre base",
+    "fr": "Nom de base",
+    "it": "Nome base"
+  },
+  "Nome completo, incluindo a extensão:": {
+    "en": "Full filename, including extension:",
+    "es": "Nombre completo, incluida la extensión:",
+    "fr": "Nom complet, y compris l’extension :",
+    "it": "Nome completo del file, estensione inclusa:"
+  },
+  "Nome ou numeração inválidos.": {
+    "en": "Invalid name or numbering.",
+    "es": "Nombre o numeración inválidos.",
+    "fr": "Nom ou numérotation invalides.",
+    "it": "Nome o numerazione non validi."
+  },
+  "Novo documento": {
+    "en": "Untitled image",
+    "es": "Imagen sin título",
+    "fr": "Image sans titre",
+    "it": "Immagine senza titolo"
+  },
+  "Novo nome:": {
+    "en": "New name:",
+    "es": "Nuevo nombre:",
+    "fr": "Nouveau nom :",
+    "it": "Nuovo nome:"
+  },
+  "Não": {
+    "en": "No",
+    "es": "No",
+    "fr": "Non",
+    "it": "No"
+  },
+  "Não foi possível abrir o CBZ. O arquivo está corrompido ou não é um arquivo ZIP válido.": {
+    "en": "Could not open the CBZ. The file is corrupted or is not a valid ZIP archive.",
+    "es": "No se pudo abrir el CBZ. El archivo está dañado o no es un ZIP válido.",
+    "fr": "Impossible d’ouvrir le CBZ. Le fichier est endommagé ou n’est pas une archive ZIP valide.",
+    "it": "Impossibile aprire il CBZ. Il file è danneggiato o non è un archivio ZIP valido."
+  },
+  "Não foi possível abrir o ICO. O arquivo está inválido ou corrompido.": {
+    "en": "Could not open the ICO. The file is invalid or corrupted.",
+    "es": "No se pudo abrir el ICO. El archivo es inválido o está dañado.",
+    "fr": "Impossible d’ouvrir l’ICO. Le fichier est invalide ou endommagé.",
+    "it": "Impossibile aprire l'ICO. Il file non è valido o è danneggiato."
+  },
+  "Não foi possível acessar a área de transferência.": {
+    "en": "Could not access the clipboard.",
+    "es": "No se pudo acceder al portapapeles.",
+    "fr": "Impossible d’accéder au presse-papiers.",
+    "it": "Impossibile accedere agli appunti."
+  },
+  "Não foi possível carregar a fonte.": {
+    "en": "Could not load the font.",
+    "es": "No se pudo cargar la fuente.",
+    "fr": "Impossible de charger la police.",
+    "it": "Impossibile caricare il carattere."
+  },
+  "Não foi possível ler as páginas do CBZ. O arquivo pode estar corrompido ou protegido por senha.": {
+    "en": "Could not read the CBZ pages. The file may be corrupted or password-protected.",
+    "es": "No se pudieron leer las páginas del CBZ. El archivo puede estar dañado o protegido con contraseña.",
+    "fr": "Impossible de lire les pages du CBZ. Le fichier peut être endommagé ou protégé par un mot de passe.",
+    "it": "Impossibile leggere le pagine del CBZ. Il file potrebbe essere danneggiato o protetto da password."
+  },
+  "Não há uma imagem na área de transferência.": {
+    "en": "There is no image on the clipboard.",
+    "es": "No hay ninguna imagen en el portapapeles.",
+    "fr": "Le presse-papiers ne contient aucune image.",
+    "it": "Non ci sono immagini negli appunti."
+  },
+  "Níveis por canal": {
+    "en": "Levels per channel",
+    "es": "Niveles por canal",
+    "fr": "Niveaux par canal",
+    "it": "Livelli per canale"
+  },
+  "Número da imagem": {
+    "en": "Image number",
+    "es": "Número de imagen",
+    "fr": "Numéro de l’image",
+    "it": "Numero dell'immagine"
+  },
+  "Número de dígitos": {
+    "en": "Number of digits",
+    "es": "Número de dígitos",
+    "fr": "Nombre de chiffres",
+    "it": "Numero di cifre"
+  },
+  "Número inicial": {
+    "en": "Starting number",
+    "es": "Número inicial",
+    "fr": "Numéro initial",
+    "it": "Numero iniziale"
+  },
+  "O arquivo ICO mudou no disco. Use F5 para reabrir.": {
+    "en": "The ICO file has changed on disk. Press F5 to reopen it.",
+    "es": "El archivo ICO ha cambiado. Pulsa F5 para volver a abrirlo.",
+    "fr": "Le fichier ICO a changé. Appuyez sur F5 pour le rouvrir.",
+    "it": "Il file ICO è cambiato sul disco. Premi F5 per riaprirlo."
+  },
+  "O destino já existe. Nenhum arquivo foi substituído.": {
+    "en": "The destination already exists. No file was replaced.",
+    "es": "El destino ya existe. Ningún archivo fue reemplazado.",
+    "fr": "La destination existe déjà. Aucun fichier n’a été remplacé.",
+    "it": "La destinazione esiste già. Nessun file è stato sostituito."
+  },
+  "O formato real será mantido. Formatos com perdas serão recomprimidos e os metadados serão removidos.": {
+    "en": "The actual format will be retained. Lossy formats will be recompressed and metadata will be removed.",
+    "es": "Se conservará el formato real. Los formatos con pérdidas se recomprimirán y se eliminarán los metadatos.",
+    "fr": "Le format réel sera conservé. Les formats avec perte seront recompressés et les métadonnées supprimées.",
+    "it": "Il formato effettivo verrà mantenuto. I formati con perdita verranno ricompressi e i metadati verranno rimossi."
+  },
+  "O panorama abre como nova imagem. Use Salvar para gravar.": {
+    "en": "The panorama opens as a new image. Use Save to write it to disk.",
+    "es": "El panorama se abre como nueva imagen. Usa Guardar para guardarlo.",
+    "fr": "Le panorama s’ouvre comme une nouvelle image. Utilisez Enregistrer pour le sauvegarder.",
+    "it": "Il panorama si apre come nuova immagine. Usa Salva per scriverlo su disco."
+  },
+  "O programa fechará quando o salvamento terminar.": {
+    "en": "The app will close when saving finishes.",
+    "es": "El programa se cerrará cuando termine de guardar.",
+    "fr": "L’application se fermera une fois l’enregistrement terminé.",
+    "it": "L'app si chiuderà al termine del salvataggio."
+  },
+  "O quadrinho mudou no disco. Use F5 para reabrir.": {
+    "en": "The comic file has changed on disk. Press F5 to reopen it.",
+    "es": "El archivo del cómic ha cambiado. Pulsa F5 para volver a abrirlo.",
+    "fr": "Le fichier de la bande dessinée a changé. Appuyez sur F5 pour le rouvrir.",
+    "it": "Il file del fumetto è cambiato sul disco. Premi F5 per riaprirlo."
+  },
+  "O quadrinho não contém imagens compatíveis.": {
+    "en": "The comic contains no supported images.",
+    "es": "El cómic no contiene imágenes compatibles.",
+    "fr": "La bande dessinée ne contient aucune image compatible.",
+    "it": "Il fumetto non contiene immagini supportate."
+  },
+  "O recorte JPEG sem perdas exige a imagem original, sem edições em memória. Recarregue com F5.": {
+    "en": "Lossless JPEG selections require the unedited original. Reload with F5.",
+    "es": "El recorte JPEG sin pérdidas requiere el original sin editar. Recarga con F5.",
+    "fr": "Le recadrage JPEG sans perte nécessite l’original non modifié. Rechargez avec F5.",
+    "it": "Le selezioni JPEG senza perdita richiedono l'originale non modificato. Ricarica con F5."
+  },
+  "O recorte sem perdas está disponível apenas para arquivos JPEG.": {
+    "en": "Lossless selections are available only for JPEG files.",
+    "es": "El recorte sin pérdidas solo está disponible para JPEG.",
+    "fr": "Le recadrage sans perte est disponible uniquement pour les JPEG.",
+    "it": "Le selezioni senza perdita sono disponibili solo per i file JPEG."
+  },
+  "O texto é grande demais. Reduza o tamanho ou divida em linhas.": {
+    "en": "The text is too large. Reduce its size or split it into lines.",
+    "es": "El texto es demasiado grande. Reduzca su tamaño o divídalo en líneas.",
+    "fr": "Le texte est trop grand. Réduisez sa taille ou répartissez-le sur plusieurs lignes.",
+    "it": "Il testo è troppo grande. Riduci la dimensione o dividilo in righe."
+  },
+  "Ocultar / mostrar cursor em tela cheia": {
+    "en": "Hide / show cursor in fullscreen",
+    "es": "Ocultar / mostrar cursor en pantalla completa",
+    "fr": "Masquer / afficher le curseur en plein écran",
+    "it": "Nascondi / mostra il cursore a schermo intero"
+  },
+  "Ocultar cursor em tela cheia": {
+    "en": "Hide mouse cursor in fullscreen",
+    "es": "Ocultar cursor en pantalla completa",
+    "fr": "Masquer le curseur en plein écran",
+    "it": "Nascondi il cursore a schermo intero"
+  },
+  "Ocultar cursor em tela cheia (F11)": {
+    "en": "Hide mouse cursor in fullscreen (F11)",
+    "es": "Ocultar cursor en pantalla completa (F11)",
+    "fr": "Masquer le curseur en plein écran (F11)",
+    "it": "Nascondi il cursore a schermo intero (F11)"
+  },
+  "Opções": {
+    "en": "Options",
+    "es": "Opciones",
+    "fr": "Options",
+    "it": "Opzioni"
+  },
+  "Opções da ferramenta": {
+    "en": "Tool options",
+    "es": "Opciones de herramienta",
+    "fr": "Options de l’outil",
+    "it": "Opzioni dello strumento"
+  },
+  "Origem": {
+    "en": "Source",
+    "es": "Origen",
+    "fr": "Source",
+    "it": "Origine"
+  },
+  "Os metadados excedem o limite EXIF do JPEG. Escolha outro formato.": {
+    "en": "Metadata exceeds the JPEG EXIF limit. Choose another format.",
+    "es": "Los metadatos superan el límite EXIF de JPEG. Elige otro formato.",
+    "fr": "Les métadonnées dépassent la limite EXIF du JPEG. Choisissez un autre format.",
+    "it": "I metadati superano il limite EXIF del JPEG. Scegli un altro formato."
+  },
+  "PNG preserva a imagem sem perdas; não usa qualidade percentual.": {
+    "en": "PNG preserves the image losslessly; percentage quality does not apply.",
+    "es": "PNG conserva la imagen sin pérdidas; no se aplica calidad porcentual.",
+    "fr": "PNG conserve l’image sans perte ; la qualité en pourcentage ne s’applique pas.",
+    "it": "Il PNG conserva l'immagine senza perdita; la qualità percentuale non si applica."
+  },
+  "Painel de pintura": {
+    "en": "Paint dialog",
+    "es": "Panel de pintura",
+    "fr": "Panneau de peinture",
+    "it": "Pannello di pittura"
+  },
+  "Panorama grande demais.": {
+    "en": "The panorama is too large (512 MiB memory limit).",
+    "es": "El panorama es demasiado grande (límite de memoria de 512 MiB).",
+    "fr": "Le panorama est trop volumineux (limite mémoire de 512 Mio).",
+    "it": "Il panorama è troppo grande (limite di memoria di 512 MiB)."
+  },
+  "Parar apresentação": {
+    "en": "Stop slideshow",
+    "es": "Detener presentación",
+    "fr": "Arrêter le diaporama",
+    "it": "Ferma presentazione"
+  },
+  "Parte do nome do arquivo": {
+    "en": "Part of filename",
+    "es": "Parte del nombre del archivo",
+    "fr": "Partie du nom du fichier",
+    "it": "Parte del nome del file"
+  },
+  "Parâmetros de IA": {
+    "en": "AI Parameters",
+    "es": "Parámetros de IA",
+    "fr": "Paramètres IA",
+    "it": "Parametri IA"
+  },
+  "Pausar": {
+    "en": "Pause",
+    "es": "Pausar",
+    "fr": "Suspendre",
+    "it": "Pausa"
+  },
+  "Pausar / continuar apresentação": {
+    "en": "Pause / resume slideshow",
+    "es": "Pausar / reanudar presentación",
+    "fr": "Mettre en pause / reprendre le diaporama",
+    "it": "Pausa / riprendi presentazione"
+  },
+  "Pausar animação GIF": {
+    "en": "Pause GIF animation",
+    "es": "Pausar animación GIF",
+    "fr": "Suspendre l’animation GIF",
+    "it": "Metti in pausa l'animazione GIF"
+  },
+  "Pausar apresentação; outra tecla continua": {
+    "en": "Pause slideshow; another key resumes",
+    "es": "Pausar presentación; otra tecla continúa",
+    "fr": "Suspendre le diaporama ; une autre touche le reprend",
+    "it": "Metti in pausa la presentazione; un altro tasto la riprende"
+  },
+  "Personalizada (digite abaixo)": {
+    "en": "Custom (type below)",
+    "es": "Personalizada (escribe abajo)",
+    "fr": "Personnalisée (saisir ci-dessous)",
+    "it": "Personalizzata (scrivi sotto)"
+  },
+  "Pincel": {
+    "en": "Brush",
+    "es": "Pincel",
+    "fr": "Pinceau",
+    "it": "Pennello"
+  },
+  "Pintura: alternar correção localizada / remover": {
+    "en": "Paint: cycle spot healing / remove",
+    "es": "Pintura: alternar corrección puntual / eliminar",
+    "fr": "Peinture : alterner correcteur localisé / supprimer",
+    "it": "Pittura: alterna correzione puntuale / rimuovi"
+  },
+  "Pintura: pincel / mão / correção localizada / carimbo / conta-gotas": {
+    "en": "Paint: brush / hand / spot healing / clone stamp / eyedropper",
+    "es": "Pintura: pincel / mano / corrección puntual / tampón de clonar / cuentagotas",
+    "fr": "Peinture : pinceau / main / correcteur localisé / tampon de duplication / pipette",
+    "it": "Pittura: pennello / mano / correzione puntuale / timbro clone / contagocce"
+  },
+  "Pintura: selecionar e mover / recortar / balde de tinta / texto": {
+    "en": "Paint: select and move / crop / paint bucket / text",
+    "es": "Pintura: seleccionar y mover / recortar / bote de pintura / texto",
+    "fr": "Peinture : sélectionner et déplacer / recadrer / pot de peinture / texte",
+    "it": "Pittura: seleziona e sposta / ritaglia / secchiello / testo"
+  },
+  "Pintura: última forma / alternar entre formas": {
+    "en": "Paint: last shape / cycle shapes",
+    "es": "Pintura: última forma / alternar formas",
+    "fr": "Peinture : dernière forme / parcourir les formes",
+    "it": "Pittura: ultima forma / alterna forme"
+  },
+  "Pixels": {
+    "en": "Pixels",
+    "es": "Píxeles",
+    "fr": "Pixels",
+    "it": "Pixel"
+  },
+  "Porcentagem": {
+    "en": "Percentage",
+    "es": "Porcentaje",
+    "fr": "Pourcentage",
+    "it": "Percentuale"
+  },
+  "Porcentagem inválida.": {
+    "en": "Invalid percentage.",
+    "es": "Porcentaje inválido.",
+    "fr": "Pourcentage invalide.",
+    "it": "Percentuale non valida."
+  },
+  "Português": {
+    "en": "Português",
+    "es": "Português",
+    "fr": "Português",
+    "it": "Português"
+  },
+  "Posição do texto": {
+    "en": "Text position",
+    "es": "Posición del texto",
+    "fr": "Position du texte",
+    "it": "Posizione del testo"
+  },
+  "Posterizar": {
+    "en": "Posterize",
+    "es": "Posterizar",
+    "fr": "Postériser",
+    "it": "Posterizza"
+  },
+  "Preencher forma": {
+    "en": "Fill shape",
+    "es": "Rellenar forma",
+    "fr": "Remplir la forme",
+    "it": "Riempi la forma"
+  },
+  "Preenchimento": {
+    "en": "Fill",
+    "es": "Relleno",
+    "fr": "Remplissage",
+    "it": "Riempimento"
+  },
+  "Preferências": {
+    "en": "Preferences",
+    "es": "Preferencias",
+    "fr": "Préférences",
+    "it": "Preferenze"
+  },
+  "Preferências são salvas ao fechar o aplicativo.": {
+    "en": "Preferences are saved when the app closes.",
+    "es": "Las preferencias se guardan al cerrar la aplicación.",
+    "fr": "Les préférences sont enregistrées à la fermeture de l’application.",
+    "it": "Le preferenze vengono salvate alla chiusura dell'app."
+  },
+  "Preservar metadados": {
+    "en": "Preserve metadata",
+    "es": "Conservar metadatos",
+    "fr": "Conserver les métadonnées",
+    "it": "Conserva metadati"
+  },
+  "Preservar parâmetros de IA (EXIF)": {
+    "en": "Preserve AI parameters (EXIF)",
+    "es": "Conservar parámetros de IA (EXIF)",
+    "fr": "Conserver les paramètres IA (EXIF)",
+    "it": "Conserva i parametri IA (EXIF)"
+  },
+  "Preto e branco": {
+    "en": "Black and white",
+    "es": "Blanco y negro",
+    "fr": "Noir et blanc",
+    "it": "Bianco e nero"
+  },
+  "Primeira / última imagem": {
+    "en": "First / last image",
+    "es": "Primera / última imagen",
+    "fr": "Première / dernière image",
+    "it": "Prima / ultima immagine"
+  },
+  "Processando": {
+    "en": "Processing",
+    "es": "Procesando",
+    "fr": "Traitement",
+    "it": "Elaborazione"
+  },
+  "Procurar na pasta": {
+    "en": "Find in folder",
+    "es": "Buscar en la carpeta",
+    "fr": "Rechercher dans le dossier",
+    "it": "Cerca nella cartella"
+  },
+  "Proporção": {
+    "en": "Aspect ratio",
+    "es": "Proporción",
+    "fr": "Rapport largeur/hauteur",
+    "it": "Proporzioni"
+  },
+  "Proporção largura : altura": {
+    "en": "Width : height ratio",
+    "es": "Proporción ancho : alto",
+    "fr": "Rapport largeur : hauteur",
+    "it": "Rapporto larghezza : altezza"
+  },
+  "Proporção manual": {
+    "en": "Custom aspect ratio",
+    "es": "Proporción personalizada",
+    "fr": "Rapport personnalisé",
+    "it": "Proporzioni personalizzate"
+  },
+  "Próxima": {
+    "en": "Next",
+    "es": "Siguiente",
+    "fr": "Suivante",
+    "it": "Successiva"
+  },
+  "Próxima / anterior": {
+    "en": "Next / previous",
+    "es": "Siguiente / anterior",
+    "fr": "Suivante / précédente",
+    "it": "Successiva / precedente"
+  },
+  "Próxima imagem": {
+    "en": "Next image",
+    "es": "Imagen siguiente",
+    "fr": "Image suivante",
+    "it": "Immagine successiva"
+  },
+  "Pular 5 imagens": {
+    "en": "Jump 5 images",
+    "es": "Saltar 5 imágenes",
+    "fr": "Sauter 5 images",
+    "it": "Salta 5 immagini"
+  },
+  "Página grande demais.": {
+    "en": "The page is too large.",
+    "es": "La página es demasiado grande.",
+    "fr": "La page est trop grande.",
+    "it": "La pagina è troppo grande."
+  },
+  "Qld": {
+    "en": "Qlt",
+    "es": "Cal.",
+    "fr": "Qual.",
+    "it": "Qual."
+  },
+  "Qualidade": {
+    "en": "Quality",
+    "es": "Calidad",
+    "fr": "Qualité",
+    "it": "Qualità"
+  },
+  "Qualidade JPEG / WebP": {
+    "en": "JPEG / WebP quality",
+    "es": "Calidad JPEG / WebP",
+    "fr": "Qualité JPEG / WebP",
+    "it": "Qualità JPEG / WebP"
+  },
+  "Qualidade de exportação": {
+    "en": "Export quality",
+    "es": "Calidad de exportación",
+    "fr": "Qualité d’exportation",
+    "it": "Qualità di esportazione"
+  },
+  "Recarregar imagem e pasta": {
+    "en": "Reload image and folder",
+    "es": "Recargar imagen y carpeta",
+    "fr": "Recharger l’image et le dossier",
+    "it": "Ricarica immagine e cartella"
+  },
+  "Recortar": {
+    "en": "Crop",
+    "es": "Recortar",
+    "fr": "Recadrer",
+    "it": "Ritaglio"
+  },
+  "Recortar (última proporção)": {
+    "en": "Select area (last aspect ratio)",
+    "es": "Recortar (última proporción)",
+    "fr": "Recadrer (dernier rapport)",
+    "it": "Seleziona area (ultime proporzioni)"
+  },
+  "Recortar sem perdas": {
+    "en": "Lossless crop",
+    "es": "Recorte sin pérdidas",
+    "fr": "Recadrage sans perte",
+    "it": "Ritaglio senza perdita"
+  },
+  "Recorte JPEG": {
+    "en": "JPEG crop",
+    "es": "Recorte JPEG",
+    "fr": "Recadrage JPEG",
+    "it": "Ritaglio JPEG"
+  },
+  "Recorte JPEG sem perdas": {
+    "en": "Lossless JPEG selection",
+    "es": "Recorte JPEG sin pérdidas",
+    "fr": "Recadrage JPEG sans perte",
+    "it": "Selezione JPEG senza perdita"
+  },
+  "Recorte JPEG sem perdas: Enter ou Ctrl+Y salva uma cópia na mesma pasta; Esc cancela.": {
+    "en": "Lossless JPEG selection: Enter or Ctrl+Y saves a copy in the same folder; Esc cancels.",
+    "es": "Recorte JPEG sin pérdidas: Intro o Ctrl+Y guarda una copia en la misma carpeta; Esc cancela.",
+    "fr": "Recadrage JPEG sans perte : Entrée ou Ctrl+Y enregistre une copie dans le même dossier ; Échap annule.",
+    "it": "Selezione JPEG senza perdita: Invio o Ctrl+Y salva una copia nella stessa cartella; Esc annulla."
+  },
+  "Recorte salvo": {
+    "en": "Selection saved",
+    "es": "Recorte guardado",
+    "fr": "Recadrage enregistré",
+    "it": "Selezione salvata"
+  },
+  "Recorte: Enter ou Ctrl+Y aplica em memória; Esc cancela.": {
+    "en": "Selection: Enter or Ctrl+Y applies in memory; Esc cancels.",
+    "es": "Recorte: Intro o Ctrl+Y aplica en memoria; Esc cancela.",
+    "fr": "Recadrage : Entrée ou Ctrl+Y applique en mémoire ; Échap annule.",
+    "it": "Selezione: Invio o Ctrl+Y la applica in memoria; Esc annulla."
+  },
+  "Redimensionar": {
+    "en": "Resize",
+    "es": "Cambiar tamaño",
+    "fr": "Redimensionner",
+    "it": "Ridimensiona"
+  },
+  "Redimensionar em lote": {
+    "en": "Batch resize",
+    "es": "Redimensionar por lotes",
+    "fr": "Redimensionner par lots",
+    "it": "Ridimensionamento in blocco"
+  },
+  "Redimensionar seleção proporcionalmente": {
+    "en": "Resize selection proportionally",
+    "es": "Cambiar tamaño de selección proporcionalmente",
+    "fr": "Redimensionner la sélection proportionnellement",
+    "it": "Ridimensiona la selezione in proporzione"
+  },
+  "Reduzir": {
+    "en": "Zoom out",
+    "es": "Reducir",
+    "fr": "Zoom arrière",
+    "it": "Riduci"
+  },
+  "Refazer": {
+    "en": "Redo",
+    "es": "Rehacer",
+    "fr": "Rétablir",
+    "it": "Ripeti"
+  },
+  "Reiniciar": {
+    "en": "Restart",
+    "es": "Reiniciar",
+    "fr": "Recommencer",
+    "it": "Ricomincia"
+  },
+  "Reiniciar automaticamente ao chegar ao fim da pasta": {
+    "en": "Automatically restart at the end of the folder",
+    "es": "Volver automáticamente al inicio al llegar al final",
+    "fr": "Revenir automatiquement au début à la fin du dossier",
+    "it": "Ricomincia automaticamente alla fine della cartella"
+  },
+  "Remover": {
+    "en": "Remove",
+    "es": "Eliminar",
+    "fr": "Supprimer",
+    "it": "Rimuovi"
+  },
+  "Remover da lista": {
+    "en": "Remove from list",
+    "es": "Quitar de la lista",
+    "fr": "Retirer de la liste",
+    "it": "Rimuovi dall'elenco"
+  },
+  "Renomear": {
+    "en": "Rename",
+    "es": "Renombrar",
+    "fr": "Renommer",
+    "it": "Rinomina"
+  },
+  "Renomear arquivo": {
+    "en": "Rename file",
+    "es": "Renombrar archivo",
+    "fr": "Renommer le fichier",
+    "it": "Rinomina file"
+  },
+  "Renomear em lote": {
+    "en": "Batch rename",
+    "es": "Renombrar por lotes",
+    "fr": "Renommer par lots",
+    "it": "Rinomina in blocco"
+  },
+  "Renomear, incluindo extensão": {
+    "en": "Rename, including extension",
+    "es": "Renombrar, incluida la extensión",
+    "fr": "Renommer, y compris l’extension",
+    "it": "Rinomina, estensione inclusa"
+  },
+  "Restaurar atalhos padrão": {
+    "en": "Restore default shortcuts",
+    "es": "Restaurar atajos predeterminados",
+    "fr": "Rétablir les raccourcis par défaut",
+    "it": "Ripristina le scorciatoie predefinite"
+  },
+  "Restaurar orientação da exibição": {
+    "en": "Reset view orientation",
+    "es": "Restablecer la orientación de la vista",
+    "fr": "Réinitialiser l’orientation de la vue",
+    "it": "Ripristina orientamento vista"
+  },
+  "Retângulo": {
+    "en": "Rectangle",
+    "es": "Rectángulo",
+    "fr": "Rectangle",
+    "it": "Rettangolo"
+  },
+  "Rolar para baixo / cima; novo pressionamento no limite muda a imagem": {
+    "en": "Scroll down / up; press again at the edge to change image",
+    "es": "Desplazar abajo / arriba; pulsa otra vez en el borde para cambiar de imagen",
+    "fr": "Défiler vers le bas / haut ; appuyez à nouveau au bord pour changer d’image",
+    "it": "Scorri in basso / in alto; premi di nuovo al bordo per cambiare immagine"
+  },
+  "Rotação JPEG sem perdas": {
+    "en": "Lossless JPEG rotation",
+    "es": "Rotación JPEG sin pérdidas",
+    "fr": "Rotation JPEG sans perte",
+    "it": "Rotazione JPEG senza perdita"
+  },
+  "Sair": {
+    "en": "Exit",
+    "es": "Salir",
+    "fr": "Quitter",
+    "it": "Esci"
+  },
+  "Sair da tela cheia": {
+    "en": "Exit fullscreen",
+    "es": "Salir de pantalla completa",
+    "fr": "Quitter le plein écran",
+    "it": "Esci dallo schermo intero"
+  },
+  "Salvando imagem": {
+    "en": "Saving image",
+    "es": "Guardando imagen",
+    "fr": "Enregistrement de l’image",
+    "it": "Salvataggio immagine"
+  },
+  "Salvar": {
+    "en": "Save",
+    "es": "Guardar",
+    "fr": "Enregistrer",
+    "it": "Salva"
+  },
+  "Salvar WebP com parâmetros de IA (80%)": {
+    "en": "Save WebP with AI parameters (80%)",
+    "es": "Guardar WebP con parámetros de IA (80%)",
+    "fr": "Enregistrer WebP avec paramètres IA (80%)",
+    "it": "Salva WebP con parametri IA (80%)"
+  },
+  "Salvar imagem": {
+    "en": "Save image",
+    "es": "Guardar imagen",
+    "fr": "Enregistrer l’image",
+    "it": "Salva immagine"
+  },
+  "Salvar no formato original": {
+    "en": "Save in original format",
+    "es": "Guardar en el formato original",
+    "fr": "Enregistrer au format d’origine",
+    "it": "Salva nel formato originale"
+  },
+  "Saturação": {
+    "en": "Saturation",
+    "es": "Saturación",
+    "fr": "Saturation",
+    "it": "Saturazione"
+  },
+  "Selecionar / desselecionar tudo": {
+    "en": "Select / deselect all",
+    "es": "Seleccionar / deseleccionar todo",
+    "fr": "Tout sélectionner / désélectionner",
+    "it": "Seleziona / deseleziona tutto"
+  },
+  "Selecionar e mover": {
+    "en": "Select and move",
+    "es": "Seleccionar y mover",
+    "fr": "Sélectionner et déplacer",
+    "it": "Seleziona e sposta"
+  },
+  "Selecionar imagem inteira": {
+    "en": "Select entire image",
+    "es": "Seleccionar toda la imagen",
+    "fr": "Sélectionner toute l’image",
+    "it": "Seleziona l'intera immagine"
+  },
+  "Selecionar imagens": {
+    "en": "Select images",
+    "es": "Seleccionar imágenes",
+    "fr": "Sélectionner des images",
+    "it": "Seleziona immagini"
+  },
+  "Selecione pelo menos duas imagens.": {
+    "en": "Select at least two images.",
+    "es": "Selecciona al menos dos imágenes.",
+    "fr": "Sélectionnez au moins deux images.",
+    "it": "Seleziona almeno due immagini."
+  },
+  "Sem conversão, renomeia os arquivos originais na própria pasta e mantém a extensão.": {
+    "en": "Without conversion, renames original files in their own folder and keeps their extensions.",
+    "es": "Sin conversión, renombra los originales en su carpeta y conserva sus extensiones.",
+    "fr": "Sans conversion, renomme les originaux dans leur dossier et conserve leurs extensions.",
+    "it": "Senza conversione, rinomina i file originali nella loro cartella e ne mantiene le estensioni."
+  },
+  "Sem perdas": {
+    "en": "Lossless",
+    "es": "Sin pérdida",
+    "fr": "Sans perte",
+    "it": "Senza perdita"
+  },
+  "Sem perdas (WebP / JPEG XL)": {
+    "en": "Lossless (WebP / JPEG XL)",
+    "es": "Sin pérdida (WebP / JPEG XL)",
+    "fr": "Sans perte (WebP / JPEG XL)",
+    "it": "Senza perdita (WebP / JPEG XL)"
+  },
+  "Seta": {
+    "en": "Arrow",
+    "es": "Flecha",
+    "fr": "Flèche",
+    "it": "Freccia"
+  },
+  "Shift + setas": {
+    "en": "Shift + arrows",
+    "es": "Mayús + flechas",
+    "fr": "Maj + flèches",
+    "it": "Maiusc + frecce"
+  },
+  "Shift: quadrado ou círculo": {
+    "en": "Shift: square or circle",
+    "es": "Mayús: cuadrado o círculo",
+    "fr": "Maj : carré ou cercle",
+    "it": "Maiusc: quadrato o cerchio"
+  },
+  "Sim": {
+    "en": "Yes",
+    "es": "Sí",
+    "fr": "Oui",
+    "it": "Sì"
+  },
+  "Sistema": {
+    "en": "System",
+    "es": "Sistema",
+    "fr": "Système",
+    "it": "Sistema"
+  },
+  "Sobre": {
+    "en": "About",
+    "es": "Acerca de",
+    "fr": "À propos",
+    "it": "Informazioni"
+  },
+  "Sobre o LumeView": {
+    "en": "About LumeView",
+    "es": "Acerca de LumeView",
+    "fr": "À propos de LumeView",
+    "it": "Informazioni su LumeView"
+  },
+  "Software open source · CC0 1.0": {
+    "en": "Open source software · CC0 1.0",
+    "es": "Software de código abierto · CC0 1.0",
+    "fr": "Logiciel libre · CC0 1.0",
+    "it": "Software open source · CC0 1.0"
+  },
+  "Sombra suave": {
+    "en": "Soft shadow",
+    "es": "Sombra suave",
+    "fr": "Ombre douce",
+    "it": "Ombra morbida"
+  },
+  "Substituir": {
+    "en": "Replace",
+    "es": "Reemplazar",
+    "fr": "Remplacer",
+    "it": "Sostituisci"
+  },
+  "Substituir o arquivo atual pelas alterações?": {
+    "en": "Replace the current file with your changes?",
+    "es": "¿Reemplazar el archivo actual con los cambios?",
+    "fr": "Remplacer le fichier actuel par vos modifications ?",
+    "it": "Sostituire il file attuale con le modifiche?"
+  },
+  "Sépia": {
+    "en": "Sepia",
+    "es": "Sepia",
+    "fr": "Sépia",
+    "it": "Seppia"
+  },
+  "Tab ou setas: escolher · Enter: confirmar · Esc: cancelar": {
+    "en": "Tab or arrows: select · Enter: confirm · Esc: cancel",
+    "es": "Tab o flechas: elegir · Enter: confirmar · Esc: cancelar",
+    "fr": "Tab ou flèches : choisir · Entrée : confirmer · Échap : annuler",
+    "it": "Tab o frecce: seleziona · Invio: conferma · Esc: annulla"
+  },
+  "Tamanho": {
+    "en": "Size",
+    "es": "Tamaño",
+    "fr": "Taille",
+    "it": "Dimensione"
+  },
+  "Tamanho (pixels da imagem)": {
+    "en": "Size (image pixels)",
+    "es": "Tamaño (píxeles de imagen)",
+    "fr": "Taille (pixels de l’image)",
+    "it": "Dimensione (pixel dell'immagine)"
+  },
+  "Tamanho do texto": {
+    "en": "Text size",
+    "es": "Tamaño del texto",
+    "fr": "Taille du texte",
+    "it": "Dimensione del testo"
+  },
+  "Tamanho original": {
+    "en": "Original size",
+    "es": "Tamaño original",
+    "fr": "Taille d’origine",
+    "it": "Dimensione originale"
+  },
+  "Tela cheia / Apresentação": {
+    "en": "Fullscreen / Slideshow",
+    "es": "Pantalla completa / Presentación",
+    "fr": "Plein écran / Diaporama",
+    "it": "Schermo intero / Presentazione"
+  },
+  "Tela cheia / janela": {
+    "en": "Fullscreen / window",
+    "es": "Pantalla completa / ventana",
+    "fr": "Plein écran / fenêtre",
+    "it": "Schermo intero / finestra"
+  },
+  "Tema": {
+    "en": "Theme",
+    "es": "Tema",
+    "fr": "Thème",
+    "it": "Tema"
+  },
+  "Temperatura": {
+    "en": "Temperature",
+    "es": "Temperatura",
+    "fr": "Température",
+    "it": "Temperatura"
+  },
+  "Texto": {
+    "en": "Text",
+    "es": "Texto",
+    "fr": "Texte",
+    "it": "Testo"
+  },
+  "Tolerância": {
+    "en": "Tolerance",
+    "es": "Tolerancia",
+    "fr": "Tolérance",
+    "it": "Tolleranza"
+  },
+  "Tons quentes ou frios": {
+    "en": "Warm or cool tones",
+    "es": "Tonos cálidos o fríos",
+    "fr": "Tons chauds ou froids",
+    "it": "Toni caldi o freddi"
+  },
+  "Topo": {
+    "en": "Top",
+    "es": "Arriba",
+    "fr": "En haut",
+    "it": "In alto"
+  },
+  "Transformar": {
+    "en": "Transform",
+    "es": "Transformar",
+    "fr": "Transformer",
+    "it": "Trasforma"
+  },
+  "Transparência": {
+    "en": "Transparency",
+    "es": "Transparencia",
+    "fr": "Transparence",
+    "it": "Trasparenza"
+  },
+  "Transparência do fundo do texto": {
+    "en": "Text background transparency",
+    "es": "Transparencia del fondo del texto",
+    "fr": "Transparence du fond du texte",
+    "it": "Trasparenza dello sfondo del testo"
+  },
+  "Transparência dos menus": {
+    "en": "Menu transparency",
+    "es": "Transparencia de los menús",
+    "fr": "Transparence des menus",
+    "it": "Trasparenza dei menu"
+  },
+  "Um visualizador de imagens simples e rápido.": {
+    "en": "A simple, fast image viewer.",
+    "es": "Un visor de imágenes sencillo y rápido.",
+    "fr": "Une visionneuse d’images simple et rapide.",
+    "it": "Un visualizzatore di immagini semplice e veloce."
+  },
+  "Usar imagens da pasta atual": {
+    "en": "Use images from current folder",
+    "es": "Usar imágenes de la carpeta actual",
+    "fr": "Utiliser les images du dossier actuel",
+    "it": "Usa le immagini della cartella corrente"
+  },
+  "Use a correção localizada em uma área menor.": {
+    "en": "Use spot healing on a smaller area.",
+    "es": "Use la corrección puntual en un área menor.",
+    "fr": "Utilisez le correcteur sur une zone plus petite.",
+    "it": "Usa la correzione puntuale su un'area più piccola."
+  },
+  "Use a ferramenta Remover em uma área menor.": {
+    "en": "Use the Remove tool on a smaller area.",
+    "es": "Usa la herramienta Eliminar en un área más pequeña.",
+    "fr": "Utilisez l’outil Supprimer sur une zone plus petite.",
+    "it": "Usa lo strumento Rimuovi su un'area più piccola."
+  },
+  "Vertical": {
+    "en": "Vertical",
+    "es": "Vertical",
+    "fr": "Vertical",
+    "it": "Verticale"
+  },
+  "Visualização": {
+    "en": "Viewing",
+    "es": "Visualización",
+    "fr": "Affichage",
+    "it": "Visualizzazione"
+  },
+  "Você chegou à última imagem desta pasta.": {
+    "en": "You have reached the last image in this folder.",
+    "es": "Has llegado a la última imagen de esta carpeta.",
+    "fr": "Vous avez atteint la dernière image de ce dossier.",
+    "it": "Hai raggiunto l'ultima immagine di questa cartella."
+  },
+  "Você poderá restaurar o arquivo pela lixeira.": {
+    "en": "You can restore the file from the recycle bin.",
+    "es": "Puedes restaurar el archivo desde la papelera.",
+    "fr": "Vous pouvez restaurer le fichier depuis la corbeille.",
+    "it": "Puoi ripristinare il file dal cestino."
+  },
+  "Zoom manual": {
+    "en": "Manual zoom",
+    "es": "Zoom manual",
+    "fr": "Zoom manuel",
+    "it": "Zoom manuale"
+  },
+  "Zoom: canto superior esquerdo": {
+    "en": "Zoom: top-left corner",
+    "es": "Zoom: esquina superior izquierda",
+    "fr": "Zoom : coin supérieur gauche",
+    "it": "Zoom: angolo in alto a sinistra"
+  },
+  "Zoom: centro": {
+    "en": "Zoom: center",
+    "es": "Zoom: centro",
+    "fr": "Zoom : centre",
+    "it": "Zoom: centro"
+  },
+  "imagens selecionadas": {
+    "en": "images selected",
+    "es": "imágenes seleccionadas",
+    "fr": "images sélectionnées",
+    "it": "immagini selezionate"
+  },
+  "proporção": {
+    "en": "aspect ratio",
+    "es": "proporción",
+    "fr": "rapport largeur/hauteur",
+    "it": "proporzioni"
+  },
+  "segundos": {
+    "en": "seconds",
+    "es": "segundos",
+    "fr": "secondes",
+    "it": "secondi"
+  },
+  "sem perdas": {
+    "en": "lossless",
+    "es": "sin pérdidas",
+    "fr": "sans perte",
+    "it": "senza perdita"
+  }
+}
