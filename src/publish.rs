@@ -30,7 +30,7 @@ pub fn publish(staged: tempfile::NamedTempFile, dest: &Path, collision: Collisio
         Collision::Replace => staged.persist(dest).map(drop).map_err(|e| e.error.to_string())?,
         Collision::Refuse => staged.persist_noclobber(dest).map(drop).map_err(|e| e.error.to_string())?,
     }
-    apply_mode(dest, replaced);
+    crate::platform::apply_published_mode(dest, replaced);
     Ok(())
 }
 
@@ -50,7 +50,7 @@ pub fn publish_numbered(
         let dest = dir.join(format!("{stem}_{tag}{number}.{ext}"));
         match staged.persist_noclobber(&dest) {
             Ok(_) => {
-                apply_mode(&dest, None);
+                crate::platform::apply_published_mode(&dest, None);
                 return Ok(dest);
             }
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => staged = e.file,
@@ -59,23 +59,6 @@ pub fn publish_numbered(
     }
     unreachable!()
 }
-
-#[cfg(unix)]
-fn apply_mode(dest: &Path, replaced: Option<std::fs::Permissions>) {
-    use std::os::unix::fs::PermissionsExt;
-    let permissions = replaced.unwrap_or_else(|| {
-        let umask = std::fs::read_to_string("/proc/self/status")
-            .ok()
-            .and_then(|s| s.lines().find_map(|l| l.strip_prefix("Umask:").map(|v| v.trim().to_owned())))
-            .and_then(|v| u32::from_str_radix(&v, 8).ok())
-            .unwrap_or(0o022);
-        std::fs::Permissions::from_mode(0o666 & !umask)
-    });
-    let _ = std::fs::set_permissions(dest, permissions);
-}
-
-#[cfg(not(unix))]
-fn apply_mode(_dest: &Path, _replaced: Option<std::fs::Permissions>) {}
 
 #[cfg(test)]
 mod tests {

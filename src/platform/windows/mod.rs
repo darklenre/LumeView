@@ -11,10 +11,6 @@ use std::{
     process::Command,
 };
 
-/// Platform name for diagnostics.
-#[allow(dead_code)]
-pub const NAME: &str = "windows";
-
 /// User interface language of the Windows account as a locale name such as `pt-BR`.
 pub fn system_locale() -> Option<String> {
     let mut locale = [0u16; 85];
@@ -78,8 +74,8 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
 /// inline picker.
 pub const NATIVE_COLOR_DIALOG: bool = true;
 
-/// Common color dialog owned by the active window: `Some(None)` when cancelled.
-pub fn pick_color(initial: [u8; 3]) -> Option<Option<[u8; 3]>> {
+/// Common color dialog owned by the active window: `None` when cancelled.
+pub fn pick_color(initial: [u8; 3]) -> Option<[u8; 3]> {
     use windows_sys::Win32::UI::{
         Controls::Dialogs::{ChooseColorW, CC_FULLOPEN, CC_RGBINIT, CHOOSECOLORW},
         Input::KeyboardAndMouse::GetActiveWindow,
@@ -92,9 +88,14 @@ pub fn pick_color(initial: [u8; 3]) -> Option<Option<[u8; 3]>> {
     dialog.lpCustColors = custom.as_mut_ptr();
     dialog.Flags = CC_FULLOPEN | CC_RGBINIT;
     if unsafe { ChooseColorW(&mut dialog) } == 0 {
-        return Some(None);
+        return None;
     }
-    Some(Some([dialog.rgbResult as u8, (dialog.rgbResult >> 8) as u8, (dialog.rgbResult >> 16) as u8]))
+    Some([dialog.rgbResult as u8, (dialog.rgbResult >> 8) as u8, (dialog.rgbResult >> 16) as u8])
+}
+
+/// Windows files keep the attributes the move gave them; there is no mode to apply.
+pub fn apply_published_mode(dest: &Path, replaced: Option<std::fs::Permissions>) {
+    let _ = (dest, replaced);
 }
 
 /// Whether [`pause_key_down`] can report the Pause key.

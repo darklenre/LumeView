@@ -42,7 +42,7 @@ fn color_control(ui: &mut egui::Ui, label: &str, color: &mut [u8; 3], swatch: bo
             ui.add(egui::Button::new(egui::RichText::new(label).color(text)).fill(preview))
         };
         if response.clicked() {
-            if let Some(Some(chosen)) = crate::platform::pick_color(*color) {
+            if let Some(chosen) = crate::platform::pick_color(*color) {
                 *color = chosen;
             }
         }

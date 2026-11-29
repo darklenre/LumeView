@@ -29,11 +29,3 @@ pub enum PrintProgress {
 pub use self::windows::*;
 #[cfg(not(windows))]
 pub use unix::*;
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn name_matches_the_target() {
-        assert_eq!(super::NAME, if cfg!(windows) { "windows" } else { "unix" });
-    }
-}

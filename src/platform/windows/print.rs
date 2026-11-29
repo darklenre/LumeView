@@ -12,10 +12,9 @@ static SNAPSHOTS: Mutex<Vec<TempPath>> = Mutex::new(Vec::new());
 /// run on the UI thread. The verb opens the Shell print dialog and needs no confirmation.
 pub fn print(
     image: Arc<RgbaImage>,
-    title: String,
+    _title: String,
     done: impl FnOnce(crate::error::Result<PrintProgress>) + Send + 'static,
 ) {
-    let _ = title;
     std::thread::spawn(move || {
         done(snapshot(&image).map(|path| {
             PrintProgress::FinishOnUiThread(Box::new(move || {

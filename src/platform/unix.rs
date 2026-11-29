@@ -10,10 +10,6 @@ use std::{
     sync::Arc,
 };
 
-/// Platform name for diagnostics.
-#[allow(dead_code)]
-pub const NAME: &str = "unix";
-
 /// User interface locale from the POSIX variables. `None` when unset or set to the C/POSIX locale.
 pub fn system_locale() -> Option<String> {
     // POSIX precedence: LC_ALL overrides LC_MESSAGES, which overrides LANG. "C"/"POSIX" mean no preference.
@@ -100,10 +96,25 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
 /// inline picker.
 pub const NATIVE_COLOR_DIALOG: bool = false;
 
-/// No system color dialog: `None`, and the caller shows egui's picker.
-pub fn pick_color(initial: [u8; 3]) -> Option<Option<[u8; 3]>> {
+/// No system color dialog: `None`, and the caller shows egui's picker (never called here).
+pub fn pick_color(initial: [u8; 3]) -> Option<[u8; 3]> {
     let _ = initial;
     None
+}
+
+/// Give a published file its final permissions: those of the file it replaced, else what direct
+/// creation would give (0666 minus umask). Best effort.
+pub fn apply_published_mode(dest: &Path, replaced: Option<std::fs::Permissions>) {
+    use std::os::unix::fs::PermissionsExt;
+    let permissions = replaced.unwrap_or_else(|| {
+        let umask = std::fs::read_to_string("/proc/self/status")
+            .ok()
+            .and_then(|s| s.lines().find_map(|l| l.strip_prefix("Umask:").map(|v| v.trim().to_owned())))
+            .and_then(|v| u32::from_str_radix(&v, 8).ok())
+            .unwrap_or(0o022);
+        std::fs::Permissions::from_mode(0o666 & !umask)
+    });
+    let _ = std::fs::set_permissions(dest, permissions);
 }
 
 /// No native Save dialog: `None`, and the caller opens the in-app Save dialog.
