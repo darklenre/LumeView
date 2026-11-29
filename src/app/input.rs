@@ -1,8 +1,8 @@
 //! Keyboard shortcuts and pointer input of the paint tools.
 
-use crate::app::actions::{FITS, RATIOS};
 use crate::{
     app::{
+        actions::{FITS, RATIOS},
         dialogs::{Dialog, Rename, Resize},
         messages::Message,
         ui::widgets::key_number,

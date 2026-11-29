@@ -10,9 +10,7 @@ use crate::{
     backend::{self, Format},
     batch,
     i18n::t,
-    image_details,
-    model::{self},
-    platform, save_dialog, save_metadata,
+    image_details, model, platform, save_dialog, save_metadata,
 };
 use eframe::egui::{self, Vec2};
 use image::RgbaImage;

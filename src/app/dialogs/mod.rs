@@ -79,32 +79,32 @@ impl Dialog {
             Dialog::Saving { .. } => "Salvando imagem",
             Dialog::Effect(..) => "Efeitos",
             Dialog::GoTo(..) => "Ir para imagem",
-            Dialog::Panorama { .. } => "Criar panorama",
-            Dialog::Unsaved { .. } => "Alterações não salvas",
+            Dialog::Panorama(..) => "Criar panorama",
+            Dialog::Unsaved(..) => "Alterações não salvas",
             Dialog::FolderEnd { .. } => "Fim da pasta",
             Dialog::Rename(..) => "Renomear arquivo",
-            Dialog::ManualRatio { .. } => "Proporção manual",
+            Dialog::ManualRatio(..) => "Proporção manual",
             Dialog::Resize(..) => "Redimensionar",
-            Dialog::Delete { .. } => "Excluir arquivo",
+            Dialog::Delete(..) => "Excluir arquivo",
             Dialog::Help => "LumeView · Atalhos",
             Dialog::About => "Sobre o LumeView",
             Dialog::Information => "Informações da imagem",
             Dialog::SaveOriginal(_) => "Salvar no formato original",
-            Dialog::SaveAs { .. } => "Salvar imagem",
+            Dialog::SaveAs(..) => "Salvar imagem",
             Dialog::Dependencies => "Dependências",
             Dialog::Settings => "Preferências",
             Dialog::Search(_) => "Procurar na pasta",
-            Dialog::Batch { .. } => "Converter em lote",
+            Dialog::Batch(..) => "Converter em lote",
         }
     }
 
     /// The artwork shown to the right of the content, with the content width.
     fn artwork(&self) -> Option<(dialog_art::Kind, f32)> {
         match self {
-            Dialog::Delete { .. } => Some((dialog_art::Kind::Delete, 440.0)),
+            Dialog::Delete(..) => Some((dialog_art::Kind::Delete, 440.0)),
             Dialog::Rename(..) => Some((dialog_art::Kind::Rename, 400.0)),
             Dialog::Settings => Some((dialog_art::Kind::Preferences, 760.0)),
-            Dialog::Batch { .. } => Some((dialog_art::Kind::Batch, 620.0)),
+            Dialog::Batch(..) => Some((dialog_art::Kind::Batch, 620.0)),
             _ => None,
         }
     }
@@ -187,9 +187,9 @@ impl App {
                 if !matches!(
                     dialog,
                     Dialog::Saving { .. }
-                        | Dialog::Delete { .. }
+                        | Dialog::Delete(..)
                         | Dialog::FolderEnd { .. }
-                        | Dialog::Unsaved { .. }
+                        | Dialog::Unsaved(..)
                 ) {
                     ui.add_space(4.0);
                     ui.separator();
@@ -198,10 +198,10 @@ impl App {
                         Dialog::Effect(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
-                            | Dialog::ManualRatio { .. }
+                            | Dialog::ManualRatio(..)
                             | Dialog::SaveOriginal(_)
-                            | Dialog::SaveAs { .. }
-                            | Dialog::Batch { .. }
+                            | Dialog::SaveAs(..)
+                            | Dialog::Batch(..)
                     ) {
                         "Cancelar"
                     } else {
@@ -219,9 +219,7 @@ impl App {
             self.background.saves.cancel_wait();
         }
     }
-}
 
-impl App {
     /// Shows the error message `e` in a modal that clears `feedback.error` when dismissed.
     fn show_error(&mut self, ctx: &egui::Context, e: &str) {
         egui::Modal::new(egui::Id::new("error-dialog"))

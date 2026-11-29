@@ -418,8 +418,7 @@ impl eframe::App for App {
             && (self.background.saves.active() || self.edits.dirty)
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            if self.background.saves.active() || !matches!(self.feedback.dialog, Some(Dialog::Unsaved { .. }))
-            {
+            if self.background.saves.active() || !matches!(self.feedback.dialog, Some(Dialog::Unsaved(..))) {
                 self.close_program(ctx);
             }
         }
@@ -444,7 +443,7 @@ impl eframe::App for App {
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.background.busy
                 && !self.edits.editor.pending()
-                && !matches!(self.feedback.dialog, Some(Dialog::Delete { .. }))
+                && !matches!(self.feedback.dialog, Some(Dialog::Delete(..)))
             {
                 self.open(p);
             }

@@ -1,8 +1,8 @@
 //! The central canvas: the image, the crop selection, paint input and overlays.
 
-use crate::app::actions::FITS;
 use crate::{
     app::{
+        actions::FITS,
         dialogs::{Dialog, GoTo},
         ui::widgets::item,
         App,

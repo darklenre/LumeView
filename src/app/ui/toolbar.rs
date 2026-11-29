@@ -1,8 +1,7 @@
 //! The compact toolbar below the menu bar.
 
 use crate::{
-    app::settings::ToolbarButtons,
-    app::{ui::widgets::tool_button, App},
+    app::{settings::ToolbarButtons, ui::widgets::tool_button, App},
     model::Fit,
 };
 use eframe::egui::{self, Pos2, Vec2};
@@ -14,6 +13,7 @@ pub(crate) const TOOLBAR_BUTTON_SIZE: f32 = 30.0;
 const REQUIRED_TOOLBAR_BUTTONS: usize = 4;
 
 impl ToolbarButtons {
+    /// Width of the toolbar with the visible optional buttons.
     pub(crate) fn width(&self) -> f32 {
         let optional_count = [
             self.open,

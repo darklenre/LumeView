@@ -3,9 +3,9 @@
 use crate::{
     app::{ui::widgets::human_bytes, App},
     i18n::t,
-    model::{self},
+    model,
 };
-use eframe::egui::{self};
+use eframe::egui;
 
 impl App {
     pub(crate) fn status_bar(&self, ctx: &egui::Context) {

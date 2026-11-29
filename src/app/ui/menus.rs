@@ -1,8 +1,8 @@
 //! The menu bar and the submenus it shares with the canvas context menu.
 
-use crate::app::actions::{FITS, RATIOS};
 use crate::{
     app::{
+        actions::{FITS, RATIOS},
         dialogs::{Batch, Dialog, ManualRatio, Rename, Resize},
         ui::widgets::item,
         App,
@@ -47,7 +47,7 @@ impl App {
                         if self.background.busy
                             || self.document.loading.is_some()
                             || self.edits.editor.pending()
-                            || matches!(self.feedback.dialog, Some(Dialog::Delete { .. }))
+                            || matches!(self.feedback.dialog, Some(Dialog::Delete(..)))
                         {
                             ui.disable();
                         }

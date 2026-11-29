@@ -2,8 +2,7 @@
 
 use crate::{
     app::{messages::Message, App},
-    backend::{self},
-    effects,
+    backend, effects,
     model::Crop,
 };
 use eframe::egui::{self, Vec2};
