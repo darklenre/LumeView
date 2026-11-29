@@ -1,3 +1,4 @@
+pub(crate) mod dialogs;
 pub(crate) mod messages;
 pub(crate) mod settings;
 pub(crate) mod state;
@@ -5,8 +6,9 @@ pub(crate) mod ui;
 
 use crate::{
     cat_icon, dialog_art, editor, i18n, jobs, keymap, loader, model, paint, platform, save_guard, text_layer,
-    tiles, ui_fonts, view_rotation, Dialog,
+    tiles, ui_fonts, view_rotation,
 };
+use dialogs::Dialog;
 use eframe::egui::{self, Color32, Key, Rect, Stroke, Vec2};
 use messages::Message;
 use settings::{Settings, SettingsPage, Theme, TOOLBAR_BUTTON_SIZE};
@@ -356,7 +358,7 @@ impl eframe::App for App {
             self.edits.editor.reset_gesture();
         }
         self.canvas(ctx);
-        self.dialogs(ctx);
+        self.show_dialogs(ctx);
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.background.busy
                 && !self.edits.editor.pending()

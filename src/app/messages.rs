@@ -1,7 +1,8 @@
 //! Results that background jobs send back to the UI thread, and their handlers.
 
+use super::dialogs::Dialog;
 use super::App;
-use crate::{animation, backend, comic, model, platform, t, Dialog, Loaded};
+use crate::{animation, backend, comic, model, platform, t, Loaded};
 use eframe::egui::{self, Vec2};
 use image::RgbaImage;
 use std::{
