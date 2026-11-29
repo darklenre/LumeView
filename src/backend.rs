@@ -861,6 +861,7 @@ mod tests {
 }
 
 /// Prepare a print snapshot; retain ownership while the system dialog is open.
+#[cfg(windows)]
 pub fn print_image(pixels: &RgbaImage) -> Result<tempfile::TempPath> {
     let snapshot = tempfile::Builder::new()
         .prefix("lumeview-print-")
@@ -904,8 +905,7 @@ pub fn open_print_dialog(path: &Path) -> Result<()> {
         }
         Ok(())
     }
-    // TODO(linux): implement printing (e.g. CUPS via `lp`, or a GTK print dialog). Until then the
-    // menu item, Ctrl+P and its shortcut entries are hidden on non-Windows builds (see main.rs).
+    // Other platforms print through the XDG portal (print.rs) and never call this.
     #[cfg(not(windows))]
     {
         let _ = path;

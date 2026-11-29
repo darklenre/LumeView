@@ -16,7 +16,7 @@ depends=(
 )
 makedepends=('cargo' 'git')
 optdepends=(
-  'xdg-desktop-portal: open/save file dialogs'
+  'xdg-desktop-portal: open/save file dialogs and printing'
   'libjxl: JPEG XL support through ImageMagick'
   'libheif: HEIC and AVIF support through ImageMagick'
   'libraw: camera RAW support through ImageMagick'

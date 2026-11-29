@@ -1,4 +1,6 @@
 {
+  "Image sent to the printer.": ["Imagen enviada a la impresora.", "Image envoyée à l'imprimante."],
+  "Printing requires xdg-desktop-portal.": ["La impresión requiere xdg-desktop-portal.", "L'impression nécessite xdg-desktop-portal."],
   "Rename file": ["Renombrar archivo", "Renommer le fichier"],
   "Delete file": ["Eliminar archivo", "Supprimer le fichier"],
   "LumeView · Shortcuts": ["LumeView · Atajos", "LumeView · Raccourcis"],

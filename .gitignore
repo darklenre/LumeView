@@ -11,3 +11,11 @@
 /.dev/
 
 /LumeView-*-Windows-x64.zip
+
+# Linux packages (downloaded releases and makepkg output)
+/*.pkg.tar.zst
+/SHA256SUMS
+/packaging/arch/*.pkg.tar.zst
+/packaging/arch/src/
+/packaging/arch/pkg/
+/packaging/arch/LumeView/

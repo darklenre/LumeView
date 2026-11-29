@@ -417,6 +417,8 @@ fn english(text: &str) -> String {
         ("Abrir imagem", "Open image"),
         ("Renomear", "Rename"),
         ("Renomear arquivo", "Rename file"),
+        ("Imagem enviada para a impressora.", "Image sent to the printer."),
+        ("A impressão requer o xdg-desktop-portal.", "Printing requires xdg-desktop-portal."),
         ("Excluir arquivo", "Delete file"),
         ("LumeView · Atalhos", "LumeView · Shortcuts"),
         ("Imagens", "Images"),

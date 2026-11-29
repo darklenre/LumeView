@@ -4,6 +4,8 @@ mod text_layer;
 mod save_dialog;
 mod save_metadata;
 mod paint;
+#[cfg(not(windows))]
+mod print;
 mod effects;
 mod editor;
 mod dialog_art;
@@ -288,7 +290,11 @@ enum Message {
     Panorama(backend::Result<RgbaImage>),
     Book(backend::Result<Arc<comic::Book>>),
     Export(backend::Result<()>),
+    #[cfg_attr(not(windows), allow(dead_code))] // Windows shell printing only.
     Print(backend::Result<tempfile::TempPath>),
+    /// Linux portal printing finished: Ok(false) when the dialog was cancelled.
+    #[cfg_attr(windows, allow(dead_code))]
+    Printed(backend::Result<bool>),
     Saved(PathBuf, backend::Result<()>),
     Information(backend::Result<Vec<(String, String)>>),
     Lossless(backend::Result<PathBuf>),
@@ -811,6 +817,11 @@ impl App {
                     }
                     Err(e) => self.fail(e),
                 },
+                Message::Printed(result) => match result {
+                    Ok(true) => self.toast(t("Imagem enviada para a impressora.")),
+                    Ok(false) => {}
+                    Err(e) => self.fail(e),
+                },
                 Message::Export(r) => {
                     self.busy = false;
                     match r {
@@ -898,6 +909,20 @@ impl App {
         };
         let tx = self.tx.clone();
         let ctx = ctx.clone();
+        #[cfg(not(windows))]
+        {
+            let title = self
+                .path
+                .as_ref()
+                .and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "LumeView".into());
+            std::thread::spawn(move || {
+                let _ = tx.send(Message::Printed(print::print(&pixels, &title)));
+                ctx.request_repaint();
+            });
+        }
+        #[cfg(windows)]
         std::thread::spawn(move || {
             let result = backend::print_image(&pixels);
             let _ = tx.send(Message::Print(result));
@@ -1773,7 +1798,7 @@ impl App {
                 }
                 match key {
                     Key::O => self.choose_open(),
-                    Key::P if cfg!(windows) => self.print_image(ctx),
+                    Key::P => self.print_image(ctx),
                     Key::A => self.select_entire_image(),
                     Key::C | Key::Insert => self.clipboard_copy(),
                     Key::V => self.clipboard_paste(ctx),
@@ -2006,8 +2031,7 @@ impl App {
                                 if item(ui, "Salvar imagem", "Ctrl+S") {
                                     self.save_original();
                                 }
-                                if cfg!(windows)
-                                    && ui
+                                if ui
                                         .add_enabled(
                                             self.image.is_some(),
                                             egui::Button::new(t("Imprimir"))
@@ -3200,8 +3224,7 @@ impl App {
                                         ui.heading(t("Atalhos personalizáveis"));ui.separator();
                                         ui.label(t("Digite a tecla ou combinação, por exemplo Alt+K ou Ctrl+Shift+R."));
                                         ui.small(t("Navegação, área de transferência, Esc e Enter mantêm os atalhos padrão."));
-                                        // TODO(linux): printing is Windows-only; drop this filter once Linux printing exists.
-                                        for (action,default) in keymap::ACTIONS.iter().filter(|(_,default)|cfg!(windows)||*default!="Ctrl+P") {
+                                        for (action,default) in keymap::ACTIONS {
                                             ui.horizontal(|ui| {
                                                 ui.add_sized([255.0,24.0],egui::Label::new(t(action)));
                                                 let value=self.settings.shortcuts.entry((*default).into()).or_insert_with(||(*default).into());
@@ -3267,7 +3290,7 @@ impl App {
                             ("Ctrl+H","Tamanho original"),("Ctrl+G","Escala de cinza"),("Ctrl+R","Redimensionar"),("Ctrl+F","Procurar na pasta"),
                             ("Ctrl+M","Imagem aleatória"),("Ctrl+N","Abrir em outra janela"),("Ctrl+W","Iniciar / parar apresentação"),
                             ("Pause (Windows)","Pausar apresentação; outra tecla continua"),
-                        ].into_iter().filter(|(k,_)|cfg!(windows)||!matches!(*k,"Ctrl+P"|"Pause (Windows)")){
+                        ].into_iter().filter(|(k,_)|cfg!(windows)||*k!="Pause (Windows)"){
                             ui.horizontal_wrapped(|ui|{icons::shortcut(ui,&keymap::current_label(&t(k)));ui.label(t(v));});
                             if k=="Page Down / Page Up" {
                                 art_bounds=Some(Rect::from_min_size(

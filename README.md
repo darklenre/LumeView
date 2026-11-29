@@ -102,7 +102,7 @@ cargo clippy --bin lumeview -- -D warnings
 
 ## Install on Arch Linux
 
-`packaging/arch/PKGBUILD` builds the `lumeview-git` package: the binary, a desktop entry registered for the supported image types and CBZ, and icons. ImageMagick and libjpeg-turbo are pulled in as dependencies. From that directory, run `makepkg -si`. Printing is not yet available on Linux.
+`packaging/arch/PKGBUILD` builds the `lumeview-git` package: the binary, a desktop entry registered for the supported image types and CBZ, and icons. ImageMagick and libjpeg-turbo are pulled in as dependencies. From that directory, run `makepkg -si`. File dialogs and printing use xdg-desktop-portal.
 
 ## Build the Windows EXE installer
 
