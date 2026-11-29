@@ -1,10 +1,8 @@
-# Daily check for a new upstream release (flavw/LumeView). When one appears:
-#   - already merged into main (e.g. through the PR below): test, tag vX-linux.1, release;
-#   - merges cleanly: test, push main, tag, release;
-#   - conflicts: push branch upstream-vX, try to open a PR into main and fail once so GitHub
-#     notifies the owner; later runs wait quietly until main contains the release.
-# The release itself is built by release.yml, dispatched explicitly because pushes made with
-# GITHUB_TOKEN do not trigger other workflows.
+# Daily check for a new upstream release (flavw/LumeView). This fork is independent, so
+# upstream releases are announced, never merged: when the latest non-draft, non-prerelease
+# upstream release has no `upstream-<tag>` tag here yet, the workflow tags the upstream release
+# commit, writes a job summary with the release and compare links, and fails once so GitHub
+# notifies the owner. Later runs find the tag and succeed quietly.
 name: Sync with upstream
 
 on:
@@ -14,8 +12,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
-  actions: write
 
 defaults:
   run:
@@ -25,106 +21,36 @@ concurrency:
   group: sync-upstream
 
 jobs:
-  sync:
+  notify:
     runs-on: ubuntu-latest
-    container: archlinux:base-devel
     env:
       GH_TOKEN: ${{ github.token }}
       UPSTREAM: flavw/LumeView
+      UPSTREAM_URL: https://github.com/flavw/LumeView.git
     steps:
-      - name: Install tools
-        run: pacman -Syu --noconfirm --needed git github-cli
-
       - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
 
-      - name: Find the latest upstream release
-        id: check
+      - name: Announce a new upstream release
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           upstream=$(gh release list -R "$UPSTREAM" --exclude-drafts --exclude-pre-releases -L 1 --json tagName -q '.[0].tagName')
           [ -n "$upstream" ] || { echo "::error::No upstream release found"; exit 1; }
-          git fetch --tags origin
-          existing=$(git tag -l "$upstream-linux.*" | sort -V | tail -n1)
-          if [ -n "$existing" ]; then
-            echo "Upstream $upstream is already released as $existing."
-            echo "action=none" >> "$GITHUB_OUTPUT"
+          marker="upstream-$upstream"
+          if git ls-remote --exit-code --tags origin "refs/tags/$marker" >/dev/null; then
+            echo "Upstream $upstream already announced by $marker."
             exit 0
           fi
-          git remote add upstream "https://github.com/$UPSTREAM.git"
-          git fetch --no-tags upstream "+refs/tags/$upstream:refs/upstream/$upstream"
+          previous=$(git ls-remote --tags --refs origin 'refs/tags/upstream-*' | sed 's|.*refs/tags/upstream-||' | sort -V | tail -n1)
+          git fetch --no-tags "$UPSTREAM_URL" "+refs/tags/$upstream:refs/upstream/$upstream"
           commit=$(git rev-parse "refs/upstream/$upstream^{commit}")
-          if git merge-base --is-ancestor "$commit" HEAD; then
-            action=release
-          elif git merge --no-edit -m "Merge upstream release $upstream" "$commit"; then
-            action=merged
-          else
-            git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts.txt"
-            git merge --abort
-            action=conflict
-          fi
-          echo "Upstream $upstream: $action"
+          git tag "$marker" "$commit"
+          git push origin "refs/tags/$marker"
           {
-            echo "action=$action"
-            echo "upstream=$upstream"
-            echo "commit=$commit"
-            echo "tag=$upstream-linux.1"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Test the code to release
-        if: steps.check.outputs.action == 'release' || steps.check.outputs.action == 'merged'
-        run: |
-          source packaging/arch/PKGBUILD
-          pacman -S --noconfirm --needed rust ttf-dejavu "${depends[@]}" "${checkdepends[@]}"
-          cargo test --locked --bin lumeview
-
-      - name: Push, tag and start the release
-        if: steps.check.outputs.action == 'release' || steps.check.outputs.action == 'merged'
-        env:
-          UPSTREAM_TAG: ${{ steps.check.outputs.upstream }}
-          TAG: ${{ steps.check.outputs.tag }}
-        run: |
-          git push origin HEAD:main
-          git tag -a "$TAG" -m "LumeView $UPSTREAM_TAG for Linux"
-          git push origin "$TAG"
-          gh workflow run release.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
-
-      - name: Report the conflicting merge
-        if: steps.check.outputs.action == 'conflict'
-        env:
-          UPSTREAM_TAG: ${{ steps.check.outputs.upstream }}
-          COMMIT: ${{ steps.check.outputs.commit }}
-          TAG: ${{ steps.check.outputs.tag }}
-        run: |
-          branch="upstream-$UPSTREAM_TAG"
-          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-            echo "Branch $branch already published; waiting for the conflicts to be resolved." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git push origin "$COMMIT:refs/heads/$branch"
-          {
-            echo "Upstream released [$UPSTREAM_TAG](https://github.com/$UPSTREAM/releases/tag/$UPSTREAM_TAG), but merging it into \`main\` conflicts in:"
-            echo
-            sed 's/.*/- `&`/' "$RUNNER_TEMP/conflicts.txt"
-            echo
-            echo "The upstream release is on branch \`$branch\`. Resolve locally:"
-            echo
-            echo '```sh'
-            echo "git fetch origin && git merge origin/$branch   # resolve, cargo test, commit"
-            echo "git push origin main"
-            echo '```'
-            echo
-            echo "The next sync run then tests \`main\`, tags \`$TAG\` and publishes the Arch package."
-          } > "$RUNNER_TEMP/body.md"
-          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
-          # Needs Settings > Actions > "Allow GitHub Actions to create and approve pull requests".
-          gh pr create -R "$GITHUB_REPOSITORY" --base main --head "$branch" \
-            --title "Merge upstream $UPSTREAM_TAG" --body-file "$RUNNER_TEMP/body.md" \
-            || echo "::warning::Could not open a pull request; see the summary above."
-          # Fail once (the first time this release conflicts) so GitHub notifies the owner.
-          echo "::error::Upstream $UPSTREAM_TAG conflicts with main; see the job summary."
+            echo "Upstream released [$upstream](https://github.com/$UPSTREAM/releases/tag/$upstream) (tagged here as \`$marker\`)."
+            if [ -n "$previous" ]; then
+              echo
+              echo "Changes since $previous: https://github.com/$UPSTREAM/compare/$previous...$upstream"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Fail once (the first time this release is seen) so GitHub notifies the owner.
+          echo "::error::Upstream released $upstream; see the job summary."
           exit 1
