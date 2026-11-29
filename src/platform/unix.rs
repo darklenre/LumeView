@@ -93,6 +93,16 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
     std::fs::remove_file(source).map_err(|e| e.to_string())
 }
 
+/// Whether color controls open a system color dialog through [`pick_color`] instead of egui's
+/// inline picker.
+pub const NATIVE_COLOR_DIALOG: bool = false;
+
+/// No system color dialog: `None`, and the caller shows egui's picker.
+pub fn pick_color(initial: [u8; 3]) -> Option<Option<[u8; 3]>> {
+    let _ = initial;
+    None
+}
+
 /// winit 0.30 implements file drag and drop on X11 but not on Wayland.
 pub fn supports_file_drop(window: &impl HasWindowHandle) -> bool {
     !matches!(window.window_handle().map(|handle| handle.as_raw()), Ok(RawWindowHandle::Wayland(_)))

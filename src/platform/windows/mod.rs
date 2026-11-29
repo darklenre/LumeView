@@ -67,3 +67,26 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
     }
     Ok(())
 }
+
+/// Whether color controls open a system color dialog through [`pick_color`] instead of egui's
+/// inline picker.
+pub const NATIVE_COLOR_DIALOG: bool = true;
+
+/// Common color dialog owned by the active window: `Some(None)` when cancelled.
+pub fn pick_color(initial: [u8; 3]) -> Option<Option<[u8; 3]>> {
+    use windows_sys::Win32::UI::{
+        Controls::Dialogs::{ChooseColorW, CC_FULLOPEN, CC_RGBINIT, CHOOSECOLORW},
+        Input::KeyboardAndMouse::GetActiveWindow,
+    };
+    let mut custom = [0u32; 16];
+    let mut dialog: CHOOSECOLORW = unsafe { std::mem::zeroed() };
+    dialog.lStructSize = std::mem::size_of::<CHOOSECOLORW>() as u32;
+    dialog.hwndOwner = unsafe { GetActiveWindow() };
+    dialog.rgbResult = initial[0] as u32 | (initial[1] as u32) << 8 | (initial[2] as u32) << 16;
+    dialog.lpCustColors = custom.as_mut_ptr();
+    dialog.Flags = CC_FULLOPEN | CC_RGBINIT;
+    if unsafe { ChooseColorW(&mut dialog) } == 0 {
+        return Some(None);
+    }
+    Some(Some([dialog.rgbResult as u8, (dialog.rgbResult >> 8) as u8, (dialog.rgbResult >> 16) as u8]))
+}
