@@ -1,4 +1,9 @@
 {
+  "Ctrl+O open • Ctrl+V paste": [
+    "Ctrl+O abrir • Ctrl+V pegar",
+    "Ctrl+O ouvrir • Ctrl+V coller",
+    "Ctrl+O apri • Ctrl+V incolla"
+  ],
   "M or V / C / G / T": [
     "M o V / C / G / T",
     "M ou V / C / G / T",

@@ -313,6 +313,8 @@ struct App {
     animation_deadline: Instant,
     animation_paused: bool,
     print_snapshots: Vec<tempfile::TempPath>,
+    /// False on Wayland, where winit delivers no dropped files.
+    file_drop: bool,
     pixel_ratio: f32,
     tiles: tiles::Renderer,
     settings: Settings,
@@ -405,6 +407,7 @@ impl App {
             animation_deadline: Instant::now(),
             animation_paused: false,
             print_snapshots: Vec::new(),
+            file_drop: supports_file_drop(cc),
             pixel_ratio: cc.egui_ctx.pixels_per_point(),
             tiles: tiles::Renderer::default(),
             fit: settings.fit,
@@ -2813,7 +2816,8 @@ impl App {
                                 if ui.button(t("Colar como nova imagem")).clicked(){self.clipboard_paste(ctx);}
                             });
                             ui.add_space(12.0);
-                            ui.label(egui::RichText::new(t("Arraste um arquivo para a janela • Ctrl+O abrir • Ctrl+V colar")).small().color(Color32::GRAY));
+                            let hint=if self.file_drop {"Arraste um arquivo para a janela • Ctrl+O abrir • Ctrl+V colar"} else {"Ctrl+O abrir • Ctrl+V colar"};
+                            ui.label(egui::RichText::new(t(hint)).small().color(Color32::GRAY));
                         });
                     });
             }
@@ -3741,6 +3745,14 @@ impl eframe::App for App {
             storage.set_string("settings", s);
         }
     }
+}
+
+/// winit 0.30 implements file drag and drop on X11 but not on Wayland.
+fn supports_file_drop(window: &impl raw_window_handle::HasWindowHandle) -> bool {
+    !matches!(
+        window.window_handle().map(|handle| handle.as_raw()),
+        Ok(raw_window_handle::RawWindowHandle::Wayland(_))
+    )
 }
 
 fn cat_icon() -> egui::IconData {

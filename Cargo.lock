@@ -1676,6 +1676,7 @@ dependencies = [
  "kamadak-exif",
  "moxcms",
  "pollster",
+ "raw-window-handle",
  "rfd",
  "serde",
  "serde_json",

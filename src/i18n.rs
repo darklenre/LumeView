@@ -429,6 +429,7 @@ fn english(text: &str) -> String {
         ("Ctrl + setas", "Ctrl + arrows"),
         ("Shift + setas", "Shift + arrows"),
         ("Carregando", "Loading"),
+        ("Ctrl+O abrir • Ctrl+V colar", "Ctrl+O open • Ctrl+V paste"),
         ("M ou V / C / G / T", "M or V / C / G / T"),
         ("Pausar / continuar apresentação", "Pause / resume slideshow"),
         ("Imagem enviada para a impressora.", "Image sent to the printer."),
