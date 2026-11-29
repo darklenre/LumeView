@@ -83,6 +83,18 @@
     "fr": "L’ordre ci-dessous définit la séquence des images.",
     "it": "L'ordine qui sotto definisce la sequenza delle immagini."
   },
+  "AI metadata exceeds the 16 MiB limit": {
+    "en": "AI metadata exceeds the 16 MiB limit",
+    "es": "Los metadatos de IA superan el límite de 16 MiB",
+    "fr": "Les métadonnées d’IA dépassent la limite de 16 Mio",
+    "it": "I metadati IA superano il limite di 16 MiB"
+  },
+  "AI metadata export requires WebP or JPEG XL": {
+    "en": "AI metadata export requires WebP or JPEG XL",
+    "es": "La exportación de metadatos de IA requiere WebP o JPEG XL",
+    "fr": "L’exportation des métadonnées d’IA nécessite WebP ou JPEG XL",
+    "it": "L'esportazione dei metadati IA richiede WebP o JPEG XL"
+  },
   "Abra uma imagem ou cole da área de transferência.": {
     "en": "Open an image or paste from the clipboard.",
     "es": "Abre una imagen o pégala desde el portapapeles.",
@@ -359,6 +371,12 @@
     "fr": "Luminosité et contraste",
     "it": "Luminosità e contrasto"
   },
+  "Cabeçalho JPEG inválido.": {
+    "en": "Invalid JPEG header.",
+    "es": "Encabezado JPEG inválido.",
+    "fr": "En-tête JPEG invalide.",
+    "it": "Intestazione JPEG non valida."
+  },
   "Cancelando após a imagem atual": {
     "en": "Canceling after the current image",
     "es": "Cancelando después de la imagen actual",
@@ -581,6 +599,18 @@
     "fr": "Créé par flavw · CC0 1.0",
     "it": "Creato da flavw · CC0 1.0"
   },
+  "Criar PNG temporário": {
+    "en": "Create temporary PNG",
+    "es": "Crear PNG temporal",
+    "fr": "Créer le PNG temporaire",
+    "it": "Creare il PNG temporaneo"
+  },
+  "Criar arquivo de saída": {
+    "en": "Create output file",
+    "es": "Crear archivo de salida",
+    "fr": "Créer le fichier de sortie",
+    "it": "Creare il file di output"
+  },
   "Criar panorama": {
     "en": "Create panorama",
     "es": "Crear panorama",
@@ -610,6 +640,12 @@
     "es": "Ctrl+Z deshacer · Ctrl+J rehacer",
     "fr": "Ctrl+Z annuler · Ctrl+J rétablir",
     "it": "Ctrl+Z annulla · Ctrl+J ripeti"
+  },
+  "Dados RGBA inválidos": {
+    "en": "Invalid RGBA data",
+    "es": "Datos RGBA inválidos",
+    "fr": "Données RGBA invalides",
+    "it": "Dati RGBA non validi"
   },
   "Data de criação do arquivo no sistema": {
     "en": "File creation time on the filesystem",
@@ -677,6 +713,30 @@
     "fr": "Dimensions",
     "it": "Dimensioni"
   },
+  "Dimensões JPEG inválidas": {
+    "en": "Invalid JPEG dimensions",
+    "es": "Dimensiones JPEG inválidas",
+    "fr": "Dimensions JPEG invalides",
+    "it": "Dimensioni JPEG non valide"
+  },
+  "Dimensões ausentes": {
+    "en": "Missing dimensions",
+    "es": "Faltan las dimensiones",
+    "fr": "Dimensions manquantes",
+    "it": "Dimensioni mancanti"
+  },
+  "Dimensões inesperadas. O original foi preservado.": {
+    "en": "Unexpected dimensions. The original was preserved.",
+    "es": "Dimensiones inesperadas. Se conservó el original.",
+    "fr": "Dimensions inattendues. L’original a été conservé.",
+    "it": "Dimensioni impreviste. L'originale è stato conservato."
+  },
+  "Dimensões inválidas": {
+    "en": "Invalid dimensions",
+    "es": "Dimensiones inválidas",
+    "fr": "Dimensions invalides",
+    "it": "Dimensioni non valide"
+  },
   "Direita": {
     "en": "Right",
     "es": "Derecha",
@@ -700,6 +760,12 @@
     "es": "Dureza",
     "fr": "Dureté",
     "it": "Durezza"
+  },
+  "EXIF is too large": {
+    "en": "EXIF is too large",
+    "es": "El EXIF es demasiado grande",
+    "fr": "L’EXIF est trop volumineux",
+    "it": "L'EXIF è troppo grande"
   },
   "Editar": {
     "en": "Edit",
@@ -851,6 +917,18 @@
     "fr": "Le recadrage JPEG sans perte nécessite une orientation EXIF normale (1). Utilisez le recadrage normal.",
     "it": "Le selezioni JPEG senza perdita richiedono l'orientamento EXIF normale (1). Usa una selezione normale."
   },
+  "Este JPEG tem orientação EXIF. O crop sem perdas desta versão exige orientação normal (1). Use o recorte comum para esta imagem.": {
+    "en": "This JPEG has an EXIF orientation. Lossless selections in this version require normal orientation (1). Use a regular selection for this image.",
+    "es": "Este JPEG tiene orientación EXIF. El recorte sin pérdidas de esta versión requiere orientación normal (1). Usa el recorte normal para esta imagen.",
+    "fr": "Ce JPEG a une orientation EXIF. Le recadrage sans perte de cette version nécessite une orientation normale (1). Utilisez le recadrage normal pour cette image.",
+    "it": "Questo JPEG ha un orientamento EXIF. Le selezioni senza perdita di questa versione richiedono l'orientamento normale (1). Usa una selezione normale per questa immagine."
+  },
+  "Este JPEG tem orientação EXIF. Use a rotação comum para esta imagem.": {
+    "en": "This JPEG has an EXIF orientation. Use regular rotation for this image.",
+    "es": "Este JPEG tiene orientación EXIF. Usa la rotación normal para esta imagen.",
+    "fr": "Ce JPEG a une orientation EXIF. Utilisez la rotation normale pour cette image.",
+    "it": "Questo JPEG ha un orientamento EXIF. Usa la rotazione normale per questa immagine."
+  },
   "Este arquivo será excluído permanentemente.": {
     "en": "This file will be permanently deleted.",
     "es": "Este archivo se eliminará permanentemente.",
@@ -862,6 +940,12 @@
     "es": "Este gatito se llama Lume.",
     "fr": "Ce petit chat s’appelle Lume.",
     "it": "Questo gattino si chiama Lume."
+  },
+  "Este nome é reservado pelo Windows.": {
+    "en": "This name is reserved by Windows.",
+    "es": "Este nombre está reservado por Windows.",
+    "fr": "Ce nom est réservé par Windows.",
+    "it": "Questo nome è riservato da Windows."
   },
   "Excluir arquivo": {
     "en": "Delete file",
@@ -977,6 +1061,18 @@
     "fr": "Format",
     "it": "Formato"
   },
+  "Formato original inválido": {
+    "en": "Invalid original format",
+    "es": "Formato original inválido",
+    "fr": "Format d’origine invalide",
+    "it": "Formato originale non valido"
+  },
+  "Formato original não disponível para salvar. Exporte uma cópia.": {
+    "en": "Saving is not available for the original format. Export a copy.",
+    "es": "El formato original no está disponible para guardar. Exporta una copia.",
+    "fr": "Le format d’origine n’est pas disponible pour l’enregistrement. Exportez une copie.",
+    "it": "Il formato originale non è disponibile per il salvataggio. Esporta una copia."
+  },
   "Formato real": {
     "en": "Actual format",
     "es": "Formato real",
@@ -1061,11 +1157,23 @@
     "fr": "Tourner la vue de 90° vers la gauche",
     "it": "Ruota vista di 90° in senso antiorario"
   },
+  "Gravar PNG temporário": {
+    "en": "Write temporary PNG",
+    "es": "Escribir PNG temporal",
+    "fr": "Écrire le PNG temporaire",
+    "it": "Scrivere il PNG temporaneo"
+  },
   "Horizontal": {
     "en": "Horizontal",
     "es": "Horizontal",
     "fr": "Horizontal",
     "it": "Orizzontale"
+  },
+  "ICO inválido.": {
+    "en": "Invalid ICO.",
+    "es": "ICO inválido.",
+    "fr": "ICO invalide.",
+    "it": "ICO non valido."
   },
   "Idioma": {
     "en": "Language",
@@ -1193,6 +1301,60 @@
     "fr": "Intervalle entre les images",
     "it": "Tempo tra le immagini"
   },
+  "Invalid JPEG XL box": {
+    "en": "Invalid JPEG XL box",
+    "es": "Caja JPEG XL inválida",
+    "fr": "Boîte JPEG XL invalide",
+    "it": "Box JPEG XL non valido"
+  },
+  "Invalid JPEG XL file type": {
+    "en": "Invalid JPEG XL file type",
+    "es": "Tipo de archivo JPEG XL inválido",
+    "fr": "Type de fichier JPEG XL invalide",
+    "it": "Tipo di file JPEG XL non valido"
+  },
+  "Invalid JPEG XL signature": {
+    "en": "Invalid JPEG XL signature",
+    "es": "Firma JPEG XL inválida",
+    "fr": "Signature JPEG XL invalide",
+    "it": "Firma JPEG XL non valida"
+  },
+  "Invalid JPEG output": {
+    "en": "Invalid JPEG output",
+    "es": "Salida JPEG inválida",
+    "fr": "Sortie JPEG invalide",
+    "it": "Output JPEG non valido"
+  },
+  "Invalid PNG metadata keyword": {
+    "en": "Invalid PNG metadata keyword",
+    "es": "Palabra clave de metadatos PNG inválida",
+    "fr": "Mot-clé de métadonnées PNG invalide",
+    "it": "Parola chiave dei metadati PNG non valida"
+  },
+  "Invalid PNG output": {
+    "en": "Invalid PNG output",
+    "es": "Salida PNG inválida",
+    "fr": "Sortie PNG invalide",
+    "it": "Output PNG non valido"
+  },
+  "Invalid VP8X header": {
+    "en": "Invalid VP8X header",
+    "es": "Encabezado VP8X inválido",
+    "fr": "En-tête VP8X invalide",
+    "it": "Intestazione VP8X non valida"
+  },
+  "Invalid WebP container or dimensions": {
+    "en": "Invalid WebP container or dimensions",
+    "es": "Contenedor o dimensiones WebP inválidos",
+    "fr": "Conteneur ou dimensions WebP invalides",
+    "it": "Contenitore o dimensioni WebP non validi"
+  },
+  "Invalid WebP size": {
+    "en": "Invalid WebP size",
+    "es": "Tamaño WebP inválido",
+    "fr": "Taille WebP invalide",
+    "it": "Dimensione WebP non valida"
+  },
   "Inverter": {
     "en": "Swap",
     "es": "Invertir",
@@ -1223,11 +1385,23 @@
     "fr": "JPEG et WebP • qualité par défaut",
     "it": "JPEG e WebP • qualità predefinita"
   },
+  "JPEG sem cabeçalho compatível.": {
+    "en": "JPEG without a compatible header.",
+    "es": "JPEG sin encabezado compatible.",
+    "fr": "JPEG sans en-tête compatible.",
+    "it": "JPEG senza intestazione compatibile."
+  },
   "JPEG sem perdas · proporção": {
     "en": "lossless JPEG · aspect ratio",
     "es": "JPEG sin pérdidas · proporción",
     "fr": "JPEG sans perte · rapport",
     "it": "JPEG senza perdita · proporzioni"
+  },
+  "JPEG truncado": {
+    "en": "Truncated JPEG",
+    "es": "JPEG truncado",
+    "fr": "JPEG tronqué",
+    "it": "JPEG troncato"
   },
   "JPEG/WebP são abertos diretamente. ImageMagick atende formatos adicionais e exportação sob demanda. jpegtran realiza recorte JPEG sem recompressão.": {
     "en": "JPEG/WebP open directly. ImageMagick handles additional formats and export on demand. jpegtran saves JPEG selections without recompression.",
@@ -1348,6 +1522,18 @@
     "es": "Metadatos copiados.",
     "fr": "Métadonnées copiées.",
     "it": "Metadati copiati."
+  },
+  "Missing JPEG XL codestream": {
+    "en": "Missing JPEG XL codestream",
+    "es": "Falta el flujo de código JPEG XL",
+    "fr": "Flux de code JPEG XL manquant",
+    "it": "Codestream JPEG XL mancante"
+  },
+  "Missing JPEG XL file type": {
+    "en": "Missing JPEG XL file type",
+    "es": "Falta el tipo de archivo JPEG XL",
+    "fr": "Type de fichier JPEG XL manquant",
+    "it": "Tipo di file JPEG XL mancante"
   },
   "Modificada": {
     "en": "Modified",
@@ -1535,6 +1721,18 @@
     "fr": "Impossible de charger la police.",
     "it": "Impossibile caricare il carattere."
   },
+  "Não foi possível girar este JPEG sem perdas e sem cortar bordas. O original foi preservado.": {
+    "en": "Could not rotate this JPEG losslessly without trimming its edges. The original was preserved.",
+    "es": "No se pudo girar este JPEG sin pérdidas y sin recortar bordes. Se conservó el original.",
+    "fr": "Impossible de faire pivoter ce JPEG sans perte et sans rogner les bords. L’original a été conservé.",
+    "it": "Impossibile ruotare questo JPEG senza perdita e senza tagliare i bordi. L'originale è stato conservato."
+  },
+  "Não foi possível identificar o formato original.": {
+    "en": "Could not identify the original format.",
+    "es": "No se pudo identificar el formato original.",
+    "fr": "Impossible d’identifier le format d’origine.",
+    "it": "Impossibile identificare il formato originale."
+  },
   "Não foi possível ler as páginas do CBZ. O arquivo pode estar corrompido ou protegido por senha.": {
     "en": "Could not read the CBZ pages. The file may be corrupted or password-protected.",
     "es": "No se pudieron leer las páginas del CBZ. El archivo puede estar dañado o protegido con contraseña.",
@@ -1546,6 +1744,12 @@
     "es": "No hay ninguna imagen en el portapapeles.",
     "fr": "Le presse-papiers ne contient aucune image.",
     "it": "Non ci sono immagini negli appunti."
+  },
+  "Não é um JPEG.": {
+    "en": "Not a JPEG.",
+    "es": "No es un JPEG.",
+    "fr": "Ce n’est pas un JPEG.",
+    "it": "Non è un JPEG."
   },
   "Níveis por canal": {
     "en": "Levels per channel",
@@ -1576,6 +1780,36 @@
     "es": "El archivo ICO ha cambiado. Pulsa F5 para volver a abrirlo.",
     "fr": "Le fichier ICO a changé. Appuyez sur F5 pour le rouvrir.",
     "it": "Il file ICO è cambiato sul disco. Premi F5 per riaprirlo."
+  },
+  "O arquivo foi alterado por outro programa após o crop. A restauração foi cancelada para preservar essas alterações.": {
+    "en": "The file was changed by another program after the crop. The restore was canceled to preserve those changes.",
+    "es": "Otro programa modificó el archivo después del recorte. Se canceló la restauración para conservar esos cambios.",
+    "fr": "Le fichier a été modifié par un autre programme après le recadrage. La restauration a été annulée pour conserver ces modifications.",
+    "it": "Il file è stato modificato da un altro programma dopo il ritaglio. Il ripristino è stato annullato per conservare queste modifiche."
+  },
+  "O arquivo foi alterado por outro programa. O original foi preservado.": {
+    "en": "The file was changed by another program. The original was preserved.",
+    "es": "Otro programa modificó el archivo. Se conservó el original.",
+    "fr": "Le fichier a été modifié par un autre programme. L’original a été conservé.",
+    "it": "Il file è stato modificato da un altro programma. L'originale è stato conservato."
+  },
+  "O arquivo foi alterado por outro programa. O recorte foi cancelado.": {
+    "en": "The file was changed by another program. The crop was canceled.",
+    "es": "Otro programa modificó el archivo. Se canceló el recorte.",
+    "fr": "Le fichier a été modifié par un autre programme. Le recadrage a été annulé.",
+    "it": "Il file è stato modificato da un altro programma. Il ritaglio è stato annullato."
+  },
+  "O arquivo foi alterado por outro programa. Rotação cancelada.": {
+    "en": "The file was changed by another program. Rotation canceled.",
+    "es": "Otro programa modificó el archivo. Rotación cancelada.",
+    "fr": "Le fichier a été modifié par un autre programme. Rotation annulée.",
+    "it": "Il file è stato modificato da un altro programma. Rotazione annullata."
+  },
+  "O codec produziu um recorte diferente da seleção. O original foi preservado.": {
+    "en": "The codec produced a crop that differs from the selection. The original was preserved.",
+    "es": "El códec produjo un recorte distinto de la selección. Se conservó el original.",
+    "fr": "Le codec a produit un recadrage différent de la sélection. L’original a été conservé.",
+    "it": "Il codec ha prodotto un ritaglio diverso dalla selezione. L'originale è stato conservato."
   },
   "O destino já existe. Nenhum arquivo foi substituído.": {
     "en": "The destination already exists. No file was replaced.",
@@ -1673,6 +1907,12 @@
     "fr": "Les métadonnées dépassent la limite EXIF du JPEG. Choisissez un autre format.",
     "it": "I metadati superano il limite EXIF del JPEG. Scegli un altro formato."
   },
+  "PNG metadata is too large": {
+    "en": "PNG metadata is too large",
+    "es": "Los metadatos PNG son demasiado grandes",
+    "fr": "Les métadonnées PNG sont trop volumineuses",
+    "it": "I metadati PNG sono troppo grandi"
+  },
   "PNG preserva a imagem sem perdas; não usa qualidade percentual.": {
     "en": "PNG preserves the image losslessly; percentage quality does not apply.",
     "es": "PNG conserva la imagen sin pérdidas; no se aplica calidad porcentual.",
@@ -1732,6 +1972,12 @@
     "es": "Pausar presentación; otra tecla continúa",
     "fr": "Suspendre le diaporama ; une autre touche le reprend",
     "it": "Metti in pausa la presentazione; un altro tasto la riprende"
+  },
+  "Perfil ICC inválido": {
+    "en": "Invalid ICC profile",
+    "es": "Perfil ICC inválido",
+    "fr": "Profil ICC invalide",
+    "it": "Profilo ICC non valido"
   },
   "Personalizada (digite abaixo)": {
     "en": "Custom (type below)",
@@ -2099,6 +2345,18 @@
     "fr": "Rotation JPEG sans perte",
     "it": "Rotazione JPEG senza perdita"
   },
+  "Rotação inválida.": {
+    "en": "Invalid rotation.",
+    "es": "Rotación inválida.",
+    "fr": "Rotation invalide.",
+    "it": "Rotazione non valida."
+  },
+  "SOF inválido": {
+    "en": "Invalid SOF",
+    "es": "SOF inválido",
+    "fr": "SOF invalide",
+    "it": "SOF non valido"
+  },
   "Sair": {
     "en": "Exit",
     "es": "Salir",
@@ -2129,6 +2387,12 @@
     "fr": "Enregistrer WebP avec paramètres IA (80%)",
     "it": "Salva WebP con parametri IA (80%)"
   },
+  "Salvar destino": {
+    "en": "Save destination",
+    "es": "Guardar destino",
+    "fr": "Enregistrer la destination",
+    "it": "Salvare la destinazione"
+  },
   "Salvar imagem": {
     "en": "Save image",
     "es": "Guardar imagen",
@@ -2141,11 +2405,23 @@
     "fr": "Enregistrer au format d’origine",
     "it": "Salva nel formato originale"
   },
+  "Salvar no original não está disponível para imagens animadas ou multipáginas. Exporte uma cópia.": {
+    "en": "Saving to the original is not available for animated or multipage images. Export a copy.",
+    "es": "Guardar en el original no está disponible para imágenes animadas o de varias páginas. Exporta una copia.",
+    "fr": "L’enregistrement dans l’original n’est pas disponible pour les images animées ou multipages. Exportez une copie.",
+    "it": "Il salvataggio nell'originale non è disponibile per immagini animate o multipagina. Esporta una copia."
+  },
   "Saturação": {
     "en": "Saturation",
     "es": "Saturación",
     "fr": "Saturation",
     "it": "Saturazione"
+  },
+  "Segmento JPEG inválido.": {
+    "en": "Invalid JPEG segment.",
+    "es": "Segmento JPEG inválido.",
+    "fr": "Segment JPEG invalide.",
+    "it": "Segmento JPEG non valido."
   },
   "Selecionar / desselecionar tudo": {
     "en": "Select / deselect all",
@@ -2219,6 +2495,12 @@
     "fr": "Oui",
     "it": "Sì"
   },
+  "Sincronizar saída": {
+    "en": "Sync output",
+    "es": "Sincronizar salida",
+    "fr": "Synchroniser la sortie",
+    "it": "Sincronizzare l'output"
+  },
   "Sistema": {
     "en": "System",
     "es": "Sistema",
@@ -2254,6 +2536,12 @@
     "es": "Reemplazar",
     "fr": "Remplacer",
     "it": "Sostituisci"
+  },
+  "Substituir destino": {
+    "en": "Replace destination",
+    "es": "Reemplazar destino",
+    "fr": "Remplacer la destination",
+    "it": "Sostituire la destinazione"
   },
   "Substituir o arquivo atual pelas alterações?": {
     "en": "Replace the current file with your changes?",
@@ -2369,6 +2657,18 @@
     "fr": "Transparence des menus",
     "it": "Trasparenza dei menu"
   },
+  "Truncated WebP chunk": {
+    "en": "Truncated WebP chunk",
+    "es": "Bloque WebP truncado",
+    "fr": "Bloc WebP tronqué",
+    "it": "Blocco WebP troncato"
+  },
+  "Truncated WebP data": {
+    "en": "Truncated WebP data",
+    "es": "Datos WebP truncados",
+    "fr": "Données WebP tronquées",
+    "it": "Dati WebP troncati"
+  },
   "Um visualizador de imagens simples e rápido.": {
     "en": "A simple, fast image viewer.",
     "es": "Un visor de imágenes sencillo y rápido.",
@@ -2393,6 +2693,12 @@
     "fr": "Utilisez l’outil Supprimer sur une zone plus petite.",
     "it": "Usa lo strumento Rimuovi su un'area più piccola."
   },
+  "Use um nome de arquivo válido, sem caminhos ou caracteres reservados.": {
+    "en": "Use a valid file name, without paths or reserved characters.",
+    "es": "Usa un nombre de archivo válido, sin rutas ni caracteres reservados.",
+    "fr": "Utilisez un nom de fichier valide, sans chemin ni caractères réservés.",
+    "it": "Usa un nome di file valido, senza percorsi né caratteri riservati."
+  },
   "Vertical": {
     "en": "Vertical",
     "es": "Vertical",
@@ -2416,6 +2722,12 @@
     "es": "Puedes restaurar el archivo desde la papelera.",
     "fr": "Vous pouvez restaurer le fichier depuis la corbeille.",
     "it": "Puoi ripristinare il file dal cestino."
+  },
+  "WebP too large": {
+    "en": "WebP too large",
+    "es": "WebP demasiado grande",
+    "fr": "WebP trop volumineux",
+    "it": "WebP troppo grande"
   },
   "Zoom manual": {
     "en": "Manual zoom",

@@ -253,10 +253,12 @@ mod tests {
 
     /// The interface text written as a literal where it is shown: the first argument of `t()`
     /// (both branches of an `if` argument too), of the menu `item()`, of `tool_button()` and
-    /// `dialog_header()`, of the notices `toast()` and the errors `fail()`, and the dialog titles.
+    /// `dialog_header()`, of the notices `toast()` and the errors `fail()`, the text of the
+    /// errors `Error::Message` and `Error::Detailed`, and the dialog titles.
     fn literal_ui_text(code: &str) -> Vec<String> {
         let mut found = Vec::new();
-        for call in ["t(", "item(ui,", "tool_button(ui,", "dialog_header(ui,", "toast(", "fail("] {
+        for call in ["t(", "item(ui,", "tool_button(ui,", "dialog_header(ui,", "toast(", "fail(", "Message("]
+        {
             for (at, _) in code.match_indices(call) {
                 if code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_') {
                     continue;
@@ -267,6 +269,12 @@ mod tests {
                 } else if argument.starts_with("if ") {
                     found.extend(call_literals(argument));
                 }
+            }
+        }
+        for (at, _) in code.match_indices("Detailed {") {
+            let fields = code[at + "Detailed {".len()..].trim_start();
+            if let Some(argument) = fields.strip_prefix("message:") {
+                found.extend(string_literal(argument.trim_start()).map(|(text, _)| text));
             }
         }
         if let Some(start) = code.find("fn title(&self) -> &'static str {") {
