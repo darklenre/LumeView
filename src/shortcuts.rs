@@ -662,13 +662,23 @@ mod tests {
     }
     #[test]
     fn defaults_trigger_their_action() {
+        // Defaults that `parse` does not read: egui names the Delete key "Delete", and the zoom-in
+        // entry lists two keys.
+        const UNPARSEABLE: [&str; 3] = ["Del", "Shift+Del", "+ / ="];
         let empty = BTreeMap::new();
+        let mut skipped = Vec::new();
         for shortcut in SHORTCUTS.iter().filter(|shortcut| shortcut.action != Action::PaintPanel) {
             let Some((key, modifiers)) = parse(shortcut.default) else {
+                assert!(UNPARSEABLE.contains(&shortcut.default), "{:?} does not parse", shortcut.default);
+                skipped.push(shortcut.default);
                 continue;
             };
             assert_eq!(action_for(key, modifiers, &empty), Some(shortcut.action), "{}", shortcut.default);
         }
+        skipped.sort_unstable();
+        let mut expected = UNPARSEABLE;
+        expected.sort_unstable();
+        assert_eq!(skipped, expected);
     }
     #[test]
     fn existing_remaps_apply() {

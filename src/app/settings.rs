@@ -182,6 +182,7 @@ impl Default for Settings {
 mod tests {
     use super::*;
     use crate::app::ui::TOOLBAR_BUTTON_SIZE;
+    use std::collections::BTreeMap;
 
     #[test]
     fn save_format_and_quality_persist_independently_of_export() {
@@ -270,6 +271,71 @@ mod tests {
         let saved = serde_json::to_string(&settings).unwrap();
         let restored: Settings = serde_json::from_str(&saved).unwrap();
         assert!(restored.zoom_top_left);
+    }
+
+    /// In-memory eframe storage holding at most the `"settings"` key.
+    #[derive(Default)]
+    struct Memory(Option<String>);
+
+    impl eframe::Storage for Memory {
+        fn get_string(&self, key: &str) -> Option<String> {
+            self.0.clone().filter(|_| key == "settings")
+        }
+        fn set_string(&mut self, key: &str, value: String) {
+            assert_eq!(key, "settings");
+            self.0 = Some(value);
+        }
+        fn flush(&mut self) {}
+    }
+
+    fn load_shortcuts(shortcuts: &str) -> BTreeMap<String, String> {
+        let storage = Memory(Some(format!(r#"{{"shortcuts":{shortcuts}}}"#)));
+        Settings::load(Some(&storage)).shortcuts
+    }
+
+    fn map(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+        pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn missing_or_unreadable_settings_load_the_defaults_in_the_system_language() {
+        let defaults =
+            serde_json::to_value(Settings { language: i18n::system_language(), ..Settings::default() })
+                .unwrap();
+        for storage in [None, Some(Memory::default()), Some(Memory(Some("{not json".into())))] {
+            let settings = Settings::load(storage.as_ref().map(|s| s as &dyn eframe::Storage));
+            assert!(settings.language == i18n::system_language());
+            assert_eq!(serde_json::to_value(&settings).unwrap(), defaults);
+        }
+    }
+
+    #[test]
+    fn settings_saved_to_storage_load_back() {
+        let mut storage = Memory::default();
+        let settings = Settings { jpeg_quality: 55, theme: Theme::Light, ..Settings::default() };
+        settings.save(&mut storage);
+        let loaded = Settings::load(Some(&storage));
+        assert_eq!(serde_json::to_value(&loaded).unwrap(), serde_json::to_value(&settings).unwrap());
+    }
+
+    #[test]
+    fn load_moves_a_custom_s_binding_to_the_jpeg_export() {
+        assert_eq!(load_shortcuts(r#"{"S":"Alt+K"}"#), map(&[("E", "Alt+K")]));
+        assert_eq!(load_shortcuts(r#"{"S":"S"}"#), BTreeMap::new());
+        assert_eq!(load_shortcuts(r#"{"S":"Alt+K","E":"Alt+E"}"#), map(&[("E", "Alt+E")]));
+    }
+
+    #[test]
+    fn load_moves_a_custom_ctrl_shift_s_binding_to_the_webp_export() {
+        assert_eq!(load_shortcuts(r#"{"Ctrl+Shift+S":"Alt+K"}"#), map(&[("W", "Alt+K")]));
+        assert_eq!(load_shortcuts(r#"{"Ctrl+Shift+S":"Ctrl+Shift+S"}"#), BTreeMap::new());
+        assert_eq!(load_shortcuts(r#"{"Ctrl+Shift+S":"Alt+K","W":"Alt+W"}"#), map(&[("W", "Alt+W")]));
+    }
+
+    #[test]
+    fn load_moves_the_jpeg_xl_export_off_a_custom_x_binding() {
+        assert_eq!(load_shortcuts(r#"{"E":"X"}"#), map(&[("E", "X"), ("X", "D")]));
+        assert_eq!(load_shortcuts(r#"{"X":"Alt+J"}"#), map(&[("X", "Alt+J")]));
     }
 
     #[test]

@@ -469,3 +469,182 @@ fn repeats(action: Action) -> bool {
             | Action::ExportJxl
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::Modifiers;
+
+    /// One action of every variant, in declaration order. The match fails to compile when a
+    /// variant is added, so the list must be extended with it.
+    fn every_action() -> Vec<Action> {
+        let actions = vec![
+            Action::RotateViewRight,
+            Action::RotateViewLeft,
+            Action::Open,
+            Action::Save,
+            Action::ExportJpeg,
+            Action::ExportWebp,
+            Action::ExportPng,
+            Action::ExportJxl,
+            Action::Print,
+            Action::Information,
+            Action::Preferences,
+            Action::Rename,
+            Action::Reload,
+            Action::MoveFile,
+            Action::CopyFile,
+            Action::ToggleFullscreen,
+            Action::Undo,
+            Action::Redo,
+            Action::ApplyCrop,
+            Action::Resize,
+            Action::Grayscale,
+            Action::Search,
+            Action::RandomImage,
+            Action::Slideshow,
+            Action::PauseSlideshow,
+            Action::Help,
+            Action::ToggleZoomAlignment,
+            Action::Cancel,
+            Action::Confirm,
+            Action::ToggleArtTitle,
+            Action::PaintPanel,
+            Action::ToggleCursor,
+            Action::Trash,
+            Action::DeletePermanently,
+            Action::ZoomIn,
+            Action::ZoomOut,
+            Action::SelectAll,
+            Action::Copy,
+            Action::Paste,
+            Action::OriginalSize,
+            Action::LosslessCrop,
+            Action::NewWindow,
+            Action::FirstImage,
+            Action::LastImage,
+            Action::PreviousImage,
+            Action::NextImage,
+            Action::SkipForward,
+            Action::SkipBack,
+            Action::Jump(3),
+            Action::Arrow(Key::ArrowLeft, Modifiers::SHIFT),
+            Action::ScrollPage(1, Modifiers::NONE),
+            Action::Home,
+            Action::Fit(2),
+        ];
+        for action in &actions {
+            match action {
+                Action::RotateViewRight
+                | Action::RotateViewLeft
+                | Action::Open
+                | Action::Save
+                | Action::ExportJpeg
+                | Action::ExportWebp
+                | Action::ExportPng
+                | Action::ExportJxl
+                | Action::Print
+                | Action::Information
+                | Action::Preferences
+                | Action::Rename
+                | Action::Reload
+                | Action::MoveFile
+                | Action::CopyFile
+                | Action::ToggleFullscreen
+                | Action::Undo
+                | Action::Redo
+                | Action::ApplyCrop
+                | Action::Resize
+                | Action::Grayscale
+                | Action::Search
+                | Action::RandomImage
+                | Action::Slideshow
+                | Action::PauseSlideshow
+                | Action::Help
+                | Action::ToggleZoomAlignment
+                | Action::Cancel
+                | Action::Confirm
+                | Action::ToggleArtTitle
+                | Action::PaintPanel
+                | Action::ToggleCursor
+                | Action::Trash
+                | Action::DeletePermanently
+                | Action::ZoomIn
+                | Action::ZoomOut
+                | Action::SelectAll
+                | Action::Copy
+                | Action::Paste
+                | Action::OriginalSize
+                | Action::LosslessCrop
+                | Action::NewWindow
+                | Action::FirstImage
+                | Action::LastImage
+                | Action::PreviousImage
+                | Action::NextImage
+                | Action::SkipForward
+                | Action::SkipBack
+                | Action::Jump(_)
+                | Action::Arrow(..)
+                | Action::ScrollPage(..)
+                | Action::Home
+                | Action::Fit(_) => {}
+            }
+        }
+        actions
+    }
+
+    fn matching(table: fn(Action) -> bool) -> Vec<Action> {
+        every_action().into_iter().filter(|action| table(*action)).collect()
+    }
+
+    #[test]
+    fn actions_that_run_while_busy() {
+        assert_eq!(
+            matching(runs_while_busy),
+            [Action::ToggleFullscreen, Action::Cancel, Action::Confirm, Action::ToggleArtTitle]
+        );
+    }
+
+    #[test]
+    fn actions_that_run_while_loading() {
+        assert_eq!(
+            matching(runs_while_loading),
+            [
+                Action::Open,
+                Action::Reload,
+                Action::ToggleFullscreen,
+                Action::Help,
+                Action::Cancel,
+                Action::Confirm,
+                Action::ToggleArtTitle,
+                Action::FirstImage,
+                Action::LastImage,
+                Action::PreviousImage,
+                Action::NextImage,
+                Action::SkipForward,
+                Action::SkipBack,
+                Action::Jump(3),
+                Action::Arrow(Key::ArrowLeft, Modifiers::SHIFT),
+                Action::ScrollPage(1, Modifiers::NONE),
+                Action::Home,
+                Action::Fit(2),
+            ]
+        );
+    }
+
+    #[test]
+    fn actions_that_do_not_repeat_while_the_key_is_held() {
+        assert_eq!(
+            matching(|action| !repeats(action)),
+            [
+                Action::RotateViewRight,
+                Action::RotateViewLeft,
+                Action::ExportJxl,
+                Action::PauseSlideshow,
+                Action::ToggleZoomAlignment,
+                Action::Confirm,
+                Action::ToggleArtTitle,
+            ]
+        );
+    }
+}
