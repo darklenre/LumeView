@@ -8,9 +8,6 @@ use crate::{
     save_dialog,
 };
 
-pub(crate) const TOOLBAR_BUTTON_SIZE: f32 = 30.0;
-const REQUIRED_TOOLBAR_BUTTONS: usize = 4;
-
 #[derive(Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(crate) enum Theme {
     #[default]
@@ -46,25 +43,6 @@ impl Default for ToolbarButtons {
             recycle: true,
             information: true,
         }
-    }
-}
-
-impl ToolbarButtons {
-    pub(crate) fn width(&self) -> f32 {
-        let optional_count = [
-            self.open,
-            self.save,
-            self.previous,
-            self.next,
-            self.zoom_out,
-            self.zoom_in,
-            self.recycle,
-            self.information,
-        ]
-        .into_iter()
-        .filter(|&visible| visible)
-        .count();
-        (REQUIRED_TOOLBAR_BUTTONS + optional_count) as f32 * TOOLBAR_BUTTON_SIZE
     }
 }
 
@@ -192,6 +170,7 @@ impl Default for Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::ui::TOOLBAR_BUTTON_SIZE;
 
     #[test]
     fn save_format_and_quality_persist_independently_of_export() {

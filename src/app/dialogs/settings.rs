@@ -3,11 +3,12 @@
 use super::Outcome;
 use crate::{
     app::{
+        actions::FITS,
         settings::{SettingsPage, Theme},
         App,
     },
     i18n::{t, Language},
-    keymap, preferences, FITS,
+    keymap, preferences,
 };
 use eframe::egui::{self, Color32, Vec2};
 

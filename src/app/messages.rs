@@ -2,7 +2,13 @@
 
 use super::dialogs::Dialog;
 use super::App;
-use crate::{animation, backend, comic, model, platform, t, Loaded};
+use crate::{
+    animation,
+    backend::{self, Loaded},
+    comic,
+    i18n::t,
+    model, platform,
+};
 use eframe::egui::{self, Vec2};
 use image::RgbaImage;
 use std::{

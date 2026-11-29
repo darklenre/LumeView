@@ -1,4 +1,5 @@
 use crate::{
+    app::actions::RATIOS,
     i18n::t,
     paint::{self, Tool},
     preferences,
@@ -331,7 +332,7 @@ impl Editor {
                     .is_none_or(|r| (r - ratio).abs() > 0.0001)
                 {
                     if let Some((label, _)) =
-                        crate::RATIOS.iter().find(|(_, r)| r.is_some_and(|r| (r - ratio).abs() < 0.0001))
+                        RATIOS.iter().find(|(_, r)| r.is_some_and(|r| (r - ratio).abs() < 0.0001))
                     {
                         if let Some((w, h)) = label.split_once(':') {
                             self.crop_width = w.into();
@@ -350,7 +351,7 @@ impl Editor {
     }
     fn crop_options(&mut self, ui: &mut egui::Ui) {
         ui.label(t("Proporção"));
-        let label = crate::RATIOS
+        let label = RATIOS
             .iter()
             .find(|(_, r)| *r == self.crop_ratio)
             .map(|(label, _)| *label)
@@ -358,7 +359,7 @@ impl Editor {
         egui::ComboBox::from_id_salt("paint_crop_ratio").width(125.0).selected_text(t(label)).show_ui(
             ui,
             |ui| {
-                for (label, ratio) in crate::RATIOS {
+                for (label, ratio) in RATIOS {
                     if ui.selectable_label(self.crop_ratio == ratio, t(label)).clicked() {
                         self.crop_ratio_requested = Some(CropRatioRequest::Set(ratio));
                         if let Some((w, h)) = label.split_once(':') {

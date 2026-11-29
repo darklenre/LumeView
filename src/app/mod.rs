@@ -1,4 +1,6 @@
+pub(crate) mod actions;
 pub(crate) mod dialogs;
+mod input;
 pub(crate) mod messages;
 pub(crate) mod settings;
 pub(crate) mod state;
@@ -11,13 +13,14 @@ use crate::{
 use dialogs::Dialog;
 use eframe::egui::{self, Color32, Key, Rect, Stroke, Vec2};
 use messages::Message;
-use settings::{Settings, SettingsPage, Theme, TOOLBAR_BUTTON_SIZE};
+use settings::{Settings, SettingsPage, Theme};
 use state::{AnimationState, Background, Chrome, Document, Edits, Feedback, Slideshow, ViewState};
 use std::{
     path::PathBuf,
     sync::Arc,
     time::{Duration, Instant},
 };
+use ui::TOOLBAR_BUTTON_SIZE;
 
 /// The application: persistent settings, grouped runtime state and long-lived services.
 pub(crate) struct App {
@@ -143,6 +146,12 @@ impl App {
             app.open(PathBuf::from(p));
         }
         app
+    }
+    pub(crate) fn toast(&mut self, s: impl Into<String>) {
+        self.feedback.notice = Some((s.into(), Instant::now()));
+    }
+    pub(crate) fn fail(&mut self, s: impl Into<String>) {
+        self.feedback.error = Some(s.into());
     }
 }
 

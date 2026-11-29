@@ -1,10 +1,10 @@
 //! Groups of related application state held by [`super::App`].
 
-use super::{dialogs::Dialog, messages::Message};
+use super::{dialogs::Dialog, messages::Message, settings::SettingsPage};
 use crate::{
     animation, backend, comic, jobs,
     model::{Crop, Fit},
-    save_guard, view_rotation, SettingsPage,
+    save_guard, view_rotation,
 };
 use eframe::egui::{self, Pos2, Rect, Vec2};
 use image::RgbaImage;
