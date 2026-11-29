@@ -156,6 +156,9 @@ pub fn print(
     }
 }
 
+/// Printing leaves no files behind outside Windows.
+pub fn release_print_files() {}
+
 /// winit 0.30 implements file drag and drop on X11 but not on Wayland.
 pub fn supports_file_drop(window: &impl HasWindowHandle) -> bool {
     !matches!(window.window_handle().map(|handle| handle.as_raw()), Ok(RawWindowHandle::Wayland(_)))

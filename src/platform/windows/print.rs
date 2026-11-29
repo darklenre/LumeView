@@ -5,8 +5,13 @@ use std::sync::{Arc, Mutex};
 use tempfile::TempPath;
 
 /// Snapshots handed to the Shell. The print dialog reads the file after `ShellExecuteW`
-/// returns, so they stay on disk until the process exits.
+/// returns, so they stay on disk until [`release_print_files`] deletes them at exit.
 static SNAPSHOTS: Mutex<Vec<TempPath>> = Mutex::new(Vec::new());
+
+/// Deletes the snapshots written for printing. Called when the app exits.
+pub fn release_print_files() {
+    SNAPSHOTS.lock().unwrap_or_else(|e| e.into_inner()).clear();
+}
 
 /// Writes a PNG snapshot of the image on a worker thread, then asks for the print verb to be
 /// run on the UI thread. The verb opens the Shell print dialog and needs no confirmation.

@@ -2,7 +2,7 @@
 mod print;
 mod save_dialog;
 
-pub use print::print;
+pub use print::{print, release_print_files};
 
 use crate::{backend::Format, save_dialog::Choice};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};

@@ -478,4 +478,7 @@ impl eframe::App for App {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.settings.save(storage);
     }
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        platform::release_print_files();
+    }
 }
