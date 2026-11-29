@@ -153,21 +153,8 @@ impl App {
     pub(crate) fn fail(&mut self, s: impl Into<String>) {
         self.feedback.error = Some(s.into());
     }
-}
-
-impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        keymap::set_current(&self.settings.shortcuts);
-        let down = platform::pause_key_down();
-        if down
-            && !self.slideshow.pause_down
-            && self.slideshow.active
-            && ctx.input(|i| i.viewport().focused.unwrap_or(false))
-        {
-            self.slideshow.paused = !self.slideshow.paused;
-            self.slideshow.last_advance = Instant::now();
-        }
-        self.slideshow.pause_down = down;
+    /// Sets the interface language, the egui theme and the visuals of the chosen theme.
+    fn apply_language_and_theme(&self, ctx: &egui::Context) {
         i18n::set_language(self.settings.language);
         match self.settings.theme {
             Theme::Dark | Theme::Neon => ctx.set_theme(egui::ThemePreference::Dark),
@@ -193,18 +180,9 @@ impl eframe::App for App {
             visuals.widgets.active.bg_fill = neon.gamma_multiply(0.4);
         }
         ctx.set_visuals(visuals);
-        if ctx.input(|i| i.viewport().close_requested())
-            && !self.background.force_close
-            && (self.background.saves.active() || self.edits.dirty)
-        {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            if self.background.saves.active() || !matches!(self.feedback.dialog, Some(Dialog::Unsaved { .. }))
-            {
-                self.close_program(ctx);
-            }
-        }
-        self.view.pixel_ratio = ctx.pixels_per_point();
-        self.handle_messages(ctx);
+    }
+    /// Routes keys to the floating text or selection, cancels a selection gesture, or runs the shortcuts.
+    fn keyboard(&mut self, ctx: &egui::Context) {
         if self.edits.editor.text.is_some() {
             let typing = ctx.wants_keyboard_input();
             ctx.input_mut(|i| {
@@ -232,6 +210,9 @@ impl eframe::App for App {
         } else if self.edits.editor.start.is_none() {
             self.shortcuts(ctx);
         }
+    }
+    /// Shows the menu bar, toolbar and status bar, fading them in and out in fullscreen.
+    fn window_chrome(&mut self, ctx: &egui::Context) {
         if !self.chrome.fullscreen {
             self.chrome.last_shown = None;
             self.chrome.opacity = 0.0;
@@ -261,6 +242,9 @@ impl eframe::App for App {
                 ctx.request_repaint_after(Duration::from_secs(3).saturating_sub(now.duration_since(last)));
             }
         }
+    }
+    /// Shows the next GIF frame when its delay has passed.
+    fn advance_animation(&mut self, ctx: &egui::Context) {
         if self.animation.current.is_some()
             && self.document.path.is_some()
             && !self.background.busy
@@ -291,15 +275,9 @@ impl eframe::App for App {
                     Instant::now() + self.animation.current.as_ref().unwrap().frames[self.animation.index].1;
             }
         }
-        self.edits.editor.sync_crop(self.edits.ratio, self.dimensions());
-        if !self.chrome.fullscreen {
-            let toolbar_height = if self.settings.show_toolbar { TOOLBAR_BUTTON_SIZE } else { 0.0 };
-            self.edits.editor.panel(
-                ctx,
-                self.document.image.is_some() && !self.background.busy && self.document.loading.is_none(),
-                self.chrome.menu_bottom + toolbar_height,
-            );
-        }
+    }
+    /// Opens a text layer requested by the paint panel and applies or discards a finished one.
+    fn apply_text_layer(&mut self, ctx: &egui::Context) {
         if std::mem::take(&mut self.edits.editor.text_requested) {
             if let Some(image) = &self.document.image {
                 self.edits.editor.text = Some(text_layer::TextLayer::new(image, self.edits.editor.color));
@@ -334,6 +312,9 @@ impl eframe::App for App {
                 }
             }
         }
+    }
+    /// Runs the crop and floating-selection requests made by the paint panel.
+    fn apply_editor_requests(&mut self) {
         if std::mem::take(&mut self.edits.editor.crop_requested) {
             if self.edits.ratio.is_some() {
                 self.begin_crop(self.edits.ratio, false);
@@ -366,16 +347,9 @@ impl eframe::App for App {
             }
             self.edits.editor.reset_gesture();
         }
-        self.canvas(ctx);
-        self.show_dialogs(ctx);
-        if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
-            if !self.background.busy
-                && !self.edits.editor.pending()
-                && !matches!(self.feedback.dialog, Some(Dialog::Delete { .. }))
-            {
-                self.open(p);
-            }
-        }
+    }
+    /// Advances the slideshow, wrapping around at the end of the folder.
+    fn advance_slideshow(&mut self) {
         if self.slideshow.active
             && !self.slideshow.paused
             && !self.background.busy
@@ -394,17 +368,9 @@ impl eframe::App for App {
             }
             self.slideshow.last_advance = Instant::now();
         }
-        ctx.set_cursor_icon(
-            if self.chrome.fullscreen
-                && self.chrome.hide_cursor
-                && self.feedback.dialog.is_none()
-                && self.chrome.opacity <= 0.01
-            {
-                egui::CursorIcon::None
-            } else {
-                egui::CursorIcon::Default
-            },
-        );
+    }
+    /// Sets the window title from the file name, dimensions, zoom and position in the folder.
+    fn window_title(&self, ctx: &egui::Context) {
         let (w, h) = self.dimensions();
         let s = model::display_scale(
             self.view.fit,
@@ -430,6 +396,72 @@ impl eframe::App for App {
             "LumeView".into()
         };
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+    }
+}
+
+impl eframe::App for App {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        keymap::set_current(&self.settings.shortcuts);
+        let down = platform::pause_key_down();
+        if down
+            && !self.slideshow.pause_down
+            && self.slideshow.active
+            && ctx.input(|i| i.viewport().focused.unwrap_or(false))
+        {
+            self.slideshow.paused = !self.slideshow.paused;
+            self.slideshow.last_advance = Instant::now();
+        }
+        self.slideshow.pause_down = down;
+        self.apply_language_and_theme(ctx);
+        if ctx.input(|i| i.viewport().close_requested())
+            && !self.background.force_close
+            && (self.background.saves.active() || self.edits.dirty)
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            if self.background.saves.active() || !matches!(self.feedback.dialog, Some(Dialog::Unsaved { .. }))
+            {
+                self.close_program(ctx);
+            }
+        }
+        self.view.pixel_ratio = ctx.pixels_per_point();
+        self.handle_messages(ctx);
+        self.keyboard(ctx);
+        self.window_chrome(ctx);
+        self.advance_animation(ctx);
+        self.edits.editor.sync_crop(self.edits.ratio, self.dimensions());
+        if !self.chrome.fullscreen {
+            let toolbar_height = if self.settings.show_toolbar { TOOLBAR_BUTTON_SIZE } else { 0.0 };
+            self.edits.editor.panel(
+                ctx,
+                self.document.image.is_some() && !self.background.busy && self.document.loading.is_none(),
+                self.chrome.menu_bottom + toolbar_height,
+            );
+        }
+        self.apply_text_layer(ctx);
+        self.apply_editor_requests();
+        self.canvas(ctx);
+        self.show_dialogs(ctx);
+        if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
+            if !self.background.busy
+                && !self.edits.editor.pending()
+                && !matches!(self.feedback.dialog, Some(Dialog::Delete { .. }))
+            {
+                self.open(p);
+            }
+        }
+        self.advance_slideshow();
+        ctx.set_cursor_icon(
+            if self.chrome.fullscreen
+                && self.chrome.hide_cursor
+                && self.feedback.dialog.is_none()
+                && self.chrome.opacity <= 0.01
+            {
+                egui::CursorIcon::None
+            } else {
+                egui::CursorIcon::Default
+            },
+        );
+        self.window_title(ctx);
         if self.background.busy
             || self.document.loading.is_some()
             || self.slideshow.active
