@@ -1,17 +1,28 @@
 //! Modal dialogs: the shared window frame and one module per dialog.
 
 mod about;
+mod confirmations;
 mod dependencies;
 mod effect;
+mod go_to;
 mod help;
 mod information;
+mod manual_ratio;
+mod rename;
+mod resize;
 mod save_original;
 mod search;
+
+pub(crate) use confirmations::{Delete, Unsaved};
+pub(crate) use go_to::GoTo;
+pub(crate) use manual_ratio::ManualRatio;
+pub(crate) use rename::Rename;
+pub(crate) use resize::Resize;
 
 use super::{
     messages::Message,
     settings::{SettingsPage, Theme},
-    ui::widgets::{dialog_file, dialog_header},
+    ui::widgets::dialog_header,
     App,
 };
 use crate::{
@@ -20,8 +31,8 @@ use crate::{
     i18n::{t, Language},
     icons, keymap, panorama, platform, preferences, save_dialog, FITS,
 };
-use eframe::egui::{self, Color32, Key, Sense, Vec2};
-use std::{path::PathBuf, time::Instant};
+use eframe::egui::{self, Color32, Sense, Vec2};
+use std::path::PathBuf;
 
 /// An action postponed until the user decides about unsaved changes.
 pub(crate) enum PendingAction {
@@ -40,31 +51,21 @@ pub(crate) enum Dialog {
         close_selected: bool,
     },
     Effect(effects::Adjustment),
-    GoTo(String, bool),
+    GoTo(GoTo),
     Panorama {
         files: Vec<panorama::Input>,
         vertical: bool,
         gap: String,
         color: [u8; 3],
     },
-    ManualRatio {
-        width: String,
-        height: String,
-        lossless: bool,
-    },
-    Unsaved {
-        action: Option<PendingAction>,
-        cancel_selected: bool,
-    },
+    ManualRatio(ManualRatio),
+    Unsaved(Unsaved),
     FolderEnd {
         selected: usize,
     },
-    Rename(String, String, bool),
-    Resize(String, String, bool),
-    Delete {
-        permanent: bool,
-        cancel_selected: bool,
-    },
+    Rename(Rename),
+    Resize(Resize),
+    Delete(Delete),
     Help,
     About,
     Information,
@@ -281,331 +282,15 @@ fn show_content(
     shortcuts_art: Option<&egui::TextureHandle>,
 ) -> Outcome {
     match dialog {
-        Dialog::Saving { close_selected } => {
-            let ctx = &ui.ctx().clone();
-            let mut outcome = Outcome::Keep;
-            ui.set_width(440.0);
-            ui.horizontal(|ui| {
-                ui.spinner();
-                ui.label(t("A imagem ainda está sendo salva."));
-            });
-            ui.label(t("Fechar agora pode interromper o salvamento e deixar um arquivo temporário."));
-            let (switch, enter) = ctx.input_mut(|i| {
-                (
-                    i.consume_key(egui::Modifiers::NONE, Key::Tab)
-                        || i.consume_key(egui::Modifiers::SHIFT, Key::Tab)
-                        || i.consume_key(egui::Modifiers::NONE, Key::ArrowLeft)
-                        || i.consume_key(egui::Modifiers::NONE, Key::ArrowRight),
-                    i.consume_key(egui::Modifiers::NONE, Key::Enter),
-                )
-            });
-            if switch {
-                *close_selected = !*close_selected;
-            }
-            ui.horizontal(|ui| {
-                let wait = ui.button(t("Aguardar"));
-                if !*close_selected {
-                    wait.request_focus();
-                }
-                if wait.clicked() || (enter && !*close_selected) {
-                    app.background.saves.wait();
-                }
-                let close = ui.button(t("Fechar mesmo assim"));
-                if *close_selected {
-                    close.request_focus();
-                }
-                if close.clicked() || (enter && *close_selected) {
-                    app.background.force_close = true;
-                    outcome = Outcome::Close;
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                }
-            });
-            if app.background.saves.waiting() {
-                ui.small(t("O programa fechará quando o salvamento terminar."));
-            }
-            outcome
-        }
-        Dialog::GoTo(number, focus) => {
-            let ctx = &ui.ctx().clone();
-            let mut outcome = Outcome::Keep;
-            ui.set_width(340.0);
-            ui.label(format!("{}: 1–{}", t("Número da imagem"), app.document.files.len()));
-            let enter = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Enter));
-            let response = ui.add(egui::TextEdit::singleline(number).desired_width(140.0));
-            if *focus {
-                response.request_focus();
-                *focus = false;
-            }
-            let destination =
-                number.trim().parse::<usize>().ok().filter(|n| *n >= 1 && *n <= app.document.files.len());
-            if ui.add_enabled(destination.is_some(), egui::Button::new(t("Ir"))).clicked()
-                || (enter && destination.is_some())
-            {
-                if let Some(destination) = destination {
-                    app.navigate(destination as isize - 1 - app.document.index as isize);
-                    outcome = Outcome::Close;
-                }
-            }
-            outcome
-        }
-        Dialog::Unsaved { action, cancel_selected } => {
-            let ctx = &ui.ctx().clone();
-            let mut outcome = Outcome::Keep;
-            ui.set_width(440.0);
-            ui.label(t("Esta imagem tem alterações não salvas. Deseja descartá-las?"));
-            let (tab, enter) = ctx.input_mut(|i| {
-                (
-                    i.consume_key(egui::Modifiers::NONE, Key::Tab)
-                        || i.consume_key(egui::Modifiers::SHIFT, Key::Tab),
-                    i.consume_key(egui::Modifiers::NONE, Key::Enter),
-                )
-            });
-            if tab {
-                *cancel_selected = !*cancel_selected;
-            }
-            ui.horizontal(|ui| {
-                let discard = ui.button(t("Descartar alterações"));
-                if !*cancel_selected {
-                    discard.request_focus();
-                }
-                if discard.clicked() || (enter && !*cancel_selected) {
-                    outcome = Outcome::Close;
-                    app.edits.dirty = false;
-                    if let Some(action) = action.take() {
-                        match action {
-                            PendingAction::Open(p) => app.open(p),
-                            PendingAction::Load(p) => {
-                                app.document.index = app
-                                    .document
-                                    .files
-                                    .iter()
-                                    .position(|f| f == &p)
-                                    .unwrap_or(app.document.index);
-                                app.request_load(p);
-                            }
-                            PendingAction::Navigate(delta) => app.navigate(delta),
-                            PendingAction::Paste => app.clipboard_paste(ctx),
-                            PendingAction::Panorama => app.panorama_dialog(),
-                            PendingAction::Delete(permanent) => app.delete(permanent),
-                            PendingAction::Close => app.close_program(ctx),
-                        }
-                    }
-                }
-                let cancel = ui.button(t("Cancelar"));
-                if *cancel_selected {
-                    cancel.request_focus();
-                }
-                if cancel.clicked() || (enter && *cancel_selected) {
-                    outcome = Outcome::Close;
-                }
-            });
-            outcome
-        }
-        Dialog::FolderEnd { selected } => {
-            let ctx = &ui.ctx().clone();
-            let mut outcome = Outcome::Keep;
-            let (next, previous, enter) = ctx.input_mut(|i| {
-                let next = i.consume_key(egui::Modifiers::NONE, Key::Tab)
-                    || i.consume_key(egui::Modifiers::NONE, Key::ArrowRight)
-                    || i.consume_key(egui::Modifiers::NONE, Key::ArrowDown);
-                let previous = i.consume_key(egui::Modifiers::SHIFT, Key::Tab)
-                    || i.consume_key(egui::Modifiers::NONE, Key::ArrowLeft)
-                    || i.consume_key(egui::Modifiers::NONE, Key::ArrowUp);
-                let enter = i.consume_key(egui::Modifiers::NONE, Key::Enter);
-                (next, previous, enter)
-            });
-            if next {
-                *selected = (*selected + 1) % 3;
-            }
-            if previous {
-                *selected = (*selected + 2) % 3;
-            }
-            ui.set_width(450.0);
-            ui.label(egui::RichText::new(t("Você chegou à última imagem desta pasta.")).strong().size(17.0));
-            ui.label(t("Deseja voltar à primeira imagem ou abrir outra imagem?"));
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                for (n, label) in ["Reiniciar", "Abrir outra imagem", "Cancelar"].iter().enumerate() {
-                    let button = ui.button(t(label));
-                    if *selected == n {
-                        button.request_focus();
-                    }
-                    if button.clicked() || (enter && *selected == n) {
-                        outcome = Outcome::Close;
-                        match n {
-                            0 => {
-                                app.document.index = 0;
-                                app.request_load(app.document.files[0].clone());
-                                app.slideshow.last_advance = Instant::now();
-                            }
-                            1 => app.choose_open(),
-                            _ => {}
-                        }
-                    }
-                }
-            });
-            ui.small(t("Tab ou setas: escolher · Enter: confirmar · Esc: cancelar"));
-            outcome
-        }
-        Dialog::Rename(name, extension, focus) => {
-            let ctx = &ui.ctx().clone();
-            let mut outcome = Outcome::Keep;
-            ui.label(t("Novo nome:"));
-            let r = ui.add(egui::TextEdit::singleline(name).desired_width(400.0));
-            if *focus {
-                r.request_focus();
-                let mut state = egui::TextEdit::load_state(ctx, r.id).unwrap_or_default();
-                state.cursor.set_char_range(Some(egui::text::CCursorRange::two(
-                    egui::text::CCursor::new(0),
-                    egui::text::CCursor::new(name.chars().count()),
-                )));
-                state.store(ctx, r.id);
-                *focus = false;
-            }
-            ui.label(t("Extensão:"));
-            ui.add(egui::TextEdit::singleline(extension).desired_width(100.0));
-            ui.small(t("Alterar a extensão não converte o formato da imagem."));
-            if ui.button(t("Renomear")).clicked() || ctx.input(|i| i.key_pressed(Key::Enter)) {
-                let extension = extension.trim().trim_start_matches('.');
-                let filename =
-                    if extension.is_empty() { name.clone() } else { format!("{name}.{extension}") };
-                app.rename(&filename);
-                outcome = Outcome::Close;
-            }
-            outcome
-        }
-        Dialog::ManualRatio { width, height, lossless } => {
-            let ctx = &ui.ctx().clone();
-            let mut outcome = Outcome::Keep;
-            ui.set_width(420.0);
-            ui.label(t("Proporção largura : altura"));
-            ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(width).desired_width(100.0));
-                if icons::invert_ratio_button(ui).clicked() {
-                    std::mem::swap(width, height);
-                }
-                ui.add(egui::TextEdit::singleline(height).desired_width(100.0));
-            });
-            let parsed = width
-                .trim()
-                .replace(',', ".")
-                .parse::<f32>()
-                .ok()
-                .zip(height.trim().replace(',', ".").parse::<f32>().ok())
-                .filter(|(w, h)| {
-                    w.is_finite()
-                        && h.is_finite()
-                        && *w > 0.0
-                        && *h > 0.0
-                        && (w / h).is_finite()
-                        && w / h > 0.0
-                });
-            let apply = ui.add_enabled(parsed.is_some(), egui::Button::new(t("Aplicar"))).clicked()
-                || ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Enter));
-            if let Some((w, h)) = parsed.filter(|_| apply) {
-                app.settings.manual_ratio = [w, h];
-                app.begin_crop(Some(w / h), *lossless);
-                outcome = Outcome::Close;
-            }
-            outcome
-        }
+        Dialog::Saving { close_selected } => confirmations::show_saving(app, ui, close_selected),
+        Dialog::GoTo(state) => go_to::show(app, ui, state),
+        Dialog::Unsaved(state) => confirmations::show_unsaved(app, ui, state),
+        Dialog::FolderEnd { selected } => confirmations::show_folder_end(app, ui, selected),
+        Dialog::Rename(state) => rename::show(app, ui, state),
+        Dialog::ManualRatio(state) => manual_ratio::show(app, ui, state),
         Dialog::Effect(adjustment) => effect::show(app, ui, adjustment),
-        Dialog::Resize(w, h, locked) => {
-            let ctx = &ui.ctx().clone();
-            let mut outcome = Outcome::Keep;
-            let (ow, oh) = app.dimensions();
-            let mut width_changed = false;
-            let mut height_changed = false;
-            ui.horizontal(|ui| {
-                ui.label(t("Largura"));
-                width_changed = ui.add(egui::TextEdit::singleline(w).desired_width(90.0)).changed();
-                ui.label(t("Altura"));
-                height_changed = ui.add(egui::TextEdit::singleline(h).desired_width(90.0)).changed();
-            });
-            ui.checkbox(locked, t("Manter proporção"));
-            let parse = |s: &str| s.trim().parse::<u32>().ok().filter(|n| (1..=30000).contains(n));
-            if *locked {
-                if width_changed {
-                    if let Some(n) = parse(w) {
-                        *h = ((n as f64 * oh as f64 / ow as f64).round().max(1.0) as u32).to_string();
-                    }
-                } else if height_changed {
-                    if let Some(n) = parse(h) {
-                        *w = ((n as f64 * ow as f64 / oh as f64).round().max(1.0) as u32).to_string();
-                    }
-                }
-            }
-            let dimensions = parse(w).zip(parse(h));
-            if ui.add_enabled(dimensions.is_some(), egui::Button::new(t("Aplicar"))).clicked() {
-                if let Some((w, h)) = dimensions {
-                    if w as u64 * h as u64 > 100_000_000 {
-                        app.fail("Limite desta versão: 100 megapixels.");
-                    } else {
-                        app.edit(ctx, |im| {
-                            image::imageops::resize(im, w, h, image::imageops::FilterType::Lanczos3)
-                        });
-                        outcome = Outcome::Close;
-                    }
-                }
-            }
-            outcome
-        }
-        Dialog::Delete { permanent, cancel_selected } => {
-            let ctx = &ui.ctx().clone();
-            let mut outcome = Outcome::Keep;
-            // Own the two-button keyboard cycle so Tab never escapes this dialog.
-            let (tab, enter) = ctx.input_mut(|i| {
-                let tab = i.consume_key(egui::Modifiers::NONE, Key::Tab)
-                    || i.consume_key(egui::Modifiers::SHIFT, Key::Tab);
-                let enter = i.consume_key(egui::Modifiers::NONE, Key::Enter);
-                (tab, enter)
-            });
-            if tab {
-                *cancel_selected = !*cancel_selected;
-            }
-            ui.set_width(440.0);
-            ui.label(
-                egui::RichText::new(t(if *permanent {
-                    "Excluir permanentemente este arquivo?"
-                } else {
-                    "Enviar este arquivo à lixeira?"
-                }))
-                .size(18.0)
-                .strong(),
-            );
-            if let Some(p) = &app.document.path {
-                dialog_file(ui, p);
-            }
-            ui.add_space(4.0);
-            ui.separator();
-            ui.horizontal(|ui| {
-                let mut button = egui::Button::new(t(if *permanent {
-                    "Excluir permanentemente"
-                } else {
-                    "Enviar à lixeira"
-                }));
-                if *permanent {
-                    button = button.fill(Color32::from_rgb(150, 42, 42));
-                }
-                let confirm = ui.add(button);
-                if !*cancel_selected {
-                    confirm.request_focus();
-                }
-                if confirm.clicked() || (enter && !*cancel_selected) {
-                    app.delete(*permanent);
-                    outcome = Outcome::Close;
-                }
-                let cancel = ui.button(t("Cancelar"));
-                if *cancel_selected {
-                    cancel.request_focus();
-                }
-                if cancel.clicked() || (enter && *cancel_selected) {
-                    outcome = Outcome::Close;
-                }
-            });
-            ui.small(t("Enter: confirmar opção · Tab: alternar · Esc: cancelar"));
-            outcome
-        }
+        Dialog::Resize(state) => resize::show(app, ui, state),
+        Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),
         Dialog::SaveAs { format, quality, preserve_metadata } => {
             let mut outcome = Outcome::Keep;

@@ -34,7 +34,7 @@ mod tiles;
 mod ui_fonts;
 mod view_rotation;
 use app::{
-    dialogs::{Dialog, PendingAction},
+    dialogs::{Delete, Dialog, GoTo, ManualRatio, PendingAction, Rename, Resize, Unsaved},
     messages::Message,
     settings::{SettingsPage, TOOLBAR_BUTTON_SIZE},
     ui::widgets::{human_bytes, item, key_number, tool_button},
@@ -104,7 +104,7 @@ impl App {
             return false;
         }
         self.slideshow.active = false;
-        self.feedback.dialog = Some(Dialog::Unsaved { action: Some(action), cancel_selected: true });
+        self.feedback.dialog = Some(Dialog::Unsaved(Unsaved { action: Some(action), cancel_selected: true }));
         true
     }
     fn close_program(&mut self, ctx: &egui::Context) {
@@ -384,11 +384,11 @@ impl App {
         }
         ui.separator();
         if item(ui, "Proporção manual", "") {
-            self.feedback.dialog = Some(Dialog::ManualRatio {
+            self.feedback.dialog = Some(Dialog::ManualRatio(ManualRatio {
                 width: self.settings.manual_ratio[0].to_string(),
                 height: self.settings.manual_ratio[1].to_string(),
                 lossless,
-            });
+            }));
         }
     }
     fn invert_crop_ratio(&mut self) {
@@ -933,7 +933,7 @@ impl App {
     }
     fn confirm_delete(&mut self, permanent: bool) {
         if self.document.path.is_some() {
-            self.feedback.dialog = Some(Dialog::Delete { permanent, cancel_selected: false });
+            self.feedback.dialog = Some(Dialog::Delete(Delete { permanent, cancel_selected: false }));
         }
     }
     fn delete(&mut self, permanent: bool) {
@@ -1237,7 +1237,11 @@ impl App {
                     Key::G => self.apply_effect(effects::Effect::Grayscale),
                     Key::R => {
                         let (w, h) = self.dimensions();
-                        self.feedback.dialog = Some(Dialog::Resize(w.to_string(), h.to_string(), true));
+                        self.feedback.dialog = Some(Dialog::Resize(Resize {
+                            width: w.to_string(),
+                            height: h.to_string(),
+                            locked: true,
+                        }));
                     }
                     Key::S => {
                         if m.shift {
@@ -1290,11 +1294,11 @@ impl App {
                     Key::F1 => self.feedback.dialog = Some(Dialog::Help),
                     Key::F2 | Key::F6 => {
                         if let Some(p) = &self.document.path {
-                            self.feedback.dialog = Some(Dialog::Rename(
-                                p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
-                                p.extension().unwrap_or_default().to_string_lossy().into_owned(),
-                                true,
-                            ));
+                            self.feedback.dialog = Some(Dialog::Rename(Rename {
+                                name: p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
+                                extension: p.extension().unwrap_or_default().to_string_lossy().into_owned(),
+                                focus: true,
+                            }));
                         }
                     }
                     Key::F5 => {
@@ -1482,11 +1486,15 @@ impl App {
                                 }
                                 if item(ui, "Renomear", "F2") {
                                     if let Some(p) = &self.document.path {
-                                        self.feedback.dialog = Some(Dialog::Rename(
-                                            p.file_stem().unwrap_or_default().to_string_lossy().into(),
-                                            p.extension().unwrap_or_default().to_string_lossy().into_owned(),
-                                            true,
-                                        ));
+                                        self.feedback.dialog = Some(Dialog::Rename(Rename {
+                                            name: p.file_stem().unwrap_or_default().to_string_lossy().into(),
+                                            extension: p
+                                                .extension()
+                                                .unwrap_or_default()
+                                                .to_string_lossy()
+                                                .into_owned(),
+                                            focus: true,
+                                        }));
                                     }
                                 }
                                 ui.separator();
@@ -1681,8 +1689,11 @@ impl App {
                                 });
                                 if item(ui, "Redimensionar", "Ctrl+R") {
                                     let (w, h) = self.dimensions();
-                                    self.feedback.dialog =
-                                        Some(Dialog::Resize(w.to_string(), h.to_string(), true));
+                                    self.feedback.dialog = Some(Dialog::Resize(Resize {
+                                        width: w.to_string(),
+                                        height: h.to_string(),
+                                        locked: true,
+                                    }));
                                 }
                             });
                             ui.menu_button(t("Exibir"), |ui| {
@@ -2781,7 +2792,8 @@ impl App {
                                 self.view_rotation_menu(ui);
                                 ui.add_enabled_ui(!self.document.files.is_empty(), |ui| {
                                     if item(ui, "Ir para imagem", "") {
-                                        self.feedback.dialog = Some(Dialog::GoTo(String::new(), true));
+                                        self.feedback.dialog =
+                                            Some(Dialog::GoTo(GoTo { number: String::new(), focus: true }));
                                     }
                                 });
                                 return;
@@ -2813,7 +2825,8 @@ impl App {
                             self.view_rotation_menu(ui);
                             ui.add_enabled_ui(!self.document.files.is_empty(), |ui| {
                                 if item(ui, "Ir para imagem", "") {
-                                    self.feedback.dialog = Some(Dialog::GoTo(String::new(), true));
+                                    self.feedback.dialog =
+                                        Some(Dialog::GoTo(GoTo { number: String::new(), focus: true }));
                                 }
                             });
                         });
