@@ -101,7 +101,7 @@ cargo test --bin lumeview
 cargo clippy --bin lumeview -- -D warnings
 ```
 
-CI runs `cargo fmt --check`, clippy and the tests on Linux and Windows.
+CI runs `cargo fmt --check`, clippy (all targets) and the tests on Linux. On Windows it runs clippy on the `lumeview` binary and builds the tests without running them.
 
 ## Install on Arch Linux
 
