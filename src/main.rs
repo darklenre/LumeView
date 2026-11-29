@@ -1247,8 +1247,8 @@ impl App {
         } else {
             save_dialog::DEFAULT_QUALITY
         };
-        if cfg!(windows) {
-            match save_dialog::choose(source.as_deref(), format, last_quality) {
+        if let Some(result) = platform::native_save_dialog(source.as_deref(), format, last_quality) {
+            match result {
                 Ok(Some(choice)) => {
                     self.settings.remember_save(choice.format, choice.quality);
                     let quality = if choice.format == Format::Png {

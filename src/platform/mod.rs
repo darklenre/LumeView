@@ -4,6 +4,8 @@
 pub mod fontconfig;
 #[cfg(not(windows))]
 pub mod parent_window;
+#[cfg(any(windows, test))]
+mod save_filter;
 #[cfg(not(windows))]
 mod unix;
 #[cfg(windows)]

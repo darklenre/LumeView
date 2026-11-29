@@ -1,4 +1,7 @@
-//! Windows: Win32 locale, fonts directory, Win32 windows.
+//! Windows: Win32 locale, fonts directory, windows and dialogs, Shell Save dialog.
+mod save_dialog;
+
+use crate::{backend::Format, save_dialog::Choice};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::{
     path::{Path, PathBuf},
@@ -89,4 +92,14 @@ pub fn pick_color(initial: [u8; 3]) -> Option<Option<[u8; 3]>> {
         return Some(None);
     }
     Some(Some([dialog.rgbResult as u8, (dialog.rgbResult >> 8) as u8, (dialog.rgbResult >> 16) as u8]))
+}
+
+/// Shell Save As dialog with format filters and a quality selector. `Some(Ok(None))` when
+/// cancelled.
+pub fn native_save_dialog(
+    path: Option<&Path>,
+    format: Format,
+    quality: u8,
+) -> Option<crate::error::Result<Option<Choice>>> {
+    Some(save_dialog::choose(path, format, quality))
 }

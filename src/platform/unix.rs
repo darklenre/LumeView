@@ -1,6 +1,7 @@
 //! Linux and other Unix desktops: fontconfig, POSIX locale variables, X11 and Wayland windows.
 use super::fontconfig;
 pub use super::parent_window::{file_dialog, remember_parent};
+use crate::{backend::Format, save_dialog::Choice};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
     path::{Path, PathBuf},
@@ -100,6 +101,16 @@ pub const NATIVE_COLOR_DIALOG: bool = false;
 /// No system color dialog: `None`, and the caller shows egui's picker.
 pub fn pick_color(initial: [u8; 3]) -> Option<Option<[u8; 3]>> {
     let _ = initial;
+    None
+}
+
+/// No native Save dialog: `None`, and the caller opens the in-app Save dialog.
+pub fn native_save_dialog(
+    path: Option<&Path>,
+    format: Format,
+    quality: u8,
+) -> Option<crate::error::Result<Option<Choice>>> {
+    let _ = (path, format, quality);
     None
 }
 
