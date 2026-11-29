@@ -27,12 +27,8 @@ pub fn print(
 }
 
 fn snapshot(pixels: &RgbaImage) -> crate::error::Result<TempPath> {
-    let file = tempfile::Builder::new()
-        .prefix("lumeview-print-")
-        .suffix(".png")
-        .tempfile()
-        .map_err(|e| e.to_string())?;
-    pixels.save_with_format(file.path(), image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    let file = tempfile::Builder::new().prefix("lumeview-print-").suffix(".png").tempfile()?;
+    pixels.save_with_format(file.path(), image::ImageFormat::Png)?;
     Ok(file.into_temp_path())
 }
 
@@ -59,7 +55,9 @@ fn open_dialog(path: &std::path::Path) -> crate::error::Result<()> {
         )
     } as isize;
     if result <= 32 {
-        return Err(format!("Windows could not open the image print dialog (error {result})."));
+        return Err(crate::error::Error::Portal(format!(
+            "Windows could not open the image print dialog (error {result})."
+        )));
     }
     Ok(())
 }

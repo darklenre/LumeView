@@ -1,6 +1,7 @@
 //! Printing through the XDG desktop portal (org.freedesktop.portal.Print): the portal shows the
 //! desktop's print dialog, then receives a one-page PDF with the image fitted to the chosen
 //! paper.
+use crate::error::{Error, Result};
 use image::RgbaImage;
 use std::io::Write;
 
@@ -27,8 +28,8 @@ pub(super) struct Prepared {
     token: u32,
 }
 
-fn unavailable(_: ashpd::Error) -> String {
-    "A impressão requer o xdg-desktop-portal.".to_owned()
+fn unavailable(_: ashpd::Error) -> Error {
+    Error::Message("A impressão requer o xdg-desktop-portal.")
 }
 
 fn cancelled(error: &ashpd::Error) -> bool {
@@ -37,7 +38,7 @@ fn cancelled(error: &ashpd::Error) -> bool {
 
 /// Shows the desktop's print dialog attached to the main window; Ok(None) when cancelled.
 /// Like the file dialogs, this runs on the UI thread while the dialog is open.
-pub(super) fn prepare(title: &str) -> Result<Option<Prepared>, String> {
+pub(super) fn prepare(title: &str) -> Result<Option<Prepared>> {
     use ashpd::desktop::print::{Orientation, PageSetup, PrintProxy, Settings};
     pollster::block_on(async {
         let proxy = PrintProxy::new().await.map_err(unavailable)?;
@@ -53,7 +54,7 @@ pub(super) fn prepare(title: &str) -> Result<Option<Prepared>, String> {
         let prepared = match request.response() {
             Ok(prepared) => prepared,
             Err(e) if cancelled(&e) => return Ok(None),
-            Err(e) => return Err(e.to_string()),
+            Err(e) => return Err(Error::Portal(e.to_string())),
         };
         let setup = &prepared.page_setup;
         let mut page = Page::default();
@@ -84,35 +85,31 @@ pub(super) fn prepare(title: &str) -> Result<Option<Prepared>, String> {
 
 /// Sends the image as a PDF with the settings chosen in `prepare`. Runs on a worker thread;
 /// Ok(false) if the portal reports the job as cancelled.
-pub(super) fn submit(pixels: &RgbaImage, title: &str, prepared: Prepared) -> Result<bool, String> {
+pub(super) fn submit(pixels: &RgbaImage, title: &str, prepared: Prepared) -> Result<bool> {
     pollster::block_on(async {
         let proxy = ashpd::desktop::print::PrintProxy::new().await.map_err(unavailable)?;
-        let mut file = tempfile::Builder::new()
-            .prefix("lumeview-print-")
-            .suffix(".pdf")
-            .tempfile()
-            .map_err(|e| e.to_string())?;
-        file.write_all(&pdf(pixels, prepared.page)?).map_err(|e| e.to_string())?;
-        file.as_file().sync_all().map_err(|e| e.to_string())?;
-        let reopened = std::fs::File::open(file.path()).map_err(|e| e.to_string())?;
+        let mut file = tempfile::Builder::new().prefix("lumeview-print-").suffix(".pdf").tempfile()?;
+        file.write_all(&pdf(pixels, prepared.page)?)?;
+        file.as_file().sync_all()?;
+        let reopened = std::fs::File::open(file.path())?;
         let request = proxy
             .print(None, title, &reopened, Some(prepared.token), true)
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| Error::Portal(e.to_string()))?;
         match request.response() {
             Ok(()) => Ok(true),
             Err(e) if cancelled(&e) => Ok(false),
-            Err(e) => Err(e.to_string()),
+            Err(e) => Err(Error::Portal(e.to_string())),
         }
     })
 }
 
 /// One-page PDF: the image (alpha flattened on white, JPEG-compressed) fitted and centred
 /// inside the margins.
-pub(super) fn pdf(pixels: &RgbaImage, page: Page) -> Result<Vec<u8>, String> {
+pub(super) fn pdf(pixels: &RgbaImage, page: Page) -> Result<Vec<u8>> {
     let (width, height) = pixels.dimensions();
     if width == 0 || height == 0 {
-        return Err("Imagem vazia.".into());
+        return Err(Error::Message("Imagem vazia."));
     }
     let mut rgb = image::RgbImage::new(width, height);
     for (out, p) in rgb.pixels_mut().zip(pixels.pixels()) {
@@ -122,9 +119,7 @@ pub(super) fn pdf(pixels: &RgbaImage, page: Page) -> Result<Vec<u8>, String> {
         }));
     }
     let mut jpeg = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 95)
-        .encode_image(&rgb)
-        .map_err(|e| e.to_string())?;
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 95).encode_image(&rgb)?;
 
     let [top, right, bottom, left] = page.margins.map(|m| m * POINTS_PER_MM);
     let (page_w, page_h) = (page.width * POINTS_PER_MM, page.height * POINTS_PER_MM);

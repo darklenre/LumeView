@@ -1,5 +1,5 @@
 //! Export generation text as Unicode EXIF UserComment in WebP and JPEG XL.
-use crate::backend::{self, Format};
+use crate::backend::{self, Error, Format};
 use crate::publish::Collision;
 use std::{io::Write, path::Path};
 
@@ -27,7 +27,7 @@ pub fn prompt(rows: &[(String, String)]) -> Option<String> {
 
 /// Read only generation metadata; no pixel decode or external process.
 pub fn read_prompt(path: &Path) -> backend::Result<Option<String>> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(path)?;
     let mut rows: Vec<_> = crate::generation::png_text(&bytes)
         .into_iter()
         .filter(|(key, _)| matches!(key.as_str(), "parameters" | "prompt" | "workflow"))
@@ -81,7 +81,7 @@ fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
 
 fn attach(data: &[u8], text: &str, width: u32, height: u32, alpha: bool) -> backend::Result<Vec<u8>> {
     if text.len() > 16 * 1024 * 1024 {
-        return Err("AI metadata exceeds the 16 MiB limit".into());
+        return Err(Error::Message("AI metadata exceeds the 16 MiB limit"));
     }
     attach_tiff(data, &exif(text), width, height, alpha)
 }
@@ -100,15 +100,15 @@ pub(crate) fn attach_tiff(
         || width > 0x1000000
         || height > 0x1000000
     {
-        return Err("Invalid WebP container or dimensions".into());
+        return Err(Error::Message("Invalid WebP container or dimensions"));
     }
     let mut chunks = Vec::new();
     let mut at = 12;
     while at < data.len() {
-        let header = data.get(at..at + 8).ok_or("Truncated WebP chunk")?;
+        let header = data.get(at..at + 8).ok_or(Error::Message("Truncated WebP chunk"))?;
         let size = u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize;
-        let end = at.checked_add(8 + size).ok_or("Invalid WebP size")?;
-        let body = data.get(at + 8..end).ok_or("Truncated WebP data")?;
+        let end = at.checked_add(8 + size).ok_or(Error::Message("Invalid WebP size"))?;
+        let body = data.get(at + 8..end).ok_or(Error::Message("Truncated WebP data"))?;
         chunks.push((&header[..4], body));
         at = end + size % 2;
     }
@@ -125,7 +125,7 @@ pub(crate) fn attach_tiff(
         }
         if kind == b"VP8X" {
             if body.len() != 10 {
-                return Err("Invalid VP8X header".into());
+                return Err(Error::Message("Invalid VP8X header"));
             }
             let mut extended = body.to_vec();
             extended[0] |= 8;
@@ -135,7 +135,7 @@ pub(crate) fn attach_tiff(
         }
     }
     chunk(&mut out, b"EXIF", tiff);
-    let size = u32::try_from(out.len() - 8).map_err(|_| "WebP too large")?;
+    let size = u32::try_from(out.len() - 8).map_err(|_| Error::Message("WebP too large"))?;
     out[4..8].copy_from_slice(&size.to_le_bytes());
     Ok(out)
 }
@@ -149,26 +149,23 @@ pub fn export(
     overwrite: bool,
 ) -> backend::Result<()> {
     if text.len() > 16 * 1024 * 1024 {
-        return Err("AI metadata exceeds the 16 MiB limit".into());
+        return Err(Error::Message("AI metadata exceeds the 16 MiB limit"));
     }
     // Both encoding and metadata assembly finish before replacing the destination.
     let parent = dest.parent().unwrap_or(Path::new("."));
-    let encoded = tempfile::Builder::new()
-        .suffix(&format!(".{}", format.ext()))
-        .tempfile_in(parent)
-        .map_err(|e| e.to_string())?
-        .into_temp_path();
+    let encoded =
+        tempfile::Builder::new().suffix(&format!(".{}", format.ext())).tempfile_in(parent)?.into_temp_path();
     backend::export(pixels, &encoded, format, quality)?;
-    let bytes = std::fs::read(&encoded).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(&encoded)?;
     let bytes = match format {
         Format::Webp => {
             attach(&bytes, text, pixels.width(), pixels.height(), pixels.pixels().any(|p| p[3] != 255))?
         }
         Format::Jxl => crate::jxl_metadata::attach(&bytes, &exif(text))?,
-        _ => return Err("AI metadata export requires WebP or JPEG XL".into()),
+        _ => return Err(Error::Message("AI metadata export requires WebP or JPEG XL")),
     };
     let mut output = crate::publish::stage_in(parent, "")?;
-    output.write_all(&bytes).map_err(|e| e.to_string())?;
+    output.write_all(&bytes)?;
     let collision = if overwrite { Collision::Replace } else { Collision::Refuse };
     crate::publish::publish(output, dest, collision)
 }

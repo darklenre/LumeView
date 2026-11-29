@@ -1,4 +1,5 @@
 //! CPU editing kernels. Work is restricted to the affected pixels; no viewer-time workers.
+use crate::error::{Error, Result};
 use image::{Rgba, RgbaImage};
 #[derive(Clone, Copy, PartialEq, Default)]
 pub enum Tool {
@@ -181,7 +182,7 @@ pub fn shape(
 }
 /// Local boundary propagation followed by diffusion. Runs off the UI thread.
 /// Intended for small blemishes on smooth surfaces, not large object removal.
-pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<(), String> {
+pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<()> {
     if path.is_empty() {
         return Ok(());
     }
@@ -193,7 +194,7 @@ pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<(), 
     }
     let bounds = Bounds::around(a, b, diameter * 0.5 + 2.0, im);
     if u64::from(bounds.w) * u64::from(bounds.h) > 2_000_000 {
-        return Err("Use a correção localizada em uma área menor.".into());
+        return Err(Error::Message("Use a correção localizada em uma área menor."));
     }
     let mut mask = RgbaImage::new(bounds.w, bounds.h);
     let local: Vec<_> = path.iter().map(|p| [p[0] - bounds.x as f32, p[1] - bounds.y as f32]).collect();

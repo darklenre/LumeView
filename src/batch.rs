@@ -1,4 +1,4 @@
-use crate::{backend, model};
+use crate::{backend, error::Error, model};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
@@ -15,9 +15,10 @@ pub struct Naming {
 impl Naming {
     pub fn filename(&self, index: usize, extension: &str) -> backend::Result<String> {
         if !(1..=12).contains(&self.digits) || self.base.trim().is_empty() {
-            return Err("Nome ou numeração inválidos.".into());
+            return Err(Error::Message("Nome ou numeração inválidos."));
         }
-        let number = self.start.checked_add(index as u64).ok_or("Nome ou numeração inválidos.")?;
+        let number =
+            self.start.checked_add(index as u64).ok_or(Error::Message("Nome ou numeração inválidos."))?;
         let name = format!("{}{:0width$}.{}", self.base, number, extension, width = self.digits);
         model::validate_filename(&name)?;
         Ok(name)
@@ -28,7 +29,7 @@ pub fn resized(pixels: &image::RgbaImage, resize: Resize) -> backend::Result<ima
         Resize::Pixels(w, h, p) => backend::batch_resize(pixels, w, h, p),
         Resize::Percent(percent) => {
             if !percent.is_finite() || percent <= 0.0 || percent > 1000.0 {
-                return Err("Porcentagem inválida.".into());
+                return Err(Error::Message("Porcentagem inválida."));
             }
             let w = (pixels.width() as f64 * percent / 100.0).round().max(1.0) as u32;
             let h = (pixels.height() as f64 * percent / 100.0).round().max(1.0) as u32;
@@ -52,7 +53,7 @@ pub fn export_resized_original(
     quality: u8,
 ) -> backend::Result<()> {
     let temporary = crate::publish::stage_in(target.parent().unwrap_or(Path::new(".")), "")?;
-    std::fs::copy(source, temporary.path()).map_err(|e| e.to_string())?;
+    std::fs::copy(source, temporary.path())?;
     // Inspect the original signature and reject animation/multipage flattening.
     crate::image_details::save_original(pixels, temporary.path(), quality)?;
     crate::publish::publish(temporary, target, crate::publish::Collision::Refuse)

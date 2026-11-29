@@ -65,7 +65,7 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
     let to: Vec<u16> = target.as_os_str().encode_wide().chain(Some(0)).collect();
     // Unlike std::fs::rename, MoveFileW refuses to overwrite an existing file.
     if unsafe { windows_sys::Win32::Storage::FileSystem::MoveFileW(from.as_ptr(), to.as_ptr()) } == 0 {
-        return Err(std::io::Error::last_os_error().to_string());
+        return Err(std::io::Error::last_os_error().into());
     }
     Ok(())
 }

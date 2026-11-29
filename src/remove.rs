@@ -1,4 +1,5 @@
 //! Exterior-only removal: copy matching detail, interpolate smooth backgrounds.
+use crate::error::{Error, Result};
 use crate::paint::{brush, Bounds};
 use image::RgbaImage;
 
@@ -317,7 +318,7 @@ fn fill_detail(image: &mut RgbaImage, bounds: Bounds, marked: &[bool], border: &
         }
     }
 }
-pub fn apply(image: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<(), String> {
+pub fn apply(image: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<()> {
     let Some(&first) = path.first() else {
         return Ok(());
     };
@@ -330,7 +331,7 @@ pub fn apply(image: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<
     }
     let bounds = Bounds::around(min, max, diameter.max(1.0) * 0.5 + 3.0, image);
     if u64::from(bounds.w) * u64::from(bounds.h) > 2_000_000 {
-        return Err("Use a ferramenta Remover em uma área menor.".into());
+        return Err(Error::Message("Use a ferramenta Remover em uma área menor."));
     }
     if bounds.w == 0 || bounds.h == 0 {
         return Ok(());
@@ -387,7 +388,7 @@ pub fn apply(image: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<
         }
     }
     if count == 0 {
-        return Err("Marque uma área menor e deixe pixels do fundo ao redor.".into());
+        return Err(Error::Message("Marque uma área menor e deixe pixels do fundo ao redor."));
     }
     for c in &mut mean {
         *c /= count as f64;

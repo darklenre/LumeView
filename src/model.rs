@@ -1,3 +1,4 @@
+use crate::error::Error;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -328,14 +329,14 @@ pub(crate) fn natural_key(s: &str) -> String {
     out
 }
 
-pub fn validate_filename(name: &str) -> Result<(), String> {
+pub fn validate_filename(name: &str) -> crate::error::Result<()> {
     if name.trim().is_empty()
         || name == "."
         || name == ".."
         || name.ends_with([' ', '.'])
         || name.chars().any(|c| c.is_control() || "<>:\"/\\|?*".contains(c))
     {
-        return Err("Use um nome de arquivo válido, sem caminhos ou caracteres reservados.".into());
+        return Err(Error::Message("Use um nome de arquivo válido, sem caminhos ou caracteres reservados."));
     }
     let base = name.split('.').next().unwrap_or("").to_uppercase();
     if matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
@@ -343,7 +344,7 @@ pub fn validate_filename(name: &str) -> Result<(), String> {
             && (base.starts_with("COM") || base.starts_with("LPT"))
             && matches!(base.as_bytes()[3], b'1'..=b'9'))
     {
-        return Err("Este nome é reservado pelo Windows.".into());
+        return Err(Error::Message("Este nome é reservado pelo Windows."));
     }
     Ok(())
 }

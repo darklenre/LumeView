@@ -1,4 +1,4 @@
-use crate::backend;
+use crate::backend::{self, Error};
 use image::{Rgba, RgbaImage};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -28,7 +28,7 @@ const MAX_BYTES: u64 = 512 * 1024 * 1024;
 
 pub fn create(files: &[Input], vertical: bool, gap: u32, color: [u8; 3]) -> backend::Result<RgbaImage> {
     if files.len() < 2 {
-        return Err("Selecione pelo menos duas imagens.".into());
+        return Err(Error::Message("Selecione pelo menos duas imagens."));
     }
     let mut images = Vec::new();
     let mut input_bytes = 0u64;
@@ -37,10 +37,11 @@ pub fn create(files: &[Input], vertical: bool, gap: u32, color: [u8; 3]) -> back
             Input::File(path) => backend::load(path)?.pixels,
             Input::Opened { pixels, .. } => pixels.clone(),
         };
-        input_bytes =
-            input_bytes.checked_add(pixels.as_raw().len() as u64).ok_or("Panorama grande demais.")?;
+        input_bytes = input_bytes
+            .checked_add(pixels.as_raw().len() as u64)
+            .ok_or(Error::Message("Panorama grande demais."))?;
         if input_bytes > MAX_BYTES {
-            return Err("Panorama grande demais.".into());
+            return Err(Error::Message("Panorama grande demais."));
         }
         images.push(pixels);
     }
@@ -56,27 +57,30 @@ fn compose(
     input_bytes: u64,
 ) -> backend::Result<RgbaImage> {
     if images.len() < 2 {
-        return Err("Selecione pelo menos duas imagens.".into());
+        return Err(Error::Message("Selecione pelo menos duas imagens."));
     }
-    let mut along = u64::from(gap).checked_mul((images.len() - 1) as u64).ok_or("Panorama grande demais.")?;
+    let mut along = u64::from(gap)
+        .checked_mul((images.len() - 1) as u64)
+        .ok_or(Error::Message("Panorama grande demais."))?;
     let mut across = 0u32;
     for image in images {
         let (w, h) = image.dimensions();
         if w == 0 || h == 0 {
-            return Err("Dimensões inválidas".into());
+            return Err(Error::Message("Dimensões inválidas"));
         }
-        along =
-            along.checked_add(u64::from(if vertical { h } else { w })).ok_or("Panorama grande demais.")?;
+        along = along
+            .checked_add(u64::from(if vertical { h } else { w }))
+            .ok_or(Error::Message("Panorama grande demais."))?;
         across = across.max(if vertical { w } else { h });
     }
-    let along = u32::try_from(along).map_err(|_| "Panorama grande demais.")?;
+    let along = u32::try_from(along).map_err(|_| Error::Message("Panorama grande demais."))?;
     let (w, h) = if vertical { (across, along) } else { (along, across) };
     let bytes = u64::from(w)
         .checked_mul(u64::from(h))
         .and_then(|n| n.checked_mul(4))
-        .ok_or("Panorama grande demais.")?;
+        .ok_or(Error::Message("Panorama grande demais."))?;
     if bytes.checked_add(input_bytes).is_none_or(|n| n > MAX_BYTES) {
-        return Err("Panorama grande demais.".into());
+        return Err(Error::Message("Panorama grande demais."));
     }
     let mut output = RgbaImage::from_pixel(w, h, Rgba([color[0], color[1], color[2], 255]));
     let mut offset = 0u32;

@@ -448,7 +448,7 @@
   "Imagem exportada.": {"en": "Image exported.", "es": "Imagen exportada.", "fr": "Image exportée.", "it": "Immagine esportata."},
   "Imagem salva.": {"en": "Image saved.", "es": "Imagen guardada.", "fr": "Image enregistrée.", "it": "Immagine salvata."},
   "Imagem salva: {}": {"en": "Imagem salva: {}", "es": "Imagem salva: {}", "fr": "Imagem salva: {}", "it": "Imagem salva: {}"},
-  "Imagem vazia.": {"en": "Imagem vazia.", "es": "Imagem vazia.", "fr": "Imagem vazia.", "it": "Imagem vazia."},
+  "Imagem vazia.": {"en": "Empty image.", "es": "Imagen vacía.", "fr": "Image vide.", "it": "Immagine vuota."},
   "Imagens": {"en": "Images", "es": "Imágenes", "fr": "Images", "it": "Immagini"},
   "Imagens animadas e multipáginas: apenas o primeiro quadro. Sem OCR, miniaturas, impressão, captura de tela, filtros 8BF ou edição IPTC nesta versão.": {"en": "GIF animation is supported. Other multipage images display the first page. OCR, thumbnails, screen capture, 8BF filters and IPTC editing are not available.", "es": "Se admiten GIF animados. Otras imágenes multipágina muestran la primera página. Sin OCR, miniaturas, captura, filtros 8BF ni edición IPTC.", "fr": "Les GIF animés sont pris en charge. Les autres images multipages affichent la première page. OCR, miniatures, capture, filtres 8BF et édition IPTC indisponibles.", "it": "Le animazioni GIF sono supportate. Le altre immagini multipagina mostrano la prima pagina. OCR, miniature, cattura dello schermo, filtri 8BF e modifica IPTC non sono disponibili."},
   "Imprimir": {"en": "Print", "es": "Imprimir", "fr": "Imprimer", "it": "Stampa"},

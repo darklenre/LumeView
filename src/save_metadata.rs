@@ -1,6 +1,6 @@
 //! Carry compatible source metadata into an image encoded from edited pixels.
 use crate::{
-    backend::{self, Format},
+    backend::{self, Error, Format},
     generation,
 };
 use exif::{Field, In, Tag, Value};
@@ -17,7 +17,7 @@ pub fn save(
     format: Format,
     quality: u8,
 ) -> backend::Result<()> {
-    let original = std::fs::read(source).map_err(|e| e.to_string())?;
+    let original = std::fs::read(source)?;
     let text = generation::png_text(&original);
     let exif = build_exif(&original, &text, pixels.dimensions(), format)?;
     if exif.is_empty() && (format != Format::Png || text.is_empty()) {
@@ -25,9 +25,9 @@ pub fn save(
     }
 
     let parent = destination.parent().unwrap_or(Path::new("."));
-    let encoded = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?.into_temp_path();
+    let encoded = tempfile::NamedTempFile::new_in(parent)?.into_temp_path();
     backend::export(pixels, &encoded, format, quality)?;
-    let bytes = std::fs::read(&encoded).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(&encoded)?;
     let output = match format {
         Format::Png => attach_png(&bytes, &text, &exif)?,
         Format::Jpeg => attach_jpeg(&bytes, &exif)?,
@@ -41,7 +41,7 @@ pub fn save(
         )?,
     };
     let mut temporary = crate::publish::stage_in(parent, "")?;
-    temporary.write_all(&output).map_err(|e| e.to_string())?;
+    temporary.write_all(&output)?;
     crate::publish::publish(temporary, destination, crate::publish::Collision::Replace)
 }
 
@@ -105,14 +105,14 @@ fn build_exif(
         writer.push_field(field);
     }
     let mut output = Cursor::new(Vec::new());
-    writer.write(&mut output, true).map_err(|e| e.to_string())?;
+    writer.write(&mut output, true).map_err(std::io::Error::other)?;
     Ok(output.into_inner())
 }
 
 fn attach_jpeg(data: &[u8], exif: &[u8]) -> backend::Result<Vec<u8>> {
-    let rest = data.strip_prefix(b"\xff\xd8").ok_or("Invalid JPEG output")?;
-    let size = u16::try_from(exif.len().checked_add(8).ok_or("EXIF is too large")?)
-        .map_err(|_| "Os metadados excedem o limite EXIF do JPEG. Escolha outro formato.")?;
+    let rest = data.strip_prefix(b"\xff\xd8").ok_or(Error::Message("Invalid JPEG output"))?;
+    let size = u16::try_from(exif.len().checked_add(8).ok_or(Error::Message("EXIF is too large"))?)
+        .map_err(|_| Error::Message("Os metadados excedem o limite EXIF do JPEG. Escolha outro formato."))?;
     let mut out = b"\xff\xd8\xff\xe1".to_vec();
     out.extend_from_slice(&size.to_be_bytes());
     out.extend_from_slice(b"Exif\0\0");
@@ -123,7 +123,7 @@ fn attach_jpeg(data: &[u8], exif: &[u8]) -> backend::Result<Vec<u8>> {
 
 fn attach_png(data: &[u8], text: &[(String, String)], exif: &[u8]) -> backend::Result<Vec<u8>> {
     if !data.starts_with(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR") || data.len() < 33 {
-        return Err("Invalid PNG output".into());
+        return Err(Error::Message("Invalid PNG output"));
     }
     let mut out = data[..33].to_vec();
     if !exif.is_empty() {
@@ -132,7 +132,7 @@ fn attach_png(data: &[u8], text: &[(String, String)], exif: &[u8]) -> backend::R
     for (key, value) in text {
         let mut entry = Vec::new();
         for ch in key.chars() {
-            entry.push(u8::try_from(ch).map_err(|_| "Invalid PNG metadata keyword")?);
+            entry.push(u8::try_from(ch).map_err(|_| Error::Message("Invalid PNG metadata keyword"))?);
         }
         entry.extend_from_slice(&[0; 5]);
         entry.extend_from_slice(value.as_bytes());
@@ -143,7 +143,7 @@ fn attach_png(data: &[u8], text: &[(String, String)], exif: &[u8]) -> backend::R
 }
 
 fn png_chunk(out: &mut Vec<u8>, kind: &[u8; 4], value: &[u8]) -> backend::Result<()> {
-    let size = u32::try_from(value.len()).map_err(|_| "PNG metadata is too large")?;
+    let size = u32::try_from(value.len()).map_err(|_| Error::Message("PNG metadata is too large"))?;
     let mut crc = flate2::Crc::new();
     crc.update(kind);
     crc.update(value);

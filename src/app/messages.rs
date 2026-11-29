@@ -20,7 +20,7 @@ use std::{
 /// A finished background job, delivered to the UI thread.
 pub(crate) enum Message {
     Painted(Arc<RgbaImage>, backend::Result<RgbaImage>),
-    Animation(u64, Result<animation::Animation, String>),
+    Animation(u64, backend::Result<animation::Animation>),
     Panorama(backend::Result<RgbaImage>),
     Book(backend::Result<Arc<comic::Book>>),
     Export(backend::Result<()>),
@@ -71,7 +71,7 @@ impl App {
             self.document.loading = None;
             match ready.result {
                 Ok(im) => self.install_prepared(ctx, ready.path, im),
-                Err(e) => self.fail(e),
+                Err(e) => self.fail(e.user_message()),
             }
         }
     }
@@ -94,7 +94,7 @@ impl App {
         }
     }
 
-    fn on_animation(&mut self, generation: u64, result: Result<animation::Animation, String>) {
+    fn on_animation(&mut self, generation: u64, result: backend::Result<animation::Animation>) {
         if generation == self.animation.generation && self.document.path.is_some() {
             match result {
                 Ok(animation) if animation.frames.len() > 1 => {
@@ -105,7 +105,7 @@ impl App {
                     self.animation.current = Some(animation);
                 }
                 Ok(_) => {}
-                Err(e) => self.fail(t(&e)),
+                Err(e) => self.fail(e.user_message()),
             }
         }
     }
@@ -117,7 +117,7 @@ impl App {
                 self.document.image_info = rows;
                 self.feedback.dialog = Some(Dialog::Information);
             }
-            Err(e) => self.fail(e),
+            Err(e) => self.fail(e.user_message()),
         }
     }
 
@@ -130,7 +130,7 @@ impl App {
                 self.document.book = Some(b);
                 self.request_load(self.document.files[0].clone());
             }
-            Err(e) => self.fail(e),
+            Err(e) => self.fail(e.user_message()),
         }
     }
 
@@ -141,7 +141,7 @@ impl App {
                 self.install(ctx, p, im);
                 self.toast("Arquivo original restaurado.");
             }
-            Err(e) => self.fail(e),
+            Err(e) => self.fail(e.user_message()),
         }
     }
 
@@ -155,7 +155,7 @@ impl App {
         if self.document.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
             match result {
                 Ok(pixels) => self.commit_paint(ctx, pixels),
-                Err(error) => self.fail(t(&error)),
+                Err(error) => self.fail(error.user_message()),
             }
         }
     }
@@ -175,7 +175,7 @@ impl App {
                     saved.file_name().unwrap_or_default().to_string_lossy()
                 ));
             }
-            Err(e) => self.fail(e),
+            Err(e) => self.fail(e.user_message()),
         }
     }
 
@@ -187,7 +187,7 @@ impl App {
                 self.edits.dirty = false;
                 self.open(path);
             }
-            Err(e) => self.fail(e),
+            Err(e) => self.fail(e.user_message()),
         }
     }
 
@@ -195,7 +195,7 @@ impl App {
         self.background.busy = false;
         match r {
             Ok(()) => self.toast("Imagem exportada."),
-            Err(e) => self.fail(e),
+            Err(e) => self.fail(e.user_message()),
         }
     }
 
@@ -236,7 +236,7 @@ impl App {
         self.background.busy = false;
         match result {
             Ok(pixels) => self.install_panorama(ctx, pixels),
-            Err(e) => self.fail(t(&e)),
+            Err(e) => self.fail(e.user_message()),
         }
     }
 
@@ -272,7 +272,7 @@ impl App {
         match result {
             Ok(true) => self.toast(t("Imagem enviada para a impressora.")),
             Ok(false) => {}
-            Err(e) => self.fail(e),
+            Err(e) => self.fail(e.user_message()),
         }
     }
 }

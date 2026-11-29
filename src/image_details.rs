@@ -1,4 +1,4 @@
-use crate::backend;
+use crate::backend::{self, Error};
 use std::path::Path;
 pub fn information(path: Option<&Path>, pixels: &image::RgbaImage) -> backend::Result<Vec<(String, String)>> {
     let mut rows = vec![
@@ -7,12 +7,12 @@ pub fn information(path: Option<&Path>, pixels: &image::RgbaImage) -> backend::R
     ];
     if let Some(path) = path {
         rows.insert(0, ("Arquivo".into(), path.display().to_string()));
-        let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
+        let meta = std::fs::metadata(path)?;
         rows.push((
             "Tamanho".into(),
             format!("{} bytes ({:.2} MiB)", meta.len(), meta.len() as f64 / 1048576.0),
         ));
-        let data = std::fs::read(path).map_err(|e| e.to_string())?;
+        let data = std::fs::read(path)?;
         let format = image::guess_format(&data).map(|f| format!("{f:?}")).unwrap_or_else(|_| {
             backend::command("magick")
                 .args(["identify", "-format", "%m"])
@@ -55,31 +55,27 @@ pub fn information(path: Option<&Path>, pixels: &image::RgbaImage) -> backend::R
 }
 /// Save using the real source format, rejecting animation/multipage data.
 pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> backend::Result<()> {
-    let original = std::fs::read(path).map_err(|e| e.to_string())?;
-    let output = backend::command("magick")
-        .args(["identify", "-format", "%m|%n\n"])
-        .arg(path)
-        .output()
-        .map_err(|e| e.to_string())?;
+    let original = std::fs::read(path)?;
+    let output = backend::command("magick").args(["identify", "-format", "%m|%n\n"]).arg(path).output()?;
     if !output.status.success() {
-        return Err("Não foi possível identificar o formato original.".into());
+        return Err(Error::Message("Não foi possível identificar o formato original."));
     }
     let text = String::from_utf8_lossy(&output.stdout);
     let lines: Vec<_> = text.lines().collect();
     if lines.len() != 1 {
-        return Err("Salvar no original não está disponível para imagens animadas ou multipáginas. Exporte uma cópia.".into());
+        return Err(Error::Message("Salvar no original não está disponível para imagens animadas ou multipáginas. Exporte uma cópia."));
     }
-    let (coder, count) = lines[0].split_once('|').ok_or("Formato original inválido")?;
+    let (coder, count) = lines[0].split_once('|').ok_or(Error::Message("Formato original inválido"))?;
     if count != "1"
         || !matches!(
             coder,
             "JPEG" | "PNG" | "WEBP" | "AVIF" | "HEIC" | "BMP" | "TIFF" | "GIF" | "ICO" | "JXL"
         )
     {
-        return Err("Formato original não disponível para salvar. Exporte uma cópia.".into());
+        return Err(Error::Message("Formato original não disponível para salvar. Exporte uma cópia."));
     }
-    let input = tempfile::Builder::new().suffix(".png").tempfile().map_err(|e| e.to_string())?;
-    pixels.save_with_format(input.path(), image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    let input = tempfile::Builder::new().suffix(".png").tempfile()?;
+    pixels.save_with_format(input.path(), image::ImageFormat::Png)?;
     let temp = crate::publish::stage_in(path.parent().unwrap_or(Path::new(".")), "")?;
     let mut cmd = backend::command("magick");
     cmd.arg(input.path());
@@ -88,12 +84,15 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
     }
     backend::encoding_options(&mut cmd, coder, quality);
     cmd.arg(format!("{coder}:{}", temp.path().display()));
-    let result = cmd.output().map_err(|e| e.to_string())?;
+    let result = cmd.output()?;
     if !result.status.success() {
-        return Err(String::from_utf8_lossy(&result.stderr).chars().take(1000).collect());
+        return Err(Error::ToolFailed {
+            tool: cmd.get_program().to_string_lossy().into_owned(),
+            stderr: String::from_utf8_lossy(&result.stderr).chars().take(1000).collect(),
+        });
     }
-    if std::fs::read(path).map_err(|e| e.to_string())? != original {
-        return Err("O arquivo foi alterado por outro programa. O original foi preservado.".into());
+    if std::fs::read(path)? != original {
+        return Err(Error::Message("O arquivo foi alterado por outro programa. O original foi preservado."));
     }
     crate::publish::publish(temp, path, crate::publish::Collision::Replace)
 }

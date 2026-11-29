@@ -1,4 +1,4 @@
-use crate::{backend, model};
+use crate::{backend, error::Error, model};
 use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
@@ -39,16 +39,17 @@ impl Book {
         if source.extension().is_some_and(|e| e.eq_ignore_ascii_case("ico")) {
             return Self::open_ico(source);
         }
-        let file = std::fs::File::open(&source).map_err(|e| e.to_string())?;
+        let file = std::fs::File::open(&source)?;
         let mut archive = zip::ZipArchive::new(file).map_err(|_| {
-            "Não foi possível abrir o CBZ. O arquivo está corrompido ou não é um arquivo ZIP válido."
-                .to_owned()
+            Error::Message(
+                "Não foi possível abrir o CBZ. O arquivo está corrompido ou não é um arquivo ZIP válido.",
+            )
         })?;
         let mut entries = Vec::new();
         for index in 0..archive.len() {
             let entry = archive
                 .by_index(index)
-                .map_err(|_| "Não foi possível ler as páginas do CBZ. O arquivo pode estar corrompido ou protegido por senha.".to_owned())?;
+                .map_err(|_| Error::Message("Não foi possível ler as páginas do CBZ. O arquivo pode estar corrompido ou protegido por senha."))?;
             if !entry.is_dir()
                 && entry.size() > 0
                 && entry.size() <= MAX_PAGE
@@ -60,9 +61,9 @@ impl Book {
         entries.sort_by_cached_key(|(name, _)| model::natural_key(name));
         let (names, indices): (Vec<String>, Vec<usize>) = entries.into_iter().unzip();
         if names.is_empty() {
-            return Err("O quadrinho não contém imagens compatíveis.".into());
+            return Err(Error::Message("O quadrinho não contém imagens compatíveis."));
         }
-        let temp = tempfile::Builder::new().prefix("lumeview-comic-").tempdir().map_err(|e| e.to_string())?;
+        let temp = tempfile::Builder::new().prefix("lumeview-comic-").tempdir()?;
         let pages = names
             .iter()
             .enumerate()
@@ -76,12 +77,13 @@ impl Book {
         let locks = names.iter().map(|_| Mutex::new(())).collect();
         let stamp = stamp(&source);
         let book = Arc::new(Self { source, pages, names, temp, locks, indices, stamp, ico_entries: None });
-        BOOKS.get_or_init(Default::default).lock().map_err(|e| e.to_string())?.push(Arc::downgrade(&book));
+        BOOKS.get_or_init(Default::default).lock().map_err(poisoned)?.push(Arc::downgrade(&book));
         Ok(book)
     }
     fn open_ico(source: PathBuf) -> backend::Result<Arc<Self>> {
-        let data = std::fs::read(&source).map_err(|e| e.to_string())?;
-        let invalid = || "Não foi possível abrir o ICO. O arquivo está inválido ou corrompido.".to_owned();
+        let data = std::fs::read(&source)?;
+        let invalid =
+            || Error::Message("Não foi possível abrir o ICO. O arquivo está inválido ou corrompido.");
         if data.get(..4) != Some(&[0, 0, 1, 0]) {
             return Err(invalid());
         }
@@ -108,7 +110,7 @@ impl Book {
             names.push(format!("{} · {} × {} · {} bits", index + 1, w, h, bits));
             entries.push((offset, length, entry));
         }
-        let temp = tempfile::Builder::new().prefix("lumeview-ico-").tempdir().map_err(|e| e.to_string())?;
+        let temp = tempfile::Builder::new().prefix("lumeview-ico-").tempdir()?;
         let pages = (0..count).map(|i| temp.path().join(format!("{i:08}.ico"))).collect();
         let stamp = stamp(&source);
         let book = Arc::new(Self {
@@ -121,51 +123,54 @@ impl Book {
             stamp,
             ico_entries: Some(entries),
         });
-        BOOKS.get_or_init(Default::default).lock().map_err(|e| e.to_string())?.push(Arc::downgrade(&book));
+        BOOKS.get_or_init(Default::default).lock().map_err(poisoned)?.push(Arc::downgrade(&book));
         Ok(book)
     }
     fn materialize(&self, i: usize) -> backend::Result<()> {
-        let _guard = self.locks[i].lock().map_err(|e| e.to_string())?;
+        let _guard = self.locks[i].lock().map_err(poisoned)?;
         if stamp(&self.source) != self.stamp {
             if self.ico_entries.is_some() {
-                return Err("O arquivo ICO mudou no disco. Use F5 para reabrir.".into());
+                return Err(Error::Message("O arquivo ICO mudou no disco. Use F5 para reabrir."));
             }
-            return Err("O quadrinho mudou no disco. Use F5 para reabrir.".into());
+            return Err(Error::Message("O quadrinho mudou no disco. Use F5 para reabrir."));
         }
         if self.pages[i].is_file() {
             return Ok(());
         }
         if let Some(entries) = &self.ico_entries {
             let (offset, length, mut entry) = entries[i];
-            let data = std::fs::read(&self.source).map_err(|e| e.to_string())?;
-            let payload = data.get(offset..offset + length).ok_or("ICO inválido.")?;
+            let data = std::fs::read(&self.source)?;
+            let payload = data.get(offset..offset + length).ok_or(Error::Message("ICO inválido."))?;
             entry[12..16].copy_from_slice(&22u32.to_le_bytes());
-            let mut temp = tempfile::NamedTempFile::new_in(self.temp.path()).map_err(|e| e.to_string())?;
+            let mut temp = tempfile::NamedTempFile::new_in(self.temp.path())?;
             temp.write_all(&[0, 0, 1, 0, 1, 0])
                 .and_then(|_| temp.write_all(&entry))
-                .and_then(|_| temp.write_all(payload))
-                .map_err(|e| e.to_string())?;
-            temp.flush().map_err(|e| e.to_string())?;
-            temp.persist(&self.pages[i]).map_err(|e| e.to_string())?;
+                .and_then(|_| temp.write_all(payload))?;
+            temp.flush()?;
+            temp.persist(&self.pages[i])?;
             return Ok(());
         }
-        let file = std::fs::File::open(&self.source).map_err(|e| e.to_string())?;
-        let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
-        let entry = archive.by_index(self.indices[i]).map_err(|e| e.to_string())?;
-        let mut temp = tempfile::NamedTempFile::new_in(self.temp.path()).map_err(|e| e.to_string())?;
+        let file = std::fs::File::open(&self.source)?;
+        let mut archive = zip::ZipArchive::new(file)?;
+        let entry = archive.by_index(self.indices[i])?;
+        let mut temp = tempfile::NamedTempFile::new_in(self.temp.path())?;
         let count =
             std::io::copy(&mut entry.take(MAX_PAGE + 1), &mut temp).map_err(|e| {
                 if e.to_string().eq_ignore_ascii_case("Invalid checksum") {
-                    "Falha na verificação de integridade da página (CRC). Provavelmente há um erro ou corrupção no arquivo ZIP/CBZ. Teste o arquivo com o 7-Zip ou obtenha uma nova cópia.".to_owned()
-                } else { e.to_string() }
+                    Error::Message("Falha na verificação de integridade da página (CRC). Provavelmente há um erro ou corrupção no arquivo ZIP/CBZ. Teste o arquivo com o 7-Zip ou obtenha uma nova cópia.")
+                } else { Error::Io(e) }
             })?;
         if count > MAX_PAGE {
-            return Err("Página grande demais.".into());
+            return Err(Error::Message("Página grande demais."));
         }
-        temp.flush().map_err(|e| e.to_string())?;
-        temp.persist(&self.pages[i]).map_err(|e| e.to_string())?;
+        temp.flush()?;
+        temp.persist(&self.pages[i])?;
         Ok(())
     }
+}
+/// A poisoned lock, shown with the standard library's text.
+fn poisoned<T>(error: std::sync::PoisonError<T>) -> Error {
+    Error::Io(std::io::Error::other(error.to_string()))
 }
 pub fn load(p: &Path) -> Option<backend::Result<backend::Loaded>> {
     let (b, i) = find(p)?;
@@ -210,7 +215,7 @@ mod tests {
         let source = dir.path().join("bad.cbz");
         std::fs::write(&source, data).unwrap();
         let book = Book::open(source).unwrap();
-        let error = book.materialize(0).unwrap_err();
+        let error = book.materialize(0).unwrap_err().to_string();
         assert!(error.contains("(CRC)"));
         assert!(error.contains("ZIP/CBZ"));
         assert!(!book.pages[0].exists());

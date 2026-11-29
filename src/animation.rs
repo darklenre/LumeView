@@ -1,3 +1,4 @@
+use crate::error::{Error, Result};
 use image::{AnimationDecoder, RgbaImage};
 use std::{path::Path, sync::Arc, time::Duration};
 
@@ -5,18 +6,18 @@ pub struct Animation {
     pub frames: Vec<(Arc<RgbaImage>, Duration)>,
     pub loops: Option<u32>,
 }
-pub fn load(path: &Path) -> Result<Animation, String> {
-    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+pub fn load(path: &Path) -> Result<Animation> {
+    let data = std::fs::read(path)?;
     let loops = loop_count(&data);
-    let decoder =
-        image::codecs::gif::GifDecoder::new(std::io::Cursor::new(data)).map_err(|e| e.to_string())?;
+    let decoder = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(data))?;
     let mut frames = Vec::new();
     let mut bytes = 0usize;
     for frame in decoder.into_frames() {
-        let frame = frame.map_err(|e| e.to_string())?;
-        bytes = bytes.checked_add(frame.buffer().as_raw().len()).ok_or("GIF grande demais.")?;
+        let frame = frame?;
+        bytes =
+            bytes.checked_add(frame.buffer().as_raw().len()).ok_or(Error::Message("GIF grande demais."))?;
         if bytes > 256 * 1024 * 1024 || frames.len() >= 2000 {
-            return Err("GIF grande demais.".into());
+            return Err(Error::Message("GIF grande demais."));
         }
         let (ms, denominator) = frame.delay().numer_denom_ms();
         // Zero delays are common; clamp only those to avoid a busy redraw loop.
@@ -25,7 +26,7 @@ pub fn load(path: &Path) -> Result<Animation, String> {
         frames.push((Arc::new(frame.into_buffer()), delay));
     }
     if frames.is_empty() {
-        return Err("GIF sem quadros.".into());
+        return Err(Error::Message("GIF sem quadros."));
     }
     Ok(Animation { frames, loops })
 }

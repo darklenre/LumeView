@@ -7,7 +7,7 @@ use crate::{
         messages::Message,
         App,
     },
-    backend::{self, Format},
+    backend::{self, Error, Format},
     batch,
     i18n::t,
     image_details, model, platform, save_dialog, save_metadata,
@@ -25,7 +25,7 @@ use std::{
 impl App {
     pub(crate) fn rename(&mut self, name: &str) {
         if let Err(e) = model::validate_filename(name) {
-            self.fail(e);
+            self.fail(e.user_message());
             return;
         }
         let Some(p) = self.document.path.clone() else {
@@ -206,7 +206,7 @@ impl App {
                     });
                 }
                 Ok(None) => {}
-                Err(error) => self.fail(error),
+                Err(error) => self.fail(error.user_message()),
             }
             return;
         }
@@ -294,7 +294,7 @@ impl App {
                 }
                 let r = (|| {
                     if !convert && resize.is_none() {
-                        let naming = naming.as_ref().ok_or("Nome ou numeração inválidos.")?;
+                        let naming = naming.as_ref().ok_or(Error::Message("Nome ou numeração inválidos."))?;
                         let extension = p.extension().unwrap_or_default().to_string_lossy();
                         let name = naming.filename(n, &extension)?;
                         let new = batch::rename_file(p, &name)?;
@@ -312,7 +312,9 @@ impl App {
                     let mut count = 1;
                     while target.exists() {
                         if naming.is_some() {
-                            return Err("O destino já existe. Nenhum arquivo foi substituído.".into());
+                            return Err(Error::Message(
+                                "O destino já existe. Nenhum arquivo foi substituído.",
+                            ));
                         }
                         let stem = Path::new(&filename).file_stem().unwrap_or_default().to_string_lossy();
                         target = dest.join(format!("{stem}-{count}.{extension}"));

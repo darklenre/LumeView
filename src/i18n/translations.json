@@ -1127,6 +1127,12 @@
     "fr": "Image enregistrée.",
     "it": "Immagine salvata."
   },
+  "Imagem vazia.": {
+    "en": "Empty image.",
+    "es": "Imagen vacía.",
+    "fr": "Image vide.",
+    "it": "Immagine vuota."
+  },
   "Imagens": {
     "en": "Images",
     "es": "Imágenes",

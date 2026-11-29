@@ -83,13 +83,13 @@ pub fn hide_console(command: &mut Command) {
 /// the target with the source permissions, then the source is removed.
 pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Result<()> {
     let temporary = crate::publish::stage_in(source.parent().unwrap_or(Path::new(".")), "")?;
-    std::fs::copy(source, temporary.path()).map_err(|e| e.to_string())?;
+    std::fs::copy(source, temporary.path())?;
     let permissions = std::fs::metadata(source).ok().map(|m| m.permissions());
     crate::publish::publish(temporary, target, crate::publish::Collision::Refuse)?;
     if let Some(permissions) = permissions {
         let _ = std::fs::set_permissions(target, permissions);
     }
-    std::fs::remove_file(source).map_err(|e| e.to_string())
+    Ok(std::fs::remove_file(source)?)
 }
 
 /// Whether color controls open a system color dialog through [`pick_color`] instead of egui's

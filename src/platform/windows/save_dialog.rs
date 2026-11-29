@@ -6,7 +6,11 @@ use crate::{
 };
 use std::path::{Path, PathBuf};
 
-pub(super) fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option<Choice>, String> {
+pub(super) fn choose(
+    path: Option<&Path>,
+    format: Format,
+    quality: u8,
+) -> crate::error::Result<Option<Choice>> {
     use windows::{
         core::{Interface, HSTRING, PCWSTR},
         Win32::{
@@ -180,5 +184,5 @@ pub(super) fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result
             Ok(Some(Choice { path, format: actual, quality, preserve_metadata }))
         }
     };
-    run().map_err(|error| error.to_string())
+    run().map_err(|error| crate::error::Error::Portal(error.to_string()))
 }

@@ -15,7 +15,7 @@ pub enum Collision {
 
 /// Create an empty staging file named `.lumeview-*{suffix}` inside `dir`.
 pub fn stage_in(dir: &Path, suffix: &str) -> Result<tempfile::NamedTempFile> {
-    tempfile::Builder::new().prefix(".lumeview-").suffix(suffix).tempfile_in(dir).map_err(|e| e.to_string())
+    Ok(tempfile::Builder::new().prefix(".lumeview-").suffix(suffix).tempfile_in(dir)?)
 }
 
 /// Flush `staged` to disk and move it to `dest`.
@@ -24,11 +24,12 @@ pub fn stage_in(dir: &Path, suffix: &str) -> Result<tempfile::NamedTempFile> {
 /// of the file it replaced, or what direct creation would give (0666 minus umask). Permission
 /// handling is best effort and does nothing on other platforms.
 pub fn publish(staged: tempfile::NamedTempFile, dest: &Path, collision: Collision) -> Result<()> {
-    staged.as_file().sync_all().map_err(|e| e.to_string())?;
+    staged.as_file().sync_all()?;
     let replaced = std::fs::metadata(dest).ok().map(|m| m.permissions());
+    // The io error alone: a failed publish shows it without tempfile's "failed to persist" prefix.
     match collision {
-        Collision::Replace => staged.persist(dest).map(drop).map_err(|e| e.error.to_string())?,
-        Collision::Refuse => staged.persist_noclobber(dest).map(drop).map_err(|e| e.error.to_string())?,
+        Collision::Replace => staged.persist(dest).map(drop).map_err(|e| e.error)?,
+        Collision::Refuse => staged.persist_noclobber(dest).map(drop).map_err(|e| e.error)?,
     }
     crate::platform::apply_published_mode(dest, replaced);
     Ok(())
@@ -43,7 +44,7 @@ pub fn publish_numbered(
     tag: &str,
     ext: &str,
 ) -> Result<PathBuf> {
-    staged.as_file().sync_all().map_err(|e| e.to_string())?;
+    staged.as_file().sync_all()?;
     let mut staged = staged;
     for index in 0u64.. {
         let number = if index == 0 { String::new() } else { index.to_string() };
@@ -54,7 +55,7 @@ pub fn publish_numbered(
                 return Ok(dest);
             }
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => staged = e.file,
-            Err(e) => return Err(e.error.to_string()),
+            Err(e) => return Err(e.error.into()),
         }
     }
     unreachable!()

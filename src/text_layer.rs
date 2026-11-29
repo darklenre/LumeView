@@ -1,5 +1,5 @@
 //! Floating text uses one supersampled raster for both preview and final compositing.
-use crate::{i18n::t, preferences};
+use crate::{error::Error, i18n::t, preferences};
 use ab_glyph::{point, Font, FontArc, ScaleFont};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use image::{GrayImage, Luma, RgbaImage};
@@ -11,7 +11,12 @@ use std::{
 pub fn fonts() -> Vec<(String, PathBuf)> {
     crate::platform::text_fonts().into_iter().filter(|(_, p)| p.is_file()).collect()
 }
-pub fn raster(font: &FontArc, text: &str, size: f32, color: [u8; 3]) -> Result<Option<RgbaImage>, String> {
+pub fn raster(
+    font: &FontArc,
+    text: &str,
+    size: f32,
+    color: [u8; 3],
+) -> crate::error::Result<Option<RgbaImage>> {
     if text.trim().is_empty() {
         return Ok(None);
     }
@@ -51,13 +56,13 @@ pub fn raster(font: &FontArc, text: &str, size: f32, color: [u8; 3]) -> Result<O
         max.x = max.x.max(x);
         previous = Some(id);
         if max.x - min.x > 8190.0 || max.y - min.y > 8190.0 {
-            return Err(t("O texto é grande demais. Reduza o tamanho ou divida em linhas."));
+            return Err(Error::Message("O texto é grande demais. Reduza o tamanho ou divida em linhas."));
         }
     }
     let width = ((max.x - min.x).ceil() as u32 + 8).div_ceil(2) * 2;
     let height = ((max.y - min.y).ceil() as u32 + 8).div_ceil(2) * 2;
     if u64::from(width) * u64::from(height) > 16_000_000 {
-        return Err(t("O texto é grande demais. Reduza o tamanho ou divida em linhas."));
+        return Err(Error::Message("O texto é grande demais. Reduza o tamanho ou divida em linhas."));
     }
     let mut alpha = GrayImage::new(width, height);
     for outline in outlines {
@@ -239,7 +244,7 @@ impl TextLayer {
                     self.error = None;
                 }
                 Ok(None) => self.error = None,
-                Err(error) => self.error = Some(error),
+                Err(error) => self.error = Some(error.user_message()),
             }
         }
     }
