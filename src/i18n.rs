@@ -594,4 +594,31 @@ mod tests {
         set_language(Language::Portuguese);
         assert_eq!(t("Arquivo"), "Arquivo");
     }
+
+    /// `tests/fixtures/i18n_golden.json` records the output of `t()` in every language for every
+    /// string literal of `src/` and for the run-time forms of the templates.
+    #[test]
+    fn golden_translations_unchanged() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/i18n_golden.json");
+        let golden: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>> =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let mut differences = Vec::new();
+        for (source, expected) in &golden {
+            set_language(Language::Portuguese);
+            assert_eq!(t(source), source.trim_end_matches("...").trim_end_matches('…'));
+            for (code, language) in [
+                ("en", Language::English),
+                ("es", Language::Spanish),
+                ("fr", Language::French),
+                ("it", Language::Italian),
+            ] {
+                set_language(language);
+                let actual = t(source);
+                if actual != expected[code] {
+                    differences.push(format!("{code} {source:?}: {actual:?} != {:?}", expected[code]));
+                }
+            }
+        }
+        assert!(differences.is_empty(), "{}", differences.join("\n"));
+    }
 }
