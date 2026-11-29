@@ -1,11 +1,13 @@
+pub(crate) mod messages;
 pub(crate) mod settings;
 pub(crate) mod state;
 
 use crate::{
     cat_icon, dialog_art, editor, i18n, jobs, keymap, loader, model, paint, platform, save_guard, text_layer,
-    tiles, ui_fonts, view_rotation, Dialog, Message,
+    tiles, ui_fonts, view_rotation, Dialog,
 };
 use eframe::egui::{self, Color32, Key, Rect, Stroke, Vec2};
+use messages::Message;
 use settings::{Settings, SettingsPage, Theme, TOOLBAR_BUTTON_SIZE};
 use state::{AnimationState, Background, Chrome, Document, Edits, Feedback, Slideshow, ViewState};
 use std::{
@@ -190,7 +192,7 @@ impl eframe::App for App {
             }
         }
         self.view.pixel_ratio = ctx.pixels_per_point();
-        self.messages(ctx);
+        self.handle_messages(ctx);
         if self.edits.editor.text.is_some() {
             let typing = ctx.wants_keyboard_input();
             ctx.input_mut(|i| {
