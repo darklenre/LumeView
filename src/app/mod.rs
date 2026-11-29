@@ -1,6 +1,7 @@
 pub(crate) mod messages;
 pub(crate) mod settings;
 pub(crate) mod state;
+pub(crate) mod ui;
 
 use crate::{
     cat_icon, dialog_art, editor, i18n, jobs, keymap, loader, model, paint, platform, save_guard, text_layer,
