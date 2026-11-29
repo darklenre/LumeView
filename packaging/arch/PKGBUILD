@@ -23,6 +23,8 @@ optdepends=(
   'librsvg: SVG rendering through ImageMagick'
   'noto-fonts-cjk: Chinese, Japanese and Korean text (e.g. in AI prompts)'
 )
+# The release profile already strips the binary; no separate -debug package.
+options=('!debug')
 provides=('lumeview')
 conflicts=('lumeview')
 source=("$_name::git+https://github.com/darklenre/LumeView.git")

@@ -1,0 +1,83 @@
+# Builds the Arch package from the tagged commit and publishes it as a GitHub release.
+# Runs on tags like v0.38.11-linux.2, or by hand / from sync-upstream.yml (tag pushes made with
+# GITHUB_TOKEN do not trigger workflows, so the sync job dispatches this one explicitly).
+name: Release Linux package
+
+on:
+  push:
+    tags: ['v*-linux.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and release (e.g. v0.38.12-linux.1)'
+        required: true
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Install build tools
+        run: pacman -Syu --noconfirm --needed git github-cli
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - name: Install package dependencies
+        run: |
+          source packaging/arch/PKGBUILD
+          # rust explicitly: as a provider of "cargo" pacman could pick rustup, which has no toolchain.
+          # ttf-dejavu gives the font tests something to resolve.
+          pacman -S --noconfirm --needed rust ttf-dejavu "${depends[@]}"
+
+      - name: Build package (makepkg runs the test suite in check())
+        run: |
+          useradd -m builder
+          chown -R builder "$GITHUB_WORKSPACE"
+          mkdir /build && cp packaging/arch/PKGBUILD /build/ && chown -R builder /build
+          commit=$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)
+          # Build exactly the tagged commit from this checkout instead of the default branch.
+          sed -i "s|^source=.*|source=(\"\$_name::git+file://$GITHUB_WORKSPACE#commit=$commit\")|" /build/PKGBUILD
+          cd /build
+          su builder -c 'makepkg --noconfirm'
+          sha256sum *.pkg.tar.zst > SHA256SUMS
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /build
+          pkg=$(ls *.pkg.tar.zst)
+          cat > notes.md <<EOF
+          Linux build of LumeView for Arch Linux / CachyOS (upstream: [flavw/LumeView](https://github.com/flavw/LumeView)).
+
+          ## Install
+
+          \`\`\`sh
+          gh release download $TAG -R $GITHUB_REPOSITORY -p '*.pkg.tar.zst' -p SHA256SUMS
+          sha256sum -c SHA256SUMS
+          sudo pacman -U $pkg
+          \`\`\`
+
+          Optional: \`xdg-desktop-portal\` (file dialogs and printing), \`libjxl\`, \`libheif\`, \`libraw\`, \`librsvg\`, \`noto-fonts-cjk\`.
+          EOF
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$pkg" SHA256SUMS --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$pkg" SHA256SUMS -R "$GITHUB_REPOSITORY" \
+              --title "LumeView ${TAG#v} (Arch Linux)" --notes-file notes.md --generate-notes
+          fi
