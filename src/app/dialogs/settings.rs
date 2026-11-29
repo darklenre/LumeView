@@ -174,9 +174,11 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui) {
     ui.separator();
     ui.label(t("Digite a tecla ou combinação, por exemplo Alt+K ou Ctrl+Shift+R."));
     ui.small(t("Navegação, área de transferência, Esc e Enter mantêm os atalhos padrão."));
-    for shortcut in shortcuts::SHORTCUTS.iter().filter(|shortcut| shortcut.remappable) {
+    for (shortcut, label) in
+        shortcuts::SHORTCUTS.iter().filter_map(|shortcut| Some((shortcut, shortcut.label?)))
+    {
         ui.horizontal(|ui| {
-            ui.add_sized([255.0, 24.0], egui::Label::new(t(shortcut.label)));
+            ui.add_sized([255.0, 24.0], egui::Label::new(t(label)));
             let value = app
                 .settings
                 .shortcuts

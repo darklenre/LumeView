@@ -82,24 +82,31 @@ pub enum Action {
 /// A key of the registry.
 pub struct Shortcut {
     pub action: Action,
-    /// Portuguese name of the action, shown in the settings dialog for remappable keys.
-    pub label: &'static str,
+    /// The Portuguese name of the action shown in the settings dialog. Only remappable keys have
+    /// one; the F1 list describes keys with its own rows.
+    pub label: Option<&'static str>,
     /// The default key. For remappable keys it is also the key of the remap in
     /// `Settings.shortcuts`, so it must never change.
     pub default: &'static str,
-    pub remappable: bool,
+}
+
+impl Shortcut {
+    /// Whether users may assign another key to this entry in the settings dialog.
+    pub fn remappable(&self) -> bool {
+        self.label.is_some()
+    }
 }
 
 const fn remappable(action: Action, label: &'static str, default: &'static str) -> Shortcut {
-    Shortcut { action, label, default, remappable: true }
+    Shortcut { action, label: Some(label), default }
 }
 
-const fn fixed(action: Action, label: &'static str, default: &'static str) -> Shortcut {
-    Shortcut { action, label, default, remappable: false }
+const fn fixed(action: Action, default: &'static str) -> Shortcut {
+    Shortcut { action, label: None, default }
 }
 
-/// Every key with a label: the remappable keys in the order of the settings dialog, then the
-/// fixed keys. An action may have several entries; the first one gives its menu label.
+/// Every key: the remappable keys in the order of the settings dialog, then the fixed keys.
+/// An action may have several entries; the first one gives its menu label.
 /// Navigation, text clipboard, Escape and Enter remain standard system keys.
 pub const SHORTCUTS: &[Shortcut] = &[
     remappable(Action::RotateViewRight, "Girar exibição 90° à direita", "R"),
@@ -129,25 +136,25 @@ pub const SHORTCUTS: &[Shortcut] = &[
     remappable(Action::PauseSlideshow, "Pausar / continuar apresentação", "F9"),
     remappable(Action::Help, "Atalhos", "F1"),
     remappable(Action::ToggleZoomAlignment, "Alternar zoom entre centro e canto superior esquerdo", "C"),
-    fixed(Action::Cancel, "Cancelar seleção, sair da tela cheia ou fechar", "Esc"),
-    fixed(Action::Confirm, "Aplicar recorte selecionado / tela cheia", "Enter"),
-    fixed(Action::ToggleArtTitle, "Mostrar / ocultar título da arte (tela cheia)", "T"),
-    fixed(Action::Rename, "Renomear", "F6"),
-    fixed(Action::ToggleCursor, "Ocultar / mostrar cursor em tela cheia", "F11"),
-    fixed(Action::PaintPanel, "Painel de pintura", "F12"),
-    fixed(Action::Trash, "Enviar à lixeira", "Del"),
-    fixed(Action::DeletePermanently, "Excluir permanentemente", "Shift+Del"),
-    fixed(Action::ZoomIn, "Ampliar", "+ / ="),
-    fixed(Action::ZoomOut, "Reduzir", "−"),
-    fixed(Action::SelectAll, "Selecionar / desselecionar tudo", "Ctrl+A"),
-    fixed(Action::Copy, "Copiar imagem ou seleção", "Ctrl+C"),
-    fixed(Action::Copy, "Copiar imagem ou seleção", "Ctrl+Insert"),
-    fixed(Action::Paste, "Colar como nova imagem", "Ctrl+V"),
-    fixed(Action::OriginalSize, "Tamanho original", "Ctrl+H"),
-    fixed(Action::LosslessCrop, "Iniciar recorte JPEG sem perdas", "Ctrl+Shift+L"),
-    fixed(Action::NewWindow, "Abrir em outra janela", "Ctrl+N"),
-    fixed(Action::FirstImage, "Primeira imagem", "Ctrl+Home"),
-    fixed(Action::LastImage, "Última imagem", "Ctrl+End"),
+    fixed(Action::Cancel, "Esc"),
+    fixed(Action::Confirm, "Enter"),
+    fixed(Action::ToggleArtTitle, "T"),
+    fixed(Action::Rename, "F6"),
+    fixed(Action::ToggleCursor, "F11"),
+    fixed(Action::PaintPanel, "F12"),
+    fixed(Action::Trash, "Del"),
+    fixed(Action::DeletePermanently, "Shift+Del"),
+    fixed(Action::ZoomIn, "+ / ="),
+    fixed(Action::ZoomOut, "−"),
+    fixed(Action::SelectAll, "Ctrl+A"),
+    fixed(Action::Copy, "Ctrl+C"),
+    fixed(Action::Copy, "Ctrl+Insert"),
+    fixed(Action::Paste, "Ctrl+V"),
+    fixed(Action::OriginalSize, "Ctrl+H"),
+    fixed(Action::LosslessCrop, "Ctrl+Shift+L"),
+    fixed(Action::NewWindow, "Ctrl+N"),
+    fixed(Action::FirstImage, "Ctrl+Home"),
+    fixed(Action::LastImage, "Ctrl+End"),
 ];
 
 /// A row of the F1 list.
@@ -266,7 +273,7 @@ pub fn help_rows() -> Vec<(String, &'static str)> {
 }
 
 fn remappable_defaults() -> impl Iterator<Item = &'static str> {
-    SHORTCUTS.iter().filter(|shortcut| shortcut.remappable).map(|shortcut| shortcut.default)
+    SHORTCUTS.iter().filter(|shortcut| shortcut.remappable()).map(|shortcut| shortcut.default)
 }
 
 pub fn parse(value: &str) -> Option<(Key, Modifiers)> {
@@ -630,12 +637,12 @@ mod tests {
         ("Pause (Windows)", "Pausar apresentação; outra tecla continua"),
     ];
     fn remappable_shortcuts() -> impl Iterator<Item = &'static Shortcut> {
-        SHORTCUTS.iter().filter(|shortcut| shortcut.remappable)
+        SHORTCUTS.iter().filter(|shortcut| shortcut.remappable())
     }
     #[test]
     fn remappable_actions_keep_their_labels_defaults_and_order() {
         let actual: Vec<_> =
-            remappable_shortcuts().map(|shortcut| (shortcut.label, shortcut.default)).collect();
+            remappable_shortcuts().map(|shortcut| (shortcut.label.unwrap(), shortcut.default)).collect();
         assert_eq!(actual, REMAPPABLE);
     }
     #[test]
@@ -739,7 +746,9 @@ mod tests {
     #[test]
     fn jpeg_uses_e_preserves_save_and_migrates_custom_bindings() {
         let mut map = BTreeMap::new();
-        assert!(SHORTCUTS.iter().any(|s| s.action == Action::ExportJpeg && s.default == "E" && s.remappable));
+        assert!(SHORTCUTS
+            .iter()
+            .any(|s| s.action == Action::ExportJpeg && s.default == "E" && s.remappable()));
         assert!(same(remap(Key::E, Modifiers::NONE, &map).unwrap(), parse("E").unwrap()));
         assert!(same(remap(Key::S, Modifiers::CTRL, &map).unwrap(), parse("Ctrl+S").unwrap()));
         map.insert("S".into(), "S".into());
