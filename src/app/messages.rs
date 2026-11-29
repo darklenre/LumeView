@@ -71,196 +71,189 @@ impl App {
 
     fn dispatch(&mut self, ctx: &egui::Context, m: Message) {
         match m {
-            m @ (Message::Book(_)
-            | Message::Animation(..)
-            | Message::Information(_)
-            | Message::Restore(_)) => self.on_loaded(ctx, m),
-            m @ (Message::Painted(..) | Message::Lossless(_) | Message::Panorama(_)) => {
-                self.on_edit_result(ctx, m)
-            }
-            m @ (Message::Saved(..) | Message::Export(_)) => self.on_saved(m),
-            m @ (Message::BatchRenamed(..) | Message::BatchProgress(..) | Message::BatchDone(_)) => {
-                self.on_batch(m)
-            }
+            Message::Animation(generation, result) => self.on_animation(generation, result),
+            Message::Information(result) => self.on_information(result),
+            Message::Book(r) => self.on_book(r),
+            Message::Restore(r) => self.on_restore(ctx, r),
+            Message::Painted(source, result) => self.on_painted(ctx, source, result),
+            Message::Panorama(result) => self.on_panorama(ctx, result),
+            Message::Lossless(r) => self.on_lossless(r),
+            Message::Saved(path, result) => self.on_saved(path, result),
+            Message::Export(r) => self.on_exported(r),
+            Message::BatchRenamed(old, new) => self.on_batch_renamed(old, new),
+            Message::BatchProgress(n, total) => self.background.batch_progress = Some((n, total)),
+            Message::BatchDone(errors) => self.on_batch_done(errors),
             Message::Printed(result) => self.on_printed(result),
         }
     }
 
-    fn on_loaded(&mut self, ctx: &egui::Context, m: Message) {
-        match m {
-            Message::Animation(generation, result) => {
-                if generation == self.animation.generation && self.document.path.is_some() {
-                    match result {
-                        Ok(animation) if animation.frames.len() > 1 => {
-                            self.animation.index = 0;
-                            self.animation.loops = 0;
-                            self.animation.paused = false;
-                            self.animation.deadline = Instant::now() + animation.frames[0].1;
-                            self.animation.current = Some(animation);
-                        }
-                        Ok(_) => {}
-                        Err(e) => self.fail(t(&e)),
-                    }
+    fn on_animation(&mut self, generation: u64, result: Result<animation::Animation, String>) {
+        if generation == self.animation.generation && self.document.path.is_some() {
+            match result {
+                Ok(animation) if animation.frames.len() > 1 => {
+                    self.animation.index = 0;
+                    self.animation.loops = 0;
+                    self.animation.paused = false;
+                    self.animation.deadline = Instant::now() + animation.frames[0].1;
+                    self.animation.current = Some(animation);
                 }
+                Ok(_) => {}
+                Err(e) => self.fail(t(&e)),
             }
-            Message::Information(result) => {
-                self.background.busy = false;
-                match result {
-                    Ok(rows) => {
-                        self.document.image_info = rows;
-                        self.feedback.dialog = Some(Dialog::Information);
-                    }
-                    Err(e) => self.fail(e),
-                }
-            }
-            Message::Book(r) => {
-                self.background.busy = false;
-                match r {
-                    Ok(b) => {
-                        self.document.files = b.pages.clone();
-                        self.document.index = 0;
-                        self.document.book = Some(b);
-                        self.request_load(self.document.files[0].clone());
-                    }
-                    Err(e) => self.fail(e),
-                }
-            }
-            Message::Restore(r) => {
-                self.background.busy = false;
-                match r {
-                    Ok((p, im)) => {
-                        self.install(ctx, p, im);
-                        self.toast("Arquivo original restaurado.");
-                    }
-                    Err(e) => self.fail(e),
-                }
-            }
-            _ => {}
         }
     }
 
-    fn on_edit_result(&mut self, ctx: &egui::Context, m: Message) {
-        match m {
-            Message::Painted(source, result) => {
-                self.background.busy = false;
-                if self.document.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
-                    match result {
-                        Ok(pixels) => self.commit_paint(ctx, pixels),
-                        Err(error) => self.fail(t(&error)),
-                    }
-                }
+    fn on_information(&mut self, result: backend::Result<Vec<(String, String)>>) {
+        self.background.busy = false;
+        match result {
+            Ok(rows) => {
+                self.document.image_info = rows;
+                self.feedback.dialog = Some(Dialog::Information);
             }
-            Message::Panorama(result) => {
-                self.background.busy = false;
-                match result {
-                    Ok(pixels) => {
-                        self.document.path = None;
-                        self.document.file_bytes = None;
-                        self.document.created = None;
-                        self.document.book = None;
-                        self.document.files.clear();
-                        self.document.jpeg = None;
-                        self.document.file_undo = None;
-                        self.loader.cancel();
-                        self.document.loading = None;
-                        self.document.image = Some(Arc::new(pixels));
-                        self.edits.history.clear();
-                        self.edits.redo.clear();
-                        self.edits.selection = None;
-                        self.edits.dirty = true;
-                        self.view.pan = Vec2::ZERO;
-                        self.document.index = 0;
-                        self.edits.lossless = false;
-                        self.view.align = true;
-                        self.view.zoom_notice = None;
-                        self.update_texture(ctx);
-                    }
-                    Err(e) => self.fail(t(&e)),
-                }
-            }
-            Message::Lossless(r) => {
-                self.background.busy = false;
-                match r {
-                    Ok(saved) => {
-                        self.edits.selection = None;
-                        self.edits.lossless = false;
-                        if let Some(source) = self.document.path.clone() {
-                            self.document.files = model::folder_files(&source);
-                            self.document.index =
-                                self.document.files.iter().position(|p| p == &source).unwrap_or(0);
-                        }
-                        self.toast(format!(
-                            "Imagem salva: {}",
-                            saved.file_name().unwrap_or_default().to_string_lossy()
-                        ));
-                    }
-                    Err(e) => self.fail(e),
-                }
-            }
-            _ => {}
+            Err(e) => self.fail(e),
         }
     }
 
-    fn on_saved(&mut self, m: Message) {
-        match m {
-            Message::Saved(path, result) => {
-                self.background.busy = false;
-                match result {
-                    Ok(()) => {
-                        self.toast("Imagem salva.");
-                        self.edits.dirty = false;
-                        self.open(path);
-                    }
-                    Err(e) => self.fail(e),
-                }
+    fn on_book(&mut self, r: backend::Result<Arc<comic::Book>>) {
+        self.background.busy = false;
+        match r {
+            Ok(b) => {
+                self.document.files = b.pages.clone();
+                self.document.index = 0;
+                self.document.book = Some(b);
+                self.request_load(self.document.files[0].clone());
             }
-            Message::Export(r) => {
-                self.background.busy = false;
-                match r {
-                    Ok(()) => self.toast("Imagem exportada."),
-                    Err(e) => self.fail(e),
-                }
-            }
-            _ => {}
+            Err(e) => self.fail(e),
         }
     }
 
-    fn on_batch(&mut self, m: Message) {
-        match m {
-            Message::BatchRenamed(old, new) => {
-                for path in &mut self.document.files {
-                    if *path == old {
-                        *path = new.clone();
-                    }
-                }
-                if self.document.path.as_ref() == Some(&old) {
-                    self.document.path = Some(new.clone());
-                }
-                if let Some(undo) = &mut self.document.file_undo {
-                    if undo.path == old {
-                        undo.path = new;
-                    }
-                }
-                self.loader.invalidate();
+    fn on_restore(&mut self, ctx: &egui::Context, r: backend::Result<(PathBuf, Loaded)>) {
+        self.background.busy = false;
+        match r {
+            Ok((p, im)) => {
+                self.install(ctx, p, im);
+                self.toast("Arquivo original restaurado.");
             }
-            Message::BatchProgress(n, total) => self.background.batch_progress = Some((n, total)),
-            Message::BatchDone(errors) => {
-                self.background.busy = false;
-                self.background.batch_progress = None;
-                let cancelled =
-                    self.background.batch_cancel.take().map(|c| c.load(Ordering::Relaxed)).unwrap_or(false);
-                if errors.is_empty() {
-                    self.toast(if cancelled {
-                        "Lote cancelado. Arquivos concluídos foram mantidos."
-                    } else {
-                        "Lote concluído."
-                    });
-                } else {
-                    self.fail(format!("Falhas no lote:\n{}", errors.join("\n")));
-                }
-            }
-            _ => {}
+            Err(e) => self.fail(e),
         }
+    }
+
+    fn on_painted(
+        &mut self,
+        ctx: &egui::Context,
+        source: Arc<RgbaImage>,
+        result: backend::Result<RgbaImage>,
+    ) {
+        self.background.busy = false;
+        if self.document.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
+            match result {
+                Ok(pixels) => self.commit_paint(ctx, pixels),
+                Err(error) => self.fail(t(&error)),
+            }
+        }
+    }
+
+    fn on_lossless(&mut self, r: backend::Result<PathBuf>) {
+        self.background.busy = false;
+        match r {
+            Ok(saved) => {
+                self.edits.selection = None;
+                self.edits.lossless = false;
+                if let Some(source) = self.document.path.clone() {
+                    self.document.files = model::folder_files(&source);
+                    self.document.index = self.document.files.iter().position(|p| p == &source).unwrap_or(0);
+                }
+                self.toast(format!(
+                    "Imagem salva: {}",
+                    saved.file_name().unwrap_or_default().to_string_lossy()
+                ));
+            }
+            Err(e) => self.fail(e),
+        }
+    }
+
+    fn on_saved(&mut self, path: PathBuf, result: backend::Result<()>) {
+        self.background.busy = false;
+        match result {
+            Ok(()) => {
+                self.toast("Imagem salva.");
+                self.edits.dirty = false;
+                self.open(path);
+            }
+            Err(e) => self.fail(e),
+        }
+    }
+
+    fn on_exported(&mut self, r: backend::Result<()>) {
+        self.background.busy = false;
+        match r {
+            Ok(()) => self.toast("Imagem exportada."),
+            Err(e) => self.fail(e),
+        }
+    }
+
+    fn on_batch_renamed(&mut self, old: PathBuf, new: PathBuf) {
+        for path in &mut self.document.files {
+            if *path == old {
+                *path = new.clone();
+            }
+        }
+        if self.document.path.as_ref() == Some(&old) {
+            self.document.path = Some(new.clone());
+        }
+        if let Some(undo) = &mut self.document.file_undo {
+            if undo.path == old {
+                undo.path = new;
+            }
+        }
+        self.loader.invalidate();
+    }
+
+    fn on_batch_done(&mut self, errors: Vec<String>) {
+        self.background.busy = false;
+        self.background.batch_progress = None;
+        let cancelled =
+            self.background.batch_cancel.take().map(|c| c.load(Ordering::Relaxed)).unwrap_or(false);
+        if errors.is_empty() {
+            self.toast(if cancelled {
+                "Lote cancelado. Arquivos concluídos foram mantidos."
+            } else {
+                "Lote concluído."
+            });
+        } else {
+            self.fail(format!("Falhas no lote:\n{}", errors.join("\n")));
+        }
+    }
+
+    fn on_panorama(&mut self, ctx: &egui::Context, result: backend::Result<RgbaImage>) {
+        self.background.busy = false;
+        match result {
+            Ok(pixels) => self.install_panorama(ctx, pixels),
+            Err(e) => self.fail(t(&e)),
+        }
+    }
+
+    fn install_panorama(&mut self, ctx: &egui::Context, pixels: RgbaImage) {
+        self.document.path = None;
+        self.document.file_bytes = None;
+        self.document.created = None;
+        self.document.book = None;
+        self.document.files.clear();
+        self.document.jpeg = None;
+        self.document.file_undo = None;
+        self.loader.cancel();
+        self.document.loading = None;
+        self.document.image = Some(Arc::new(pixels));
+        self.edits.history.clear();
+        self.edits.redo.clear();
+        self.edits.selection = None;
+        self.edits.dirty = true;
+        self.view.pan = Vec2::ZERO;
+        self.document.index = 0;
+        self.edits.lossless = false;
+        self.view.align = true;
+        self.view.zoom_notice = None;
+        self.update_texture(ctx);
     }
 
     fn on_printed(&mut self, result: backend::Result<platform::PrintProgress>) {
