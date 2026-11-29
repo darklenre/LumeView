@@ -1,0 +1,106 @@
+//! Groups of related application state held by [`super::App`].
+
+use crate::{
+    animation, backend, comic, jobs,
+    model::{Crop, Fit},
+    save_guard, view_rotation, Dialog, Message, SettingsPage,
+};
+use eframe::egui::{self, Pos2, Rect, Vec2};
+use image::RgbaImage;
+use std::{
+    collections::VecDeque,
+    path::PathBuf,
+    sync::{atomic::AtomicBool, Arc},
+    time::Instant,
+};
+
+/// The open file or comic book and everything derived from it.
+#[derive(Default)]
+pub(crate) struct Document {
+    pub(crate) files: Vec<PathBuf>,
+    pub(crate) index: usize,
+    pub(crate) path: Option<PathBuf>,
+    pub(crate) image: Option<Arc<RgbaImage>>,
+    pub(crate) has_alpha: bool,
+    pub(crate) file_bytes: Option<u64>,
+    pub(crate) created: Option<String>,
+    pub(crate) image_info: Vec<(String, String)>,
+    pub(crate) texture: Option<egui::TextureHandle>,
+    pub(crate) jpeg: Option<backend::JpegInfo>,
+    pub(crate) book: Option<Arc<comic::Book>>,
+    pub(crate) loading: Option<(u64, Instant)>,
+    pub(crate) texture_cache: VecDeque<(u64, egui::TextureHandle)>,
+    pub(crate) file_undo: Option<backend::FileUndo>,
+}
+
+/// Editing session state: the editor, undo history and the crop selection.
+pub(crate) struct Edits {
+    pub(crate) editor: crate::editor::Editor,
+    pub(crate) dirty: bool,
+    pub(crate) history: Vec<(Arc<RgbaImage>, bool)>,
+    pub(crate) redo: Vec<(Arc<RgbaImage>, bool)>,
+    pub(crate) selection: Option<Crop>,
+    pub(crate) lossless: bool,
+    pub(crate) ratio: Option<f32>,
+    pub(crate) drag_start: Option<(Pos2, Crop, u8)>,
+}
+
+/// How the image is positioned and scaled on the canvas.
+pub(crate) struct ViewState {
+    pub(crate) fit: Fit,
+    pub(crate) wheel_fit: Fit,
+    pub(crate) zoom: f32,
+    pub(crate) rotation: view_rotation::Rotation,
+    pub(crate) align: bool,
+    pub(crate) pan: Vec2,
+    pub(crate) canvas: Rect,
+    pub(crate) shown: Rect,
+    pub(crate) pixel_ratio: f32,
+    pub(crate) zoom_notice: Option<(String, Instant)>,
+}
+
+/// Full-screen and menu chrome visibility.
+pub(crate) struct Chrome {
+    pub(crate) fullscreen: bool,
+    pub(crate) last_shown: Option<Instant>,
+    pub(crate) opacity: f32,
+    pub(crate) rect: Rect,
+    pub(crate) hide_cursor: bool,
+    pub(crate) menu_bottom: f32,
+}
+
+/// Slideshow timing and pause state.
+pub(crate) struct Slideshow {
+    pub(crate) active: bool,
+    pub(crate) paused: bool,
+    pub(crate) last_advance: Instant,
+    pub(crate) pause_down: bool,
+}
+
+/// Playback state of an animated image.
+pub(crate) struct AnimationState {
+    pub(crate) current: Option<animation::Animation>,
+    pub(crate) generation: u64,
+    pub(crate) index: usize,
+    pub(crate) loops: u32,
+    pub(crate) deadline: Instant,
+    pub(crate) paused: bool,
+}
+
+/// Dialogs and messages shown to the user.
+pub(crate) struct Feedback {
+    pub(crate) dialog: Option<Dialog>,
+    pub(crate) settings_page: SettingsPage,
+    pub(crate) error: Option<String>,
+    pub(crate) notice: Option<(String, Instant)>,
+}
+
+/// Background work and the flags that depend on it.
+pub(crate) struct Background {
+    pub(crate) jobs: jobs::Jobs<Message>,
+    pub(crate) busy: bool,
+    pub(crate) saves: save_guard::SaveGuard,
+    pub(crate) batch_progress: Option<(usize, usize)>,
+    pub(crate) batch_cancel: Option<Arc<AtomicBool>>,
+    pub(crate) force_close: bool,
+}

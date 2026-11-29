@@ -33,7 +33,10 @@ mod text_layer;
 mod tiles;
 mod ui_fonts;
 mod view_rotation;
-use app::settings::{Settings, SettingsPage, Theme, TOOLBAR_BUTTON_SIZE};
+use app::{
+    settings::{SettingsPage, Theme, TOOLBAR_BUTTON_SIZE},
+    App,
+};
 use i18n::{t, Language};
 
 use backend::{Format, Loaded};
@@ -41,7 +44,6 @@ use eframe::egui::{self, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
 use image::RgbaImage;
 use model::{Crop, Fit};
 use std::{
-    collections::VecDeque,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -157,218 +159,47 @@ enum Message {
     BatchRenamed(PathBuf, PathBuf),
 }
 
-struct App {
-    editor: editor::Editor,
-    animation: Option<animation::Animation>,
-    animation_generation: u64,
-    animation_index: usize,
-    animation_loops: u32,
-    animation_deadline: Instant,
-    animation_paused: bool,
-    /// False on Wayland, where winit delivers no dropped files.
-    file_drop: bool,
-    pixel_ratio: f32,
-    tiles: tiles::Renderer,
-    settings: Settings,
-    book: Option<Arc<comic::Book>>,
-    logo: egui::TextureHandle,
-    dialog_art: dialog_art::Cache,
-    checker_texture: egui::TextureHandle,
-    files: Vec<PathBuf>,
-    index: usize,
-    path: Option<PathBuf>,
-    image: Option<Arc<RgbaImage>>,
-    has_alpha: bool,
-    file_bytes: Option<u64>,
-    created: Option<String>,
-    image_info: Vec<(String, String)>,
-    texture: Option<egui::TextureHandle>,
-    jpeg: Option<backend::JpegInfo>,
-    dirty: bool,
-    history: Vec<(Arc<RgbaImage>, bool)>,
-    redo: Vec<(Arc<RgbaImage>, bool)>,
-    file_undo: Option<backend::FileUndo>,
-    selection: Option<Crop>,
-    lossless: bool,
-    ratio: Option<f32>,
-    drag_start: Option<(Pos2, Crop, u8)>,
-    fit: Fit,
-    wheel_fit: Fit,
-    zoom: f32,
-    view_rotation: view_rotation::Rotation,
-    align_view: bool,
-    pan: Vec2,
-    canvas: Rect,
-    shown: Rect,
-    fullscreen: bool,
-    fullscreen_chrome_last: Option<Instant>,
-    fullscreen_chrome_opacity: f32,
-    chrome_rect: Rect,
-    hide_cursor: bool,
-    pause_down: bool,
-    dialog: Option<Dialog>,
-    settings_page: SettingsPage,
-    error: Option<String>,
-    busy: bool,
-    saves: save_guard::SaveGuard,
-    force_close: bool,
-    loader: loader::Loader,
-    loading: Option<(u64, Instant)>,
-    texture_cache: VecDeque<(u64, egui::TextureHandle)>,
-    menu_bottom: f32,
-    jobs: jobs::Jobs<Message>,
-    slide: bool,
-    paused: bool,
-    last_slide: Instant,
-    last_navigation: Instant,
-    notice: Option<(String, Instant)>,
-    zoom_notice: Option<(String, Instant)>,
-    batch_progress: Option<(usize, usize)>,
-    batch_cancel: Option<Arc<AtomicBool>>,
-    clipboard: Option<arboard::Clipboard>,
-}
-
 impl App {
-    fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let settings = Settings::load(cc.storage);
-        i18n::set_language(settings.language);
-        ui_fonts::install(&cc.egui_ctx);
-        platform::remember_parent(cc);
-        cc.egui_ctx.set_theme(match settings.theme {
-            Theme::Dark | Theme::Neon => egui::ThemePreference::Dark,
-            Theme::Light => egui::ThemePreference::Light,
-            Theme::System => egui::ThemePreference::System,
-        });
-        let mut app = Self {
-            editor: editor::Editor::new(),
-            animation: None,
-            animation_generation: 0,
-            animation_index: 0,
-            animation_loops: 0,
-            animation_deadline: Instant::now(),
-            animation_paused: false,
-            file_drop: platform::supports_file_drop(cc),
-            pixel_ratio: cc.egui_ctx.pixels_per_point(),
-            tiles: tiles::Renderer::default(),
-            fit: settings.fit,
-            wheel_fit: settings.fit,
-            settings,
-            book: None,
-            checker_texture: cc.egui_ctx.load_texture(
-                "transparency-checker",
-                egui::ColorImage {
-                    size: [2, 2],
-                    pixels: vec![
-                        Color32::from_gray(170),
-                        Color32::from_gray(220),
-                        Color32::from_gray(220),
-                        Color32::from_gray(170),
-                    ],
-                },
-                egui::TextureOptions::NEAREST_REPEAT,
-            ),
-            dialog_art: dialog_art::Cache::default(),
-            logo: cc.egui_ctx.load_texture(
-                "lumeview-cat",
-                egui::ColorImage::from_rgba_unmultiplied([128, 128], &cat_icon().rgba),
-                egui::TextureOptions::LINEAR,
-            ),
-            files: vec![],
-            index: 0,
-            path: None,
-            image: None,
-            has_alpha: false,
-            file_bytes: None,
-            created: None,
-            image_info: vec![],
-            texture: None,
-            jpeg: None,
-            dirty: false,
-            history: vec![],
-            redo: vec![],
-            file_undo: None,
-            selection: None,
-            lossless: false,
-            ratio: None,
-            drag_start: None,
-            zoom: 1.0,
-            view_rotation: view_rotation::Rotation::default(),
-            align_view: false,
-            pan: Vec2::ZERO,
-            canvas: Rect::NOTHING,
-            shown: Rect::NOTHING,
-            fullscreen: cc.egui_ctx.input(|i| i.viewport().fullscreen.unwrap_or(false)),
-            hide_cursor: false,
-            fullscreen_chrome_last: None,
-            fullscreen_chrome_opacity: 0.0,
-            chrome_rect: Rect::NOTHING,
-            pause_down: false,
-            dialog: None,
-            settings_page: SettingsPage::Appearance,
-            error: None,
-            busy: false,
-            saves: save_guard::SaveGuard::default(),
-            force_close: false,
-            loader: loader::Loader::new(cc.egui_ctx.clone()),
-            loading: None,
-            texture_cache: VecDeque::new(),
-            menu_bottom: 25.0,
-            jobs: jobs::Jobs::new(cc.egui_ctx.clone()),
-            slide: false,
-            paused: false,
-            last_slide: Instant::now(),
-            last_navigation: Instant::now(),
-            notice: None,
-            zoom_notice: None,
-            batch_progress: None,
-            batch_cancel: None,
-            clipboard: None,
-        };
-        cc.egui_ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(app.settings.show_title_bar));
-        if let Some(p) = std::env::args_os().nth(1) {
-            app.open(PathBuf::from(p));
-        }
-        app
-    }
     fn source_path(&self) -> Option<PathBuf> {
-        self.book.as_ref().map(|b| b.source.clone()).or_else(|| self.path.clone())
+        self.document.book.as_ref().map(|b| b.source.clone()).or_else(|| self.document.path.clone())
     }
     fn display_name(&self) -> String {
-        if let Some(b) = &self.book {
+        if let Some(b) = &self.document.book {
             return format!(
                 "{} — {}",
                 b.source.file_name().unwrap_or_default().to_string_lossy(),
-                b.names.get(self.index).cloned().unwrap_or_default()
+                b.names.get(self.document.index).cloned().unwrap_or_default()
             );
         }
-        self.path
+        self.document
+            .path
             .as_ref()
             .and_then(|p| p.file_name())
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_else(|| t("Novo documento"))
     }
     fn toast(&mut self, s: impl Into<String>) {
-        self.notice = Some((s.into(), Instant::now()));
+        self.feedback.notice = Some((s.into(), Instant::now()));
     }
     fn fail(&mut self, s: impl Into<String>) {
-        self.error = Some(s.into());
+        self.feedback.error = Some(s.into());
     }
     fn confirm_abandon(&mut self, action: PendingAction) -> bool {
-        if !self.dirty {
+        if !self.edits.dirty {
             return false;
         }
-        self.slide = false;
-        self.dialog = Some(Dialog::Unsaved { action: Some(action), cancel_selected: true });
+        self.slideshow.active = false;
+        self.feedback.dialog = Some(Dialog::Unsaved { action: Some(action), cancel_selected: true });
         true
     }
     fn close_program(&mut self, ctx: &egui::Context) {
-        if self.force_close {
+        if self.background.force_close {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             return;
         }
-        if self.saves.active() {
-            if !matches!(self.dialog, Some(Dialog::Saving { .. })) {
-                self.dialog = Some(Dialog::Saving { close_selected: false });
+        if self.background.saves.active() {
+            if !matches!(self.feedback.dialog, Some(Dialog::Saving { .. })) {
+                self.feedback.dialog = Some(Dialog::Saving { close_selected: false });
             }
             return;
         }
@@ -394,116 +225,121 @@ impl App {
         }
         let p = std::path::absolute(&p).unwrap_or(p);
         self.loader.invalidate();
-        self.texture_cache.clear();
+        self.document.texture_cache.clear();
         if comic::supported(&p) {
-            self.loading = None;
-            self.busy = true;
-            self.jobs.spawn(move || Message::Book(comic::Book::open(p)));
+            self.document.loading = None;
+            self.background.busy = true;
+            self.background.jobs.spawn(move || Message::Book(comic::Book::open(p)));
             return;
         }
-        self.book = None;
-        self.files = model::folder_files(&p);
-        self.index = self.files.iter().position(|x| x == &p).unwrap_or(0);
+        self.document.book = None;
+        self.document.files = model::folder_files(&p);
+        self.document.index = self.document.files.iter().position(|x| x == &p).unwrap_or(0);
         self.request_load(p);
     }
     fn request_load(&mut self, p: PathBuf) {
-        if self.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ico")) && p.is_file()
+        if self.document.book.is_none()
+            && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ico"))
+            && p.is_file()
         {
             self.open(p);
             return;
         }
         if self.confirm_abandon(PendingAction::Load(p.clone())) {
-            if let Some(path) = &self.path {
-                self.index = self.files.iter().position(|f| f == path).unwrap_or(self.index);
+            if let Some(path) = &self.document.path {
+                self.document.index =
+                    self.document.files.iter().position(|f| f == path).unwrap_or(self.document.index);
             }
             return;
         }
-        if self.busy {
+        if self.background.busy {
             return;
         }
-        self.animation = None;
-        self.animation_generation = self.animation_generation.wrapping_add(1);
-        self.fit = self.wheel_fit;
-        self.zoom = 1.0;
+        self.animation.current = None;
+        self.animation.generation = self.animation.generation.wrapping_add(1);
+        self.view.fit = self.view.wheel_fit;
+        self.view.zoom = 1.0;
         // Keep the currently displayed page in place while the next one loads.
         // install_prepared resets the new page and aligns width-fit at the top
         // before its first canvas paint.
-        if self.fit != Fit::Width {
-            self.pan = Vec2::ZERO;
+        if self.view.fit != Fit::Width {
+            self.view.pan = Vec2::ZERO;
         }
-        self.zoom_notice = None;
+        self.view.zoom_notice = None;
         self.last_navigation = Instant::now();
         self.tiles.clear();
-        self.selection = None;
-        self.lossless = false;
+        self.edits.selection = None;
+        self.edits.lossless = false;
         let (id, cached) = self.loader.request(p.clone());
         if let Some(im) = cached {
             let ctx = self.loader.context();
             self.install_prepared(&ctx, p, im);
         } else {
-            self.loading = Some((id, Instant::now()));
+            self.document.loading = Some((id, Instant::now()));
         }
     }
     fn install(&mut self, ctx: &egui::Context, p: PathBuf, loaded: Loaded) {
         self.loader.invalidate();
-        self.texture_cache.clear();
+        self.document.texture_cache.clear();
         let im = self.loader.prepare(loaded);
         self.install_prepared(ctx, p, im);
     }
     fn install_prepared(&mut self, ctx: &egui::Context, p: PathBuf, im: Arc<loader::Prepared>) {
-        self.animation = None;
-        self.animation_generation = self.animation_generation.wrapping_add(1);
-        if self.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif")) {
-            let (path, generation) = (p.clone(), self.animation_generation);
-            self.jobs.spawn(move || Message::Animation(generation, animation::load(&path)));
+        self.animation.current = None;
+        self.animation.generation = self.animation.generation.wrapping_add(1);
+        if self.document.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif")) {
+            let (path, generation) = (p.clone(), self.animation.generation);
+            self.background.jobs.spawn(move || Message::Animation(generation, animation::load(&path)));
         }
-        self.loading = None;
+        self.document.loading = None;
         self.tiles.clear();
-        self.path = if self.book.is_none() { Some(p) } else { None };
-        self.jpeg = if self.book.is_none() { im.loaded.jpeg } else { None };
-        self.has_alpha = im.has_alpha;
-        self.file_bytes = im.file_bytes;
-        self.created = im.created.map(|time| {
+        self.document.path = if self.document.book.is_none() { Some(p) } else { None };
+        self.document.jpeg = if self.document.book.is_none() { im.loaded.jpeg } else { None };
+        self.document.has_alpha = im.has_alpha;
+        self.document.file_bytes = im.file_bytes;
+        self.document.created = im.created.map(|time| {
             chrono::DateTime::<chrono::Local>::from(time).format("%Y-%m-%d %H:%M:%S").to_string()
         });
-        self.image = Some(im.loaded.pixels.clone());
-        self.dirty = false;
-        self.history.clear();
-        self.redo.clear();
-        self.selection = None;
-        self.pan = Vec2::ZERO;
-        self.align_view = true;
+        self.document.image = Some(im.loaded.pixels.clone());
+        self.edits.dirty = false;
+        self.edits.history.clear();
+        self.edits.redo.clear();
+        self.edits.selection = None;
+        self.view.pan = Vec2::ZERO;
+        self.view.align = true;
 
-        if let Some((_, texture)) = self.texture_cache.iter().find(|(serial, _)| *serial == im.serial) {
-            self.texture = Some(texture.clone());
+        if let Some((_, texture)) =
+            self.document.texture_cache.iter().find(|(serial, _)| *serial == im.serial)
+        {
+            self.document.texture = Some(texture.clone());
         } else {
             let texture = ctx.load_texture(
                 "image",
                 egui::ImageData::Color(im.display.clone()),
                 egui::TextureOptions::LINEAR,
             );
-            self.texture_cache.push_back((im.serial, texture.clone()));
-            self.texture = Some(texture);
-            while self.texture_cache.len() > 3 {
-                self.texture_cache.pop_front();
+            self.document.texture_cache.push_back((im.serial, texture.clone()));
+            self.document.texture = Some(texture);
+            while self.document.texture_cache.len() > 3 {
+                self.document.texture_cache.pop_front();
             }
         }
-        let len = self.files.len();
+        let len = self.document.files.len();
         if len > 1 {
             let mut paths = vec![
-                self.files[(self.index + 1) % len].clone(),
-                self.files[(self.index + len - 1) % len].clone(),
+                self.document.files[(self.document.index + 1) % len].clone(),
+                self.document.files[(self.document.index + len - 1) % len].clone(),
             ];
             if len > 2 {
-                paths.push(self.files[(self.index + 2) % len].clone());
+                paths.push(self.document.files[(self.document.index + 2) % len].clone());
             }
             self.loader.prefetch(paths);
         }
     }
     fn update_texture(&mut self, ctx: &egui::Context) {
         self.tiles.clear();
-        if let Some(im) = &self.image {
-            self.has_alpha = im.pixels().any(|p| p[3] < 255);
+        if let Some(im) = &self.document.image {
+            self.document.has_alpha = im.pixels().any(|p| p[3] < 255);
             let limit = ctx.input(|i| i.max_texture_side) as u32;
             let small = if im.width() > limit || im.height() > limit {
                 Some(image::imageops::thumbnail(&**im, limit, limit))
@@ -516,21 +352,21 @@ impl App {
                 display.as_raw(),
             );
             // Never mutate a texture retained for the original cached image.
-            self.texture = Some(ctx.load_texture("edited", ci, egui::TextureOptions::LINEAR));
+            self.document.texture = Some(ctx.load_texture("edited", ci, egui::TextureOptions::LINEAR));
         }
     }
     fn messages(&mut self, ctx: &egui::Context) {
         while let Ok(ready) = self.loader.ready.try_recv() {
-            if self.loading.as_ref().map(|(id, _)| *id) != Some(ready.id) {
+            if self.document.loading.as_ref().map(|(id, _)| *id) != Some(ready.id) {
                 continue;
             }
-            self.loading = None;
+            self.document.loading = None;
             match ready.result {
                 Ok(im) => self.install_prepared(ctx, ready.path, im),
                 Err(e) => self.fail(e),
             }
         }
-        let pending: Vec<Message> = self.jobs.drain().collect();
+        let pending: Vec<Message> = self.background.jobs.drain().collect();
         for m in pending {
             let save_result = match &m {
                 Message::Saved(_, result) | Message::Export(result) => Some(result.is_ok()),
@@ -539,21 +375,22 @@ impl App {
                 Message::BatchDone(errors) => Some(errors.is_empty()),
                 _ => None,
             };
-            let close_after_save = save_result.is_some_and(|success| self.saves.finish(success));
-            if !self.saves.active() && matches!(self.dialog, Some(Dialog::Saving { .. })) {
-                self.dialog = None;
+            let close_after_save = save_result.is_some_and(|success| self.background.saves.finish(success));
+            if !self.background.saves.active() && matches!(self.feedback.dialog, Some(Dialog::Saving { .. }))
+            {
+                self.feedback.dialog = None;
             }
             match m {
                 Message::BatchRenamed(old, new) => {
-                    for path in &mut self.files {
+                    for path in &mut self.document.files {
                         if *path == old {
                             *path = new.clone();
                         }
                     }
-                    if self.path.as_ref() == Some(&old) {
-                        self.path = Some(new.clone());
+                    if self.document.path.as_ref() == Some(&old) {
+                        self.document.path = Some(new.clone());
                     }
-                    if let Some(undo) = &mut self.file_undo {
+                    if let Some(undo) = &mut self.document.file_undo {
                         if undo.path == old {
                             undo.path = new;
                         }
@@ -561,14 +398,14 @@ impl App {
                     self.loader.invalidate();
                 }
                 Message::Animation(generation, result) => {
-                    if generation == self.animation_generation && self.path.is_some() {
+                    if generation == self.animation.generation && self.document.path.is_some() {
                         match result {
                             Ok(animation) if animation.frames.len() > 1 => {
-                                self.animation_index = 0;
-                                self.animation_loops = 0;
-                                self.animation_paused = false;
-                                self.animation_deadline = Instant::now() + animation.frames[0].1;
-                                self.animation = Some(animation);
+                                self.animation.index = 0;
+                                self.animation.loops = 0;
+                                self.animation.paused = false;
+                                self.animation.deadline = Instant::now() + animation.frames[0].1;
+                                self.animation.current = Some(animation);
                             }
                             Ok(_) => {}
                             Err(e) => self.fail(t(&e)),
@@ -576,29 +413,29 @@ impl App {
                     }
                 }
                 Message::Saved(path, result) => {
-                    self.busy = false;
+                    self.background.busy = false;
                     match result {
                         Ok(()) => {
                             self.toast("Imagem salva.");
-                            self.dirty = false;
+                            self.edits.dirty = false;
                             self.open(path);
                         }
                         Err(e) => self.fail(e),
                     }
                 }
                 Message::Information(result) => {
-                    self.busy = false;
+                    self.background.busy = false;
                     match result {
                         Ok(rows) => {
-                            self.image_info = rows;
-                            self.dialog = Some(Dialog::Information);
+                            self.document.image_info = rows;
+                            self.feedback.dialog = Some(Dialog::Information);
                         }
                         Err(e) => self.fail(e),
                     }
                 }
                 Message::Painted(source, result) => {
-                    self.busy = false;
-                    if self.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
+                    self.background.busy = false;
+                    if self.document.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
                         match result {
                             Ok(pixels) => self.commit_paint(ctx, pixels),
                             Err(error) => self.fail(t(&error)),
@@ -606,41 +443,41 @@ impl App {
                     }
                 }
                 Message::Panorama(result) => {
-                    self.busy = false;
+                    self.background.busy = false;
                     match result {
                         Ok(pixels) => {
-                            self.path = None;
-                            self.file_bytes = None;
-                            self.created = None;
-                            self.book = None;
-                            self.files.clear();
-                            self.jpeg = None;
-                            self.file_undo = None;
+                            self.document.path = None;
+                            self.document.file_bytes = None;
+                            self.document.created = None;
+                            self.document.book = None;
+                            self.document.files.clear();
+                            self.document.jpeg = None;
+                            self.document.file_undo = None;
                             self.loader.cancel();
-                            self.loading = None;
-                            self.image = Some(Arc::new(pixels));
-                            self.history.clear();
-                            self.redo.clear();
-                            self.selection = None;
-                            self.dirty = true;
-                            self.pan = Vec2::ZERO;
-                            self.index = 0;
-                            self.lossless = false;
-                            self.align_view = true;
-                            self.zoom_notice = None;
+                            self.document.loading = None;
+                            self.document.image = Some(Arc::new(pixels));
+                            self.edits.history.clear();
+                            self.edits.redo.clear();
+                            self.edits.selection = None;
+                            self.edits.dirty = true;
+                            self.view.pan = Vec2::ZERO;
+                            self.document.index = 0;
+                            self.edits.lossless = false;
+                            self.view.align = true;
+                            self.view.zoom_notice = None;
                             self.update_texture(ctx);
                         }
                         Err(e) => self.fail(t(&e)),
                     }
                 }
                 Message::Book(r) => {
-                    self.busy = false;
+                    self.background.busy = false;
                     match r {
                         Ok(b) => {
-                            self.files = b.pages.clone();
-                            self.index = 0;
-                            self.book = Some(b);
-                            self.request_load(self.files[0].clone());
+                            self.document.files = b.pages.clone();
+                            self.document.index = 0;
+                            self.document.book = Some(b);
+                            self.request_load(self.document.files[0].clone());
                         }
                         Err(e) => self.fail(e),
                     }
@@ -658,21 +495,22 @@ impl App {
                     }
                 }
                 Message::Export(r) => {
-                    self.busy = false;
+                    self.background.busy = false;
                     match r {
                         Ok(()) => self.toast("Imagem exportada."),
                         Err(e) => self.fail(e),
                     }
                 }
                 Message::Lossless(r) => {
-                    self.busy = false;
+                    self.background.busy = false;
                     match r {
                         Ok(saved) => {
-                            self.selection = None;
-                            self.lossless = false;
-                            if let Some(source) = self.path.clone() {
-                                self.files = model::folder_files(&source);
-                                self.index = self.files.iter().position(|p| p == &source).unwrap_or(0);
+                            self.edits.selection = None;
+                            self.edits.lossless = false;
+                            if let Some(source) = self.document.path.clone() {
+                                self.document.files = model::folder_files(&source);
+                                self.document.index =
+                                    self.document.files.iter().position(|p| p == &source).unwrap_or(0);
                             }
                             self.toast(format!(
                                 "Imagem salva: {}",
@@ -683,7 +521,7 @@ impl App {
                     }
                 }
                 Message::Restore(r) => {
-                    self.busy = false;
+                    self.background.busy = false;
                     match r {
                         Ok((p, im)) => {
                             self.install(ctx, p, im);
@@ -692,12 +530,16 @@ impl App {
                         Err(e) => self.fail(e),
                     }
                 }
-                Message::BatchProgress(n, total) => self.batch_progress = Some((n, total)),
+                Message::BatchProgress(n, total) => self.background.batch_progress = Some((n, total)),
                 Message::BatchDone(errors) => {
-                    self.busy = false;
-                    self.batch_progress = None;
-                    let cancelled =
-                        self.batch_cancel.take().map(|c| c.load(Ordering::Relaxed)).unwrap_or(false);
+                    self.background.busy = false;
+                    self.background.batch_progress = None;
+                    let cancelled = self
+                        .background
+                        .batch_cancel
+                        .take()
+                        .map(|c| c.load(Ordering::Relaxed))
+                        .unwrap_or(false);
                     if errors.is_empty() {
                         self.toast(if cancelled {
                             "Lote cancelado. Arquivos concluídos foram mantidos."
@@ -709,8 +551,8 @@ impl App {
                     }
                 }
             }
-            if self.saves.active() {
-                self.busy = true;
+            if self.background.saves.active() {
+                self.background.busy = true;
             }
             if close_after_save {
                 self.close_program(ctx);
@@ -718,37 +560,38 @@ impl App {
         }
     }
     fn navigate(&mut self, delta: isize) {
-        if self.dialog.is_none() && self.confirm_abandon(PendingAction::Navigate(delta)) {
+        if self.feedback.dialog.is_none() && self.confirm_abandon(PendingAction::Navigate(delta)) {
             return;
         }
-        if self.dialog.is_some() {
+        if self.feedback.dialog.is_some() {
             return;
         }
-        if self.files.is_empty() {
+        if self.document.files.is_empty() {
             return;
         }
-        if self.book.is_none()
+        if self.document.book.is_none()
             && !self.settings.auto_restart
-            && model::at_folder_end(self.index, delta, self.files.len())
+            && model::at_folder_end(self.document.index, delta, self.document.files.len())
         {
-            self.dialog = Some(Dialog::FolderEnd { selected: 0 });
+            self.feedback.dialog = Some(Dialog::FolderEnd { selected: 0 });
             return;
         }
-        self.index = model::next_index(self.index, delta, self.files.len());
-        self.request_load(self.files[self.index].clone());
-        self.last_slide = Instant::now();
+        self.document.index = model::next_index(self.document.index, delta, self.document.files.len());
+        self.request_load(self.document.files[self.document.index].clone());
+        self.slideshow.last_advance = Instant::now();
     }
     fn print_image(&mut self) {
-        let Some(pixels) = self.image.clone() else {
+        let Some(pixels) = self.document.image.clone() else {
             return;
         };
         let title = self
+            .document
             .path
             .as_ref()
             .and_then(|p| p.file_name())
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "LumeView".into());
-        let reporter = self.jobs.sender();
+        let reporter = self.background.jobs.sender();
         platform::print(pixels, title, move |result| reporter.send(Message::Printed(result)));
     }
     fn choose_open(&mut self) {
@@ -770,24 +613,24 @@ impl App {
         if self.confirm_abandon(PendingAction::Panorama) {
             return;
         }
-        self.dialog =
+        self.feedback.dialog =
             Some(Dialog::Panorama { files: Vec::new(), vertical: false, gap: "0".into(), color: [0, 0, 0] });
     }
     fn dimensions(&self) -> (u32, u32) {
-        self.image.as_ref().map(|i| i.dimensions()).unwrap_or((1, 1))
+        self.document.image.as_ref().map(|i| i.dimensions()).unwrap_or((1, 1))
     }
     fn view_dimensions(&self) -> (u32, u32) {
-        self.view_rotation.dimensions(self.dimensions())
+        self.view.rotation.dimensions(self.dimensions())
     }
     fn rotate_view(&mut self, clockwise: Option<bool>) {
         if let Some(clockwise) = clockwise {
-            self.view_rotation.turn(clockwise);
+            self.view.rotation.turn(clockwise);
         } else {
-            self.view_rotation = view_rotation::Rotation::default();
+            self.view.rotation = view_rotation::Rotation::default();
         }
-        self.pan = Vec2::ZERO;
-        self.align_view = true;
-        self.drag_start = None;
+        self.view.pan = Vec2::ZERO;
+        self.view.align = true;
+        self.edits.drag_start = None;
     }
     fn view_rotation_menu(&mut self, ui: &mut egui::Ui) {
         ui.menu_button(t("Girar exibição"), |ui| {
@@ -797,7 +640,7 @@ impl App {
             if item(ui, "Girar exibição 90° à esquerda", "L") {
                 self.rotate_view(Some(false));
             }
-            ui.add_enabled_ui(!self.view_rotation.is_default(), |ui| {
+            ui.add_enabled_ui(!self.view.rotation.is_default(), |ui| {
                 if item(ui, "Restaurar orientação da exibição", "") {
                     self.rotate_view(None);
                 }
@@ -805,15 +648,21 @@ impl App {
         });
     }
     fn rotate_lossless(&mut self, degrees: u16) {
-        if self.busy || self.loading.is_some() || self.dirty || self.jpeg.is_none() {
+        if self.background.busy
+            || self.document.loading.is_some()
+            || self.edits.dirty
+            || self.document.jpeg.is_none()
+        {
             return;
         }
-        let Some(path) = self.path.clone() else {
+        let Some(path) = self.document.path.clone() else {
             return;
         };
-        self.busy = true;
-        self.saves.begin();
-        self.jobs.spawn(move || Message::Lossless(backend::save_lossless_rotation(&path, degrees)));
+        self.background.busy = true;
+        self.background.saves.begin();
+        self.background
+            .jobs
+            .spawn(move || Message::Lossless(backend::save_lossless_rotation(&path, degrees)));
     }
     fn crop_choices(&mut self, ui: &mut egui::Ui, lossless: bool) {
         for (n, (label, ratio)) in RATIOS.iter().enumerate() {
@@ -824,7 +673,7 @@ impl App {
         }
         ui.separator();
         if item(ui, "Proporção manual", "") {
-            self.dialog = Some(Dialog::ManualRatio {
+            self.feedback.dialog = Some(Dialog::ManualRatio {
                 width: self.settings.manual_ratio[0].to_string(),
                 height: self.settings.manual_ratio[1].to_string(),
                 lossless,
@@ -832,31 +681,31 @@ impl App {
         }
     }
     fn invert_crop_ratio(&mut self) {
-        if self.image.is_none() || self.busy || self.fullscreen {
+        if self.document.image.is_none() || self.background.busy || self.chrome.fullscreen {
             return;
         }
-        let Some(crop) = self.selection else {
+        let Some(crop) = self.edits.selection else {
             return;
         };
-        self.drag_start = None;
-        if let Some(ratio) = self.ratio {
-            self.begin_crop(Some(ratio.recip()), self.lossless);
+        self.edits.drag_start = None;
+        if let Some(ratio) = self.edits.ratio {
+            self.begin_crop(Some(ratio.recip()), self.edits.lossless);
         } else {
             let (width, height) = self.dimensions();
-            self.selection = Some(crop.invert_ratio(width, height));
+            self.edits.selection = Some(crop.invert_ratio(width, height));
             self.align_selection();
         }
     }
     fn begin_crop(&mut self, ratio: Option<f32>, lossless: bool) {
-        if self.image.is_none() || self.busy || self.fullscreen {
+        if self.document.image.is_none() || self.background.busy || self.chrome.fullscreen {
             return;
         }
         if lossless {
-            if self.dirty {
+            if self.edits.dirty {
                 self.fail("O recorte JPEG sem perdas exige a imagem original, sem edições em memória. Recarregue com F5.");
                 return;
             }
-            match self.jpeg {
+            match self.document.jpeg {
                 None => {
                     self.fail("O recorte sem perdas está disponível apenas para arquivos JPEG.");
                     return;
@@ -869,9 +718,9 @@ impl App {
             }
         }
         let (w, h) = self.dimensions();
-        self.ratio = ratio.map(|r| if r < 0.0 { w as f32 / h as f32 } else { r });
-        self.lossless = lossless;
-        self.selection = Some(Crop::centered(w, h, self.ratio));
+        self.edits.ratio = ratio.map(|r| if r < 0.0 { w as f32 / h as f32 } else { r });
+        self.edits.lossless = lossless;
+        self.edits.selection = Some(Crop::centered(w, h, self.edits.ratio));
         self.align_selection();
         self.toast(if lossless {
             "Recorte JPEG sem perdas: Enter ou Ctrl+Y salva uma cópia na mesma pasta; Esc cancela."
@@ -881,9 +730,9 @@ impl App {
     }
     fn align_selection(&mut self) {
         let (w, h) = self.dimensions();
-        if let Some(c) = self.selection {
-            self.selection = Some(if self.lossless {
-                self.jpeg.map(|j| c.aligned(w, h, j.mcu)).unwrap_or(c.bounded(w, h))
+        if let Some(c) = self.edits.selection {
+            self.edits.selection = Some(if self.edits.lossless {
+                self.document.jpeg.map(|j| c.aligned(w, h, j.mcu)).unwrap_or(c.bounded(w, h))
             } else {
                 c.bounded(w, h)
             });
@@ -892,131 +741,141 @@ impl App {
     fn select_entire_image(&mut self) {
         let (w, h) = self.dimensions();
         let entire = Crop { x: 0, y: 0, w, h };
-        self.selection = if self.selection == Some(entire) { None } else { Some(entire) };
+        self.edits.selection = if self.edits.selection == Some(entire) { None } else { Some(entire) };
     }
     fn apply_effect(&mut self, effect: effects::Effect) {
-        if self.busy {
+        if self.background.busy {
             return;
         }
-        let Some(source) = self.image.clone() else {
+        let Some(source) = self.document.image.clone() else {
             return;
         };
-        self.busy = true;
-        self.jobs.spawn(move || {
+        self.background.busy = true;
+        self.background.jobs.spawn(move || {
             let pixels = effects::apply(&source, effect);
             Message::Painted(source, Ok(pixels))
         });
     }
     fn edit(&mut self, ctx: &egui::Context, f: impl FnOnce(&RgbaImage) -> RgbaImage) {
-        self.animation = None;
-        self.animation_generation = self.animation_generation.wrapping_add(1);
-        if self.busy {
+        self.animation.current = None;
+        self.animation.generation = self.animation.generation.wrapping_add(1);
+        if self.background.busy {
             return;
         }
-        if let Some(im) = self.image.take() {
+        if let Some(im) = self.document.image.take() {
             let new = f(&im);
-            self.history.push((im, self.dirty));
-            while self.history.len() > 1
-                && (self.history.len() > 8
-                    || self.history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>()
+            self.edits.history.push((im, self.edits.dirty));
+            while self.edits.history.len() > 1
+                && (self.edits.history.len() > 8
+                    || self.edits.history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>()
                         > 256 * 1024 * 1024)
             {
-                self.history.remove(0);
+                self.edits.history.remove(0);
             }
-            self.redo.clear();
-            self.image = Some(Arc::new(new));
-            self.dirty = true;
-            self.selection = None;
-            self.pan = Vec2::ZERO;
+            self.edits.redo.clear();
+            self.document.image = Some(Arc::new(new));
+            self.edits.dirty = true;
+            self.edits.selection = None;
+            self.view.pan = Vec2::ZERO;
             self.update_texture(ctx);
         }
     }
     fn commit_paint(&mut self, ctx: &egui::Context, pixels: RgbaImage) {
-        if let Some(old) = self.image.replace(Arc::new(pixels)) {
-            self.history.push((old, self.dirty));
-            while self.history.len() > 1
-                && (self.history.len() > 8
-                    || self.history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>()
+        if let Some(old) = self.document.image.replace(Arc::new(pixels)) {
+            self.edits.history.push((old, self.edits.dirty));
+            while self.edits.history.len() > 1
+                && (self.edits.history.len() > 8
+                    || self.edits.history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>()
                         > 256 * 1024 * 1024)
             {
-                self.history.remove(0);
+                self.edits.history.remove(0);
             }
         }
-        self.redo.clear();
-        self.dirty = true;
-        self.selection = None;
-        self.animation = None;
-        self.animation_generation = self.animation_generation.wrapping_add(1);
+        self.edits.redo.clear();
+        self.edits.dirty = true;
+        self.edits.selection = None;
+        self.animation.current = None;
+        self.animation.generation = self.animation.generation.wrapping_add(1);
         self.update_texture(ctx);
     }
     fn apply_crop(&mut self, ctx: &egui::Context) {
-        if self.fullscreen {
+        if self.chrome.fullscreen {
             return;
         }
-        let Some(c) = self.selection else {
+        let Some(c) = self.edits.selection else {
             return;
         };
-        if self.busy {
+        if self.background.busy {
             return;
         }
-        if self.lossless {
-            let Some(p) = self.path.clone() else {
+        if self.edits.lossless {
+            let Some(p) = self.document.path.clone() else {
                 return;
             };
-            self.busy = true;
-            self.saves.begin();
-            self.jobs.spawn(move || Message::Lossless(backend::save_lossless_crop(&p, c)));
+            self.background.busy = true;
+            self.background.saves.begin();
+            self.background.jobs.spawn(move || Message::Lossless(backend::save_lossless_crop(&p, c)));
         } else {
             self.edit(ctx, |im| image::imageops::crop_imm(im, c.x, c.y, c.w, c.h).to_image());
         }
     }
     fn undo(&mut self, ctx: &egui::Context) {
-        if self.busy {
+        if self.background.busy {
             return;
         }
-        if let Some((im, dirty)) = self.history.pop() {
-            if let Some(current) = self.image.replace(im) {
-                self.redo.push((current, self.dirty));
+        if let Some((im, dirty)) = self.edits.history.pop() {
+            if let Some(current) = self.document.image.replace(im) {
+                self.edits.redo.push((current, self.edits.dirty));
             }
-            self.dirty = dirty;
-            self.selection = None;
+            self.edits.dirty = dirty;
+            self.edits.selection = None;
             self.update_texture(ctx);
-        } else if self.file_undo.as_ref().map(|u| Some(&u.path) == self.path.as_ref()).unwrap_or(false) {
-            let undo = self.file_undo.take().unwrap();
-            self.busy = true;
-            self.saves.begin();
-            self.jobs.spawn(move || {
+        } else if self
+            .document
+            .file_undo
+            .as_ref()
+            .map(|u| Some(&u.path) == self.document.path.as_ref())
+            .unwrap_or(false)
+        {
+            let undo = self.document.file_undo.take().unwrap();
+            self.background.busy = true;
+            self.background.saves.begin();
+            self.background.jobs.spawn(move || {
                 Message::Restore(undo.restore().and_then(|p| backend::load(&p).map(|im| (p, im))))
             });
         }
     }
     fn redo(&mut self, ctx: &egui::Context) {
-        if let Some((im, dirty)) = self.redo.pop() {
-            if let Some(current) = self.image.replace(im) {
-                self.history.push((current, self.dirty));
+        if let Some((im, dirty)) = self.edits.redo.pop() {
+            if let Some(current) = self.document.image.replace(im) {
+                self.edits.history.push((current, self.edits.dirty));
             }
-            self.dirty = dirty;
-            self.selection = None;
+            self.edits.dirty = dirty;
+            self.edits.selection = None;
             self.update_texture(ctx);
         }
     }
     fn show_information(&mut self) {
-        let Some(pixels) = self.image.clone() else {
+        let Some(pixels) = self.document.image.clone() else {
             return;
         };
         let path =
-            self.path.clone().or_else(|| self.book.as_ref().and_then(|b| b.pages.get(self.index).cloned()));
-        self.busy = true;
-        self.jobs.spawn(move || Message::Information(image_details::information(path.as_deref(), &pixels)));
+            self.document.path.clone().or_else(|| {
+                self.document.book.as_ref().and_then(|b| b.pages.get(self.document.index).cloned())
+            });
+        self.background.busy = true;
+        self.background
+            .jobs
+            .spawn(move || Message::Information(image_details::information(path.as_deref(), &pixels)));
     }
     fn export_ai_webp(&mut self) {
-        if self.busy {
+        if self.background.busy {
             return;
         }
-        let Some(pixels) = self.image.clone() else {
+        let Some(pixels) = self.document.image.clone() else {
             return;
         };
-        let Some(prompt) = ai_webp::prompt(&self.image_info) else {
+        let Some(prompt) = ai_webp::prompt(&self.document.image_info) else {
             return;
         };
         let source = self.source_path();
@@ -1031,16 +890,18 @@ impl App {
         let Some(path) = dialog.save_file() else {
             return;
         };
-        self.busy = true;
-        self.saves.begin();
-        self.jobs
+        self.background.busy = true;
+        self.background.saves.begin();
+        self.background
+            .jobs
             .spawn(move || Message::Export(ai_webp::export(&pixels, &path, &prompt, Format::Webp, 80, true)));
     }
     fn save_original(&mut self) {
-        if self.image.is_none() || self.busy {
+        if self.document.image.is_none() || self.background.busy {
             return;
         }
         let format = match self
+            .document
             .path
             .as_ref()
             .and_then(|p| p.extension())
@@ -1054,10 +915,9 @@ impl App {
             _ => Format::Png,
         };
         let format = self.settings.save_format.unwrap_or(format);
-        let source = self
-            .path
-            .clone()
-            .or_else(|| self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned()));
+        let source = self.document.path.clone().or_else(|| {
+            self.document.book.as_ref().and_then(|book| book.pages.get(self.document.index).cloned())
+        });
         let last_quality = if save_dialog::QUALITY_PRESETS.contains(&self.settings.save_quality) {
             self.settings.save_quality
         } else {
@@ -1072,10 +932,10 @@ impl App {
                     } else {
                         choice.quality.unwrap_or(last_quality)
                     };
-                    let pixels = self.image.clone().unwrap();
-                    self.busy = true;
-                    self.saves.begin();
-                    self.jobs.spawn(move || {
+                    let pixels = self.document.image.clone().unwrap();
+                    self.background.busy = true;
+                    self.background.saves.begin();
+                    self.background.jobs.spawn(move || {
                         let result = match source.as_deref().filter(|_| choice.preserve_metadata) {
                             Some(source) => {
                                 save_metadata::save(&pixels, source, &choice.path, choice.format, quality)
@@ -1090,7 +950,8 @@ impl App {
             }
             return;
         }
-        self.dialog = Some(Dialog::SaveAs { format, quality: last_quality, preserve_metadata: false });
+        self.feedback.dialog =
+            Some(Dialog::SaveAs { format, quality: last_quality, preserve_metadata: false });
     }
 
     fn export_dialog(&mut self, format: Format) {
@@ -1103,14 +964,15 @@ impl App {
         preserve_metadata: bool,
         quality: Option<u8>,
     ) -> bool {
-        if self.image.is_none() || self.busy {
+        if self.document.image.is_none() || self.background.busy {
             return false;
         }
-        let stem = self.path.as_ref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
+        let stem =
+            self.document.path.as_ref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
         let mut d = platform::file_dialog()
             .set_file_name(format!("{stem}-export.{}", format.ext()))
             .add_filter(format.coder(), &[format.ext()]);
-        if let Some(p) = &self.path {
+        if let Some(p) = &self.document.path {
             if let Some(parent) = p.parent() {
                 d = d.set_directory(parent);
             }
@@ -1123,20 +985,20 @@ impl App {
         true
     }
     fn export_to(&mut self, p: PathBuf, format: Format, preserve_metadata: bool, quality: Option<u8>) {
-        let Some(im) = self.image.clone() else {
+        let Some(im) = self.document.image.clone() else {
             return;
         };
-        self.busy = true;
-        self.saves.begin();
+        self.background.busy = true;
+        self.background.saves.begin();
         let q = quality.unwrap_or_else(|| self.settings.export_quality(format));
         let source = preserve_metadata
             .then(|| {
-                self.path
-                    .clone()
-                    .or_else(|| self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned()))
+                self.document.path.clone().or_else(|| {
+                    self.document.book.as_ref().and_then(|book| book.pages.get(self.document.index).cloned())
+                })
             })
             .flatten();
-        self.jobs.spawn(move || {
+        self.background.jobs.spawn(move || {
             let result = match source.as_deref() {
                 Some(source) => save_metadata::save(&im, source, &p, format, q),
                 None => backend::export(&im, &p, format, q),
@@ -1145,96 +1007,96 @@ impl App {
         });
     }
     fn toggle_fullscreen(&mut self, ctx: &egui::Context) {
-        self.fullscreen = !self.fullscreen;
-        if self.fullscreen {
-            self.selection = None;
-            self.drag_start = None;
-            self.lossless = false;
+        self.chrome.fullscreen = !self.chrome.fullscreen;
+        if self.chrome.fullscreen {
+            self.edits.selection = None;
+            self.edits.drag_start = None;
+            self.edits.lossless = false;
         }
-        if self.fit == Fit::Width || self.settings.zoom_top_left {
-            self.align_view = true;
+        if self.view.fit == Fit::Width || self.settings.zoom_top_left {
+            self.view.align = true;
         }
-        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.fullscreen));
-        if !self.fullscreen {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.chrome.fullscreen));
+        if !self.chrome.fullscreen {
             ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(self.settings.show_title_bar));
         }
     }
     fn zoom_by(&mut self, f: f32) {
         let (w, h) = self.view_dimensions();
         let s = model::display_scale(
-            self.fit,
+            self.view.fit,
             (w, h),
-            (self.canvas.width(), self.canvas.height()),
-            self.zoom,
-            self.pixel_ratio,
+            (self.view.canvas.width(), self.view.canvas.height()),
+            self.view.zoom,
+            self.view.pixel_ratio,
         )
         .0;
-        self.zoom = (s * self.pixel_ratio * f).clamp(0.01, 64.0);
-        if self.fit != Fit::Custom {
-            self.wheel_fit = self.fit;
+        self.view.zoom = (s * self.view.pixel_ratio * f).clamp(0.01, 64.0);
+        if self.view.fit != Fit::Custom {
+            self.view.wheel_fit = self.view.fit;
         }
-        self.fit = Fit::Custom;
+        self.view.fit = Fit::Custom;
         if self.settings.zoom_top_left {
-            self.align_view = true;
+            self.view.align = true;
         }
         self.show_zoom_notice();
     }
     fn zoom_at_pointer(&mut self, factor: f32, pointer: Pos2) {
-        let old = self.shown;
+        let old = self.view.shown;
         if old.width() <= 0.0 || old.height() <= 0.0 {
             return;
         }
         self.zoom_by(factor);
         let (w, h) = self.view_dimensions();
         let (sx, sy) = model::display_scale(
-            self.fit,
+            self.view.fit,
             (w, h),
-            (self.canvas.width(), self.canvas.height()),
-            self.zoom,
-            self.pixel_ratio,
+            (self.view.canvas.width(), self.view.canvas.height()),
+            self.view.zoom,
+            self.view.pixel_ratio,
         );
         let (x, y) = model::anchored_zoom_pan(
             (pointer.x, pointer.y),
             (old.left(), old.top()),
             (old.width(), old.height()),
             (w as f32 * sx, h as f32 * sy),
-            (self.canvas.center().x, self.canvas.center().y),
-            (self.canvas.width(), self.canvas.height()),
+            (self.view.canvas.center().x, self.view.canvas.center().y),
+            (self.view.canvas.width(), self.view.canvas.height()),
         );
-        self.pan = Vec2::new(x, y);
-        self.align_view = false;
+        self.view.pan = Vec2::new(x, y);
+        self.view.align = false;
     }
     fn toggle_zoom_alignment(&mut self) {
         self.settings.zoom_top_left = !self.settings.zoom_top_left;
-        self.pan = Vec2::ZERO;
-        self.align_view = true;
+        self.view.pan = Vec2::ZERO;
+        self.view.align = true;
         let label =
             if self.settings.zoom_top_left { "Zoom: canto superior esquerdo" } else { "Zoom: centro" };
-        self.zoom_notice = Some((t(label), Instant::now()));
+        self.view.zoom_notice = Some((t(label), Instant::now()));
     }
     fn set_fit(&mut self, fit: Fit) {
-        self.fit = fit;
+        self.view.fit = fit;
         if fit != Fit::Custom {
-            self.wheel_fit = fit;
+            self.view.wheel_fit = fit;
         }
-        self.pan = Vec2::ZERO;
-        self.align_view = true;
+        self.view.pan = Vec2::ZERO;
+        self.view.align = true;
         self.show_zoom_notice();
     }
     fn show_zoom_notice(&mut self) {
         let label = FITS
             .iter()
-            .find(|(_, fit)| *fit == self.fit)
+            .find(|(_, fit)| *fit == self.view.fit)
             .map(|(label, _)| label.to_string())
-            .unwrap_or_else(|| format!("Zoom manual · {:.0}%", self.zoom * 100.0));
-        self.zoom_notice = Some((label, Instant::now()));
+            .unwrap_or_else(|| format!("Zoom manual · {:.0}%", self.view.zoom * 100.0));
+        self.view.zoom_notice = Some((label, Instant::now()));
     }
     fn rename(&mut self, name: &str) {
         if let Err(e) = model::validate_filename(name) {
             self.fail(e);
             return;
         }
-        let Some(p) = self.path.clone() else {
+        let Some(p) = self.document.path.clone() else {
             return;
         };
         let dest = p.with_file_name(name);
@@ -1247,23 +1109,23 @@ impl App {
         }
         match std::fs::rename(&p, &dest) {
             Ok(()) => {
-                if let Some(u) = &mut self.file_undo {
+                if let Some(u) = &mut self.document.file_undo {
                     if u.path == p {
                         u.path = dest.clone();
                     }
                 }
-                self.files = model::folder_files(&dest);
-                self.index = self.files.iter().position(|f| f == &dest).unwrap_or(0);
-                self.path = Some(dest);
+                self.document.files = model::folder_files(&dest);
+                self.document.index = self.document.files.iter().position(|f| f == &dest).unwrap_or(0);
+                self.document.path = Some(dest);
                 self.toast("Arquivo renomeado. O conteúdo e o formato não foram convertidos.");
             }
             Err(e) => self.fail(e.to_string()),
         }
     }
     fn clipboard_copy(&mut self) {
-        if let Some(im) = &self.image {
+        if let Some(im) = &self.document.image {
             let selected =
-                self.selection.map(|c| image::imageops::crop_imm(&**im, c.x, c.y, c.w, c.h).to_image());
+                self.edits.selection.map(|c| image::imageops::crop_imm(&**im, c.x, c.y, c.w, c.h).to_image());
             let im = selected.as_ref().unwrap_or(im);
             let r = (|| {
                 if self.clipboard.is_none() {
@@ -1290,25 +1152,25 @@ impl App {
                 if let Some(pixels) =
                     RgbaImage::from_raw(im.width as u32, im.height as u32, im.bytes.into_owned())
                 {
-                    self.path = None;
-                    self.file_bytes = None;
-                    self.created = None;
-                    self.book = None;
-                    self.files.clear();
-                    self.jpeg = None;
-                    self.file_undo = None;
+                    self.document.path = None;
+                    self.document.file_bytes = None;
+                    self.document.created = None;
+                    self.document.book = None;
+                    self.document.files.clear();
+                    self.document.jpeg = None;
+                    self.document.file_undo = None;
                     self.loader.cancel();
-                    self.loading = None;
-                    self.image = Some(Arc::new(pixels));
-                    self.history.clear();
-                    self.redo.clear();
-                    self.selection = None;
-                    self.dirty = true;
-                    self.pan = Vec2::ZERO;
-                    self.index = 0;
-                    self.lossless = false;
-                    self.align_view = true;
-                    self.zoom_notice = None;
+                    self.document.loading = None;
+                    self.document.image = Some(Arc::new(pixels));
+                    self.edits.history.clear();
+                    self.edits.redo.clear();
+                    self.edits.selection = None;
+                    self.edits.dirty = true;
+                    self.view.pan = Vec2::ZERO;
+                    self.document.index = 0;
+                    self.edits.lossless = false;
+                    self.view.align = true;
+                    self.view.zoom_notice = None;
                     self.update_texture(ctx);
                 }
             }
@@ -1319,7 +1181,7 @@ impl App {
         }
     }
     fn move_file(&mut self, copy: bool) {
-        let Some(p) = self.path.clone() else {
+        let Some(p) = self.document.path.clone() else {
             return;
         };
         if let Some(dir) = platform::file_dialog()
@@ -1345,7 +1207,7 @@ impl App {
             match result {
                 Ok(()) => {
                     if !copy {
-                        if let Some(u) = &mut self.file_undo {
+                        if let Some(u) = &mut self.document.file_undo {
                             if u.path == p {
                                 u.path = dest.clone();
                             }
@@ -1359,15 +1221,15 @@ impl App {
         }
     }
     fn confirm_delete(&mut self, permanent: bool) {
-        if self.path.is_some() {
-            self.dialog = Some(Dialog::Delete { permanent, cancel_selected: false });
+        if self.document.path.is_some() {
+            self.feedback.dialog = Some(Dialog::Delete { permanent, cancel_selected: false });
         }
     }
     fn delete(&mut self, permanent: bool) {
         if self.confirm_abandon(PendingAction::Delete(permanent)) {
             return;
         }
-        let Some(p) = self.path.clone() else {
+        let Some(p) = self.document.path.clone() else {
             return;
         };
         let result = if permanent {
@@ -1377,16 +1239,16 @@ impl App {
         };
         match result {
             Ok(()) => {
-                self.files.retain(|f| f != &p);
-                self.image = None;
-                self.texture = None;
-                self.path = None;
-                self.file_bytes = None;
-                self.created = None;
-                self.file_undo = None;
-                if !self.files.is_empty() {
-                    self.index = self.index.min(self.files.len() - 1);
-                    self.request_load(self.files[self.index].clone());
+                self.document.files.retain(|f| f != &p);
+                self.document.image = None;
+                self.document.texture = None;
+                self.document.path = None;
+                self.document.file_bytes = None;
+                self.document.created = None;
+                self.document.file_undo = None;
+                if !self.document.files.is_empty() {
+                    self.document.index = self.document.index.min(self.document.files.len() - 1);
+                    self.request_load(self.document.files[self.document.index].clone());
                 }
             }
             Err(e) => self.fail(e),
@@ -1407,13 +1269,13 @@ impl App {
         if files.is_empty() {
             return;
         }
-        self.busy = true;
-        self.saves.begin();
-        self.batch_progress = Some((0, files.len()));
-        let reporter = self.jobs.sender();
+        self.background.busy = true;
+        self.background.saves.begin();
+        self.background.batch_progress = Some((0, files.len()));
+        let reporter = self.background.jobs.sender();
         let cancel = Arc::new(AtomicBool::new(false));
-        self.batch_cancel = Some(cancel.clone());
-        self.jobs.spawn(move || {
+        self.background.batch_cancel = Some(cancel.clone());
+        self.background.jobs.spawn(move || {
             let mut errors = vec![];
             let total = files.len();
             for (n, p) in files.iter().enumerate() {
@@ -1486,12 +1348,20 @@ impl App {
             }
             _ => false,
         });
-        if paste && self.dialog.is_none() && self.error.is_none() && !self.busy && !ctx.wants_keyboard_input()
+        if paste
+            && self.feedback.dialog.is_none()
+            && self.feedback.error.is_none()
+            && !self.background.busy
+            && !ctx.wants_keyboard_input()
         {
             self.clipboard_paste(ctx);
         }
         for e in events {
-            if self.dialog.is_none() && self.error.is_none() && !self.busy && !ctx.wants_keyboard_input() {
+            if self.feedback.dialog.is_none()
+                && self.feedback.error.is_none()
+                && !self.background.busy
+                && !ctx.wants_keyboard_input()
+            {
                 match &e {
                     egui::Event::Copy => {
                         self.clipboard_copy();
@@ -1506,7 +1376,7 @@ impl App {
                             )
                         }) =>
                     {
-                        if self.loading.is_none() {
+                        if self.document.loading.is_none() {
                             self.confirm_delete(true);
                         }
                         continue;
@@ -1518,39 +1388,39 @@ impl App {
             let egui::Event::Key { key, pressed: true, modifiers: m, repeat, .. } = e else {
                 continue;
             };
-            if self.error.is_some() {
+            if self.feedback.error.is_some() {
                 if key == Key::Escape || key == Key::Enter {
-                    self.error = None;
+                    self.feedback.error = None;
                 }
                 continue;
             }
-            if self.dialog.is_some() {
+            if self.feedback.dialog.is_some() {
                 if key == Key::Escape {
-                    if matches!(self.dialog, Some(Dialog::Saving { .. })) {
-                        self.saves.cancel_wait();
+                    if matches!(self.feedback.dialog, Some(Dialog::Saving { .. })) {
+                        self.background.saves.cancel_wait();
                     }
-                    self.dialog = None;
+                    self.feedback.dialog = None;
                 }
                 continue;
             }
             if key == Key::F12 && !m.ctrl && !m.alt && !m.shift && !repeat {
-                if !self.busy && self.editor.start.is_none() {
-                    self.editor.enabled = !self.editor.enabled;
+                if !self.background.busy && self.edits.editor.start.is_none() {
+                    self.edits.editor.enabled = !self.edits.editor.enabled;
                 }
                 continue;
             }
             if ctx.wants_keyboard_input() {
                 continue;
             }
-            if self.editor.enabled && !self.fullscreen {
-                if let Some(tool) = self.editor.shortcut_tool(key, m) {
+            if self.edits.editor.enabled && !self.chrome.fullscreen {
+                if let Some(tool) = self.edits.editor.shortcut_tool(key, m) {
                     if !repeat
-                        && !self.busy
-                        && self.loading.is_none()
-                        && self.editor.start.is_none()
-                        && !self.editor.pending()
+                        && !self.background.busy
+                        && self.document.loading.is_none()
+                        && self.edits.editor.start.is_none()
+                        && !self.edits.editor.pending()
                     {
-                        self.editor.select_tool(tool);
+                        self.edits.editor.select_tool(tool);
                     }
                     continue;
                 }
@@ -1559,29 +1429,29 @@ impl App {
                 continue;
             };
             // Any key resumes a paused slideshow, except the pause key itself (handled below).
-            if self.slide && self.paused && key != Key::F9 {
-                self.paused = false;
-                self.last_slide = Instant::now();
+            if self.slideshow.active && self.slideshow.paused && key != Key::F9 {
+                self.slideshow.paused = false;
+                self.slideshow.last_advance = Instant::now();
             }
             if key == Key::Escape {
-                if let Some(cancel) = &self.batch_cancel {
+                if let Some(cancel) = &self.background.batch_cancel {
                     cancel.store(true, Ordering::Relaxed);
                     self.toast("Cancelando após a imagem atual");
                     continue;
                 }
-                if self.selection.take().is_some() {
-                    self.lossless = false;
-                } else if self.fullscreen {
+                if self.edits.selection.take().is_some() {
+                    self.edits.lossless = false;
+                } else if self.chrome.fullscreen {
                     self.toggle_fullscreen(ctx);
-                    self.slide = false;
+                    self.slideshow.active = false;
                 } else {
                     self.close_program(ctx);
                 }
                 continue;
             }
             if key == Key::Enter {
-                if self.selection.is_some() {
-                    if !repeat && !self.busy && self.loading.is_none() {
+                if self.edits.selection.is_some() {
+                    if !repeat && !self.background.busy && self.document.loading.is_none() {
                         self.apply_crop(ctx);
                     }
                 } else if !repeat {
@@ -1594,17 +1464,17 @@ impl App {
                 continue;
             }
             if key == Key::T && !m.ctrl && !m.alt && !m.command {
-                if self.fullscreen && !repeat {
+                if self.chrome.fullscreen && !repeat {
                     self.settings.show_art_title = !self.settings.show_art_title;
                 }
                 continue;
             }
-            if self.busy {
+            if self.background.busy {
                 continue;
             }
             // Keep navigation responsive, but never edit the previously displayed file
             // while a different file is being decoded.
-            if self.loading.is_some()
+            if self.document.loading.is_some()
                 && !matches!(
                     key,
                     Key::ArrowLeft
@@ -1656,7 +1526,7 @@ impl App {
                     Key::G => self.apply_effect(effects::Effect::Grayscale),
                     Key::R => {
                         let (w, h) = self.dimensions();
-                        self.dialog = Some(Dialog::Resize(w.to_string(), h.to_string(), true));
+                        self.feedback.dialog = Some(Dialog::Resize(w.to_string(), h.to_string(), true));
                     }
                     Key::S => {
                         if m.shift {
@@ -1669,7 +1539,7 @@ impl App {
                         self.begin_crop(RATIOS[self.settings.ratio.min(RATIOS.len() - 1)].1, true)
                     }
                     Key::N => {
-                        if let Some(p) = &self.path {
+                        if let Some(p) = &self.document.path {
                             let mut c = std::process::Command::new(std::env::current_exe().unwrap());
                             c.arg(p);
                             if let Err(e) = c.spawn() {
@@ -1678,36 +1548,38 @@ impl App {
                         }
                     }
                     Key::M => {
-                        if !self.files.is_empty() {
+                        if !self.document.files.is_empty() {
                             let n = std::time::SystemTime::now()
                                 .duration_since(std::time::UNIX_EPOCH)
                                 .unwrap_or_default()
                                 .subsec_nanos() as usize
-                                % self.files.len();
-                            self.navigate(n as isize - self.index as isize);
+                                % self.document.files.len();
+                            self.navigate(n as isize - self.document.index as isize);
                         }
                     }
-                    Key::F => self.dialog = Some(Dialog::Search(String::new())),
+                    Key::F => self.feedback.dialog = Some(Dialog::Search(String::new())),
                     Key::W => {
-                        self.slide = !self.slide;
-                        self.paused = false;
-                        self.last_slide = Instant::now();
+                        self.slideshow.active = !self.slideshow.active;
+                        self.slideshow.paused = false;
+                        self.slideshow.last_advance = Instant::now();
                     }
-                    Key::Home => self.navigate(-(self.index as isize)),
-                    Key::End => self.navigate(self.files.len() as isize - 1 - self.index as isize),
+                    Key::Home => self.navigate(-(self.document.index as isize)),
+                    Key::End => {
+                        self.navigate(self.document.files.len() as isize - 1 - self.document.index as isize)
+                    }
                     Key::PageUp => self.navigate(-1),
                     Key::PageDown => self.navigate(1),
-                    Key::Space if self.selection.is_none() => self.navigate(5),
-                    Key::Backspace if self.selection.is_none() => self.navigate(-5),
+                    Key::Space if self.edits.selection.is_none() => self.navigate(5),
+                    Key::Backspace if self.edits.selection.is_none() => self.navigate(-5),
                     Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown => self.arrow(key, m),
                     _ => {}
                 }
             } else {
                 match key {
-                    Key::F1 => self.dialog = Some(Dialog::Help),
+                    Key::F1 => self.feedback.dialog = Some(Dialog::Help),
                     Key::F2 | Key::F6 => {
-                        if let Some(p) = &self.path {
-                            self.dialog = Some(Dialog::Rename(
+                        if let Some(p) = &self.document.path {
+                            self.feedback.dialog = Some(Dialog::Rename(
                                 p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
                                 p.extension().unwrap_or_default().to_string_lossy().into_owned(),
                                 true,
@@ -1721,18 +1593,18 @@ impl App {
                     }
                     Key::F7 => self.move_file(false),
                     Key::F8 => self.move_file(true),
-                    Key::F11 => self.hide_cursor = !self.hide_cursor,
+                    Key::F11 => self.chrome.hide_cursor = !self.chrome.hide_cursor,
                     // F9 pauses on every platform; the Pause key also works on Windows.
-                    Key::F9 if !repeat && self.slide => {
-                        self.paused = !self.paused;
-                        self.last_slide = Instant::now();
+                    Key::F9 if !repeat && self.slideshow.active => {
+                        self.slideshow.paused = !self.slideshow.paused;
+                        self.slideshow.last_advance = Instant::now();
                     }
-                    Key::P => self.dialog = Some(Dialog::Settings),
+                    Key::P => self.feedback.dialog = Some(Dialog::Settings),
                     Key::C if !m.alt && !m.shift && !repeat => self.toggle_zoom_alignment(),
-                    Key::R if !m.alt && !m.shift && !repeat && self.image.is_some() => {
+                    Key::R if !m.alt && !m.shift && !repeat && self.document.image.is_some() => {
                         self.rotate_view(Some(true))
                     }
-                    Key::L if !m.alt && !m.shift && !repeat && self.image.is_some() => {
+                    Key::L if !m.alt && !m.shift && !repeat && self.document.image.is_some() => {
                         self.rotate_view(Some(false))
                     }
                     Key::I => self.show_information(),
@@ -1749,13 +1621,15 @@ impl App {
                     Key::PageDown => self.page_scroll(1, m, repeat),
                     Key::PageUp => self.page_scroll(-1, m, repeat),
                     Key::Home => {
-                        if self.fit == Fit::Custom || self.fit == Fit::Original {
-                            self.pan.x = 0.0;
+                        if self.view.fit == Fit::Custom || self.view.fit == Fit::Original {
+                            self.view.pan.x = 0.0;
                         } else {
-                            self.navigate(-(self.index as isize));
+                            self.navigate(-(self.document.index as isize));
                         }
                     }
-                    Key::End => self.navigate(self.files.len() as isize - 1 - self.index as isize),
+                    Key::End => {
+                        self.navigate(self.document.files.len() as isize - 1 - self.document.index as isize)
+                    }
                     _ => {
                         if let Some(n) = key_number(key) {
                             if (1..=7).contains(&n) {
@@ -1774,8 +1648,8 @@ impl App {
             Key::ArrowUp => (0, -1),
             _ => (0, 1),
         };
-        if let Some(mut c) = self.selection {
-            let delta = self.view_rotation.inverse().vector(Vec2::new(dx as f32, dy as f32));
+        if let Some(mut c) = self.edits.selection {
+            let delta = self.view.rotation.inverse().vector(Vec2::new(dx as f32, dy as f32));
             let (dx, dy) = (delta.x as i32, delta.y as i32);
             let (w, h) = self.dimensions();
             let amount = if m.shift { 10 } else { 1 };
@@ -1796,30 +1670,30 @@ impl App {
             } else if m.alt {
                 c.w = (c.w as i64 + dx as i64).clamp(1, (w - c.x) as i64) as u32;
                 c.h = (c.h as i64 + dy as i64).clamp(1, (h - c.y) as i64) as u32;
-                self.ratio = None;
+                self.edits.ratio = None;
             } else {
-                let step = if self.lossless {
-                    self.jpeg.map(|j| if dx != 0 { j.mcu.0 } else { j.mcu.1 }).unwrap_or(1) as i64
+                let step = if self.edits.lossless {
+                    self.document.jpeg.map(|j| if dx != 0 { j.mcu.0 } else { j.mcu.1 }).unwrap_or(1) as i64
                 } else {
                     1
                 };
                 c.x = (c.x as i64 + dx as i64 * step).clamp(0, (w - c.w) as i64) as u32;
                 c.y = (c.y as i64 + dy as i64 * step).clamp(0, (h - c.h) as i64) as u32;
             }
-            self.selection = Some(c);
+            self.edits.selection = Some(c);
             self.align_selection();
         } else if dx != 0 {
             self.navigate(dx as isize * if m.ctrl { 5 } else { 1 });
         } else {
-            self.pan.y -= dy as f32 * 40.0;
+            self.view.pan.y -= dy as f32 * 40.0;
         }
     }
     fn page_scroll(&mut self, direction: i32, modifiers: egui::Modifiers, repeat: bool) {
-        if self.selection.is_some() {
+        if self.edits.selection.is_some() {
             self.arrow(if direction > 0 { Key::ArrowDown } else { Key::ArrowUp }, modifiers);
             return;
         }
-        if self.loading.is_some() {
+        if self.document.loading.is_some() {
             if !repeat {
                 self.navigate(direction as isize);
             }
@@ -1827,15 +1701,16 @@ impl App {
         }
         let (w, h) = self.view_dimensions();
         let (_, sy) = model::display_scale(
-            self.fit,
+            self.view.fit,
             (w, h),
-            (self.canvas.width(), self.canvas.height()),
-            self.zoom,
-            self.pixel_ratio,
+            (self.view.canvas.width(), self.view.canvas.height()),
+            self.view.zoom,
+            self.view.pixel_ratio,
         );
-        let limit = ((h as f32 * sy - self.canvas.height()) / 2.0).max(0.0);
-        let (pan, next) = model::page_step(self.pan.y, limit, self.canvas.height(), direction, repeat);
-        self.pan.y = pan;
+        let limit = ((h as f32 * sy - self.view.canvas.height()) / 2.0).max(0.0);
+        let (pan, next) =
+            model::page_step(self.view.pan.y, limit, self.view.canvas.height(), direction, repeat);
+        self.view.pan.y = pan;
         if next {
             self.navigate(direction as isize);
         }
@@ -1847,8 +1722,8 @@ impl App {
             .fixed_pos(Pos2::ZERO)
             .show(ctx, |ui| {
                 let font = egui::TextStyle::Button.resolve(ui.style());
-                if self.fullscreen {
-                    ui.set_opacity(self.fullscreen_chrome_opacity);
+                if self.chrome.fullscreen {
+                    ui.set_opacity(self.chrome.opacity);
                 }
                 let menu_width = ["Arquivo", "Editar", "Imagem", "Exibir", "Ajuda"]
                     .iter()
@@ -1868,10 +1743,10 @@ impl App {
                     .fill(ui.visuals().panel_fill)
                     .inner_margin(egui::Margin::symmetric(4, 2))
                     .show(ui, |ui| {
-                        if self.busy
-                            || self.loading.is_some()
-                            || self.editor.pending()
-                            || matches!(self.dialog, Some(Dialog::Delete { .. }))
+                        if self.background.busy
+                            || self.document.loading.is_some()
+                            || self.edits.editor.pending()
+                            || matches!(self.feedback.dialog, Some(Dialog::Delete { .. }))
                         {
                             ui.disable();
                         }
@@ -1885,7 +1760,7 @@ impl App {
                                 }
                                 if ui
                                     .add_enabled(
-                                        self.image.is_some(),
+                                        self.document.image.is_some(),
                                         egui::Button::new(t("Imprimir"))
                                             .shortcut_text(keymap::current_label("Ctrl+P")),
                                     )
@@ -1895,8 +1770,8 @@ impl App {
                                     self.print_image();
                                 }
                                 if item(ui, "Renomear", "F2") {
-                                    if let Some(p) = &self.path {
-                                        self.dialog = Some(Dialog::Rename(
+                                    if let Some(p) = &self.document.path {
+                                        self.feedback.dialog = Some(Dialog::Rename(
                                             p.file_stem().unwrap_or_default().to_string_lossy().into(),
                                             p.extension().unwrap_or_default().to_string_lossy().into_owned(),
                                             true,
@@ -1929,9 +1804,10 @@ impl App {
                                     }
                                 });
                                 if item(ui, "Converter em lote", "") {
-                                    self.dialog = Some(Dialog::Batch {
+                                    self.feedback.dialog = Some(Dialog::Batch {
                                         files: vec![],
                                         dest: self
+                                            .document
                                             .path
                                             .as_ref()
                                             .and_then(|p| p.parent())
@@ -1987,18 +1863,18 @@ impl App {
                                 }
                                 if item(ui, "Selecionar imagem inteira", "Ctrl+A") {
                                     let (w, h) = self.dimensions();
-                                    self.selection = Some(Crop { x: 0, y: 0, w, h });
+                                    self.edits.selection = Some(Crop { x: 0, y: 0, w, h });
                                 }
                                 if item(ui, "Cancelar seleção", "Esc") {
-                                    self.selection = None;
-                                    self.lossless = false;
+                                    self.edits.selection = None;
+                                    self.edits.lossless = false;
                                 }
                                 ui.separator();
                                 if item(ui, "Procurar na pasta", "Ctrl+F") {
-                                    self.dialog = Some(Dialog::Search(String::new()));
+                                    self.feedback.dialog = Some(Dialog::Search(String::new()));
                                 }
                                 if item(ui, "Preferências", "P") {
-                                    self.dialog = Some(Dialog::Settings);
+                                    self.feedback.dialog = Some(Dialog::Settings);
                                 }
                             });
                             ui.menu_button(t("Imagem"), |ui| {
@@ -2013,7 +1889,7 @@ impl App {
                                 ui.menu_button(t("Recortar"), |ui| {
                                     self.crop_choices(ui, false);
                                 });
-                                let jpeg_crop = self.jpeg.is_some() && !self.dirty;
+                                let jpeg_crop = self.document.jpeg.is_some() && !self.edits.dirty;
                                 ui.add_enabled_ui(jpeg_crop, |ui| {
                                     ui.menu_button(t("Recorte JPEG sem perdas"), |ui| {
                                         self.crop_choices(ui, true);
@@ -2022,26 +1898,29 @@ impl App {
                                 if item(ui, "Aplicar recorte", "Enter / Ctrl+Y") {
                                     self.apply_crop(ctx);
                                 }
-                                ui.add_enabled_ui(self.selection.is_some(), |ui| {
+                                ui.add_enabled_ui(self.edits.selection.is_some(), |ui| {
                                     if item(ui, "Inverter proporção", "") {
                                         self.invert_crop_ratio();
                                     }
                                 });
                                 ui.separator();
                                 ui.menu_button(t("Transformar"), |ui| {
-                                    ui.add_enabled_ui(self.jpeg.is_some() && !self.dirty, |ui| {
-                                        ui.menu_button(t("Rotação JPEG sem perdas"), |ui| {
-                                            for (label, degrees) in [
-                                                ("Girar 90° à direita", 90),
-                                                ("Girar 90° à esquerda", 270),
-                                                ("Girar 180°", 180),
-                                            ] {
-                                                if item(ui, label, "") {
-                                                    self.rotate_lossless(degrees);
+                                    ui.add_enabled_ui(
+                                        self.document.jpeg.is_some() && !self.edits.dirty,
+                                        |ui| {
+                                            ui.menu_button(t("Rotação JPEG sem perdas"), |ui| {
+                                                for (label, degrees) in [
+                                                    ("Girar 90° à direita", 90),
+                                                    ("Girar 90° à esquerda", 270),
+                                                    ("Girar 180°", 180),
+                                                ] {
+                                                    if item(ui, label, "") {
+                                                        self.rotate_lossless(degrees);
+                                                    }
                                                 }
-                                            }
-                                        });
-                                    });
+                                            });
+                                        },
+                                    );
                                     if item(ui, "Girar 90° à direita", "") {
                                         self.edit(ctx, image::imageops::rotate90);
                                     }
@@ -2081,30 +1960,31 @@ impl App {
                                         ("Posterizar", effects::Effect::Posterize(4)),
                                     ] {
                                         if item(ui, label, "") {
-                                            if let Some(image) = &self.image {
-                                                self.dialog = Some(Dialog::Effect(effects::Adjustment::new(
-                                                    image, effect,
-                                                )));
+                                            if let Some(image) = &self.document.image {
+                                                self.feedback.dialog = Some(Dialog::Effect(
+                                                    effects::Adjustment::new(image, effect),
+                                                ));
                                             }
                                         }
                                     }
                                 });
                                 if item(ui, "Redimensionar", "Ctrl+R") {
                                     let (w, h) = self.dimensions();
-                                    self.dialog = Some(Dialog::Resize(w.to_string(), h.to_string(), true));
+                                    self.feedback.dialog =
+                                        Some(Dialog::Resize(w.to_string(), h.to_string(), true));
                                 }
                             });
                             ui.menu_button(t("Exibir"), |ui| {
-                                if self.animation.is_some()
+                                if self.animation.current.is_some()
                                     && ui
-                                        .checkbox(&mut self.animation_paused, t("Pausar animação GIF"))
+                                        .checkbox(&mut self.animation.paused, t("Pausar animação GIF"))
                                         .changed()
                                 {
-                                    self.animation_loops = 0;
+                                    self.animation.loops = 0;
                                 }
                                 ui.checkbox(&mut self.settings.show_toolbar, t("Barra de ferramentas"));
                                 ui.checkbox(
-                                    &mut self.editor.enabled,
+                                    &mut self.edits.editor.enabled,
                                     format!("{} (F12)", t("Painel de pintura")),
                                 );
                                 ui.checkbox(&mut self.settings.show_status_bar, t("Barra de status"));
@@ -2125,20 +2005,24 @@ impl App {
                                 }
                                 if item(
                                     ui,
-                                    if self.slide {
+                                    if self.slideshow.active {
                                         "Parar apresentação"
                                     } else {
                                         "Iniciar apresentação"
                                     },
                                     "Ctrl+W",
                                 ) {
-                                    self.slide = !self.slide;
-                                    self.last_slide = Instant::now();
+                                    self.slideshow.active = !self.slideshow.active;
+                                    self.slideshow.last_advance = Instant::now();
                                 }
-                                if self.slide
-                                    && item(ui, if self.paused { "Continuar" } else { "Pausar" }, "F9")
+                                if self.slideshow.active
+                                    && item(
+                                        ui,
+                                        if self.slideshow.paused { "Continuar" } else { "Pausar" },
+                                        "F9",
+                                    )
                                 {
-                                    self.paused = !self.paused;
+                                    self.slideshow.paused = !self.slideshow.paused;
                                 }
 
                                 ui.separator();
@@ -2178,17 +2062,17 @@ impl App {
                                     + 4.0;
                                 ui.set_width(width);
                                 if item(ui, "Atalhos", "F1") {
-                                    self.dialog = Some(Dialog::Help);
+                                    self.feedback.dialog = Some(Dialog::Help);
                                 }
                                 if item(ui, "Sobre", "") {
-                                    self.dialog = Some(Dialog::About);
+                                    self.feedback.dialog = Some(Dialog::About);
                                 }
                             });
                         });
                     });
             });
-        self.menu_bottom = menu.response.rect.bottom();
-        self.chrome_rect = menu.response.rect;
+        self.chrome.menu_bottom = menu.response.rect.bottom();
+        self.chrome.rect = menu.response.rect;
     }
 
     fn toolbar(&mut self, ctx: &egui::Context) {
@@ -2197,25 +2081,25 @@ impl App {
         }
         let toolbar = egui::Area::new(egui::Id::new("compact_toolbar"))
             .order(egui::Order::Foreground)
-            .fixed_pos(Pos2::new(0.0, self.menu_bottom))
+            .fixed_pos(Pos2::new(0.0, self.chrome.menu_bottom))
             .show(ctx, |ui| {
                 self.menu_visuals(ui);
-                if self.fullscreen {
-                    ui.set_opacity(self.fullscreen_chrome_opacity);
+                if self.chrome.fullscreen {
+                    ui.set_opacity(self.chrome.opacity);
                 }
                 ui.set_width(self.settings.toolbar_buttons.width());
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
                 ui.spacing_mut().interact_size.y = TOOLBAR_BUTTON_SIZE;
                 egui::Frame::new().fill(ui.visuals().panel_fill).show(ui, |ui| {
                     ui.add_enabled_ui(
-                        !self.busy
-                            && !self.editor.pending()
-                            && self.loading.is_none()
-                            && self.dialog.is_none()
-                            && self.error.is_none(),
+                        !self.background.busy
+                            && !self.edits.editor.pending()
+                            && self.document.loading.is_none()
+                            && self.feedback.dialog.is_none()
+                            && self.feedback.error.is_none(),
                         |ui| {
                             ui.horizontal(|ui| {
-                                let loaded = self.image.is_some();
+                                let loaded = self.document.image.is_some();
                                 if self.settings.toolbar_buttons.open && tool_button(ui, "Abrir", true) {
                                     self.choose_open();
                                 }
@@ -2223,12 +2107,12 @@ impl App {
                                     self.save_original();
                                 }
                                 if self.settings.toolbar_buttons.previous
-                                    && tool_button(ui, "Anterior", !self.files.is_empty())
+                                    && tool_button(ui, "Anterior", !self.document.files.is_empty())
                                 {
                                     self.navigate(-1);
                                 }
                                 if self.settings.toolbar_buttons.next
-                                    && tool_button(ui, "Próxima", !self.files.is_empty())
+                                    && tool_button(ui, "Próxima", !self.document.files.is_empty())
                                 {
                                     self.navigate(1);
                                 }
@@ -2239,7 +2123,7 @@ impl App {
                                     self.zoom_by(1.25);
                                 }
                                 if self.settings.toolbar_buttons.recycle
-                                    && tool_button(ui, "Enviar à lixeira", self.path.is_some())
+                                    && tool_button(ui, "Enviar à lixeira", self.document.path.is_some())
                                 {
                                     self.confirm_delete(false);
                                 }
@@ -2255,15 +2139,15 @@ impl App {
                                 }
                                 if tool_button(
                                     ui,
-                                    if self.slide {
+                                    if self.slideshow.active {
                                         "Parar apresentação"
                                     } else {
                                         "Iniciar apresentação"
                                     },
-                                    !self.files.is_empty(),
+                                    !self.document.files.is_empty(),
                                 ) {
-                                    self.slide = !self.slide;
-                                    self.last_slide = Instant::now();
+                                    self.slideshow.active = !self.slideshow.active;
+                                    self.slideshow.last_advance = Instant::now();
                                 }
                                 if self.settings.toolbar_buttons.information
                                     && tool_button(ui, "Informações da imagem", loaded)
@@ -2275,7 +2159,7 @@ impl App {
                     );
                 });
             });
-        self.chrome_rect = self.chrome_rect.union(toolbar.response.rect);
+        self.chrome.rect = self.chrome.rect.union(toolbar.response.rect);
     }
 
     fn status_bar(&self, ctx: &egui::Context) {
@@ -2285,41 +2169,45 @@ impl App {
             |ui| {
                 egui::ScrollArea::horizontal().id_salt("status_scroll").show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        if self.busy || self.loading.is_some() {
+                        if self.background.busy || self.document.loading.is_some() {
                             ui.spinner();
                             ui.label(t("Carregando"));
                         }
-                        if let Some(im) = &self.image {
+                        if let Some(im) = &self.document.image {
                             let (w, h) = im.dimensions();
                             ui.add_sized([180.0, 18.0], egui::Label::new(self.display_name()).truncate())
                                 .on_hover_text(self.display_name());
                             ui.separator();
                             ui.label(format!("{w} × {h} px"));
                             ui.separator();
-                            if !self.files.is_empty() {
-                                ui.label(format!("{}/{}", self.index + 1, self.files.len()));
+                            if !self.document.files.is_empty() {
+                                ui.label(format!(
+                                    "{}/{}",
+                                    self.document.index + 1,
+                                    self.document.files.len()
+                                ));
                                 ui.separator();
                             }
                             // Use this frame's remaining canvas size, including the optional bars.
-                            let rect = self.canvas;
+                            let rect = self.view.canvas;
                             let (sx, sy) = model::display_scale(
-                                self.fit,
+                                self.view.fit,
                                 self.view_dimensions(),
                                 (rect.width(), rect.height()),
-                                self.zoom,
-                                self.pixel_ratio,
+                                self.view.zoom,
+                                self.view.pixel_ratio,
                             );
                             ui.label(if (sx - sy).abs() < 0.001 {
-                                format!("{:.1}%", sx * self.pixel_ratio * 100.0)
+                                format!("{:.1}%", sx * self.view.pixel_ratio * 100.0)
                             } else {
                                 format!(
                                     "{:.1}% × {:.1}%",
-                                    sx * self.pixel_ratio * 100.0,
-                                    sy * self.pixel_ratio * 100.0
+                                    sx * self.view.pixel_ratio * 100.0,
+                                    sy * self.view.pixel_ratio * 100.0
                                 )
                             });
                             ui.separator();
-                            if let Some(bytes) = self.file_bytes {
+                            if let Some(bytes) = self.document.file_bytes {
                                 ui.label(format!("{}: {}", t("Arquivo"), human_bytes(bytes)));
                             }
                             ui.label(format!("RAM: {}", human_bytes(w as u64 * h as u64 * 4)));
@@ -2327,13 +2215,13 @@ impl App {
                             ui.label(format!(
                                 "{}: {}",
                                 t("Criado em"),
-                                self.created.as_deref().unwrap_or("—")
+                                self.document.created.as_deref().unwrap_or("—")
                             ))
                             .on_hover_text(t("Data de criação do arquivo no sistema"));
-                            if self.has_alpha {
+                            if self.document.has_alpha {
                                 ui.label(t("Transparência"));
                             }
-                            if self.dirty {
+                            if self.edits.dirty {
                                 ui.separator();
                                 ui.label(t("Modificada"));
                             }
@@ -2357,10 +2245,14 @@ impl App {
         sx: f32,
         sy: f32,
     ) {
-        if self.busy || self.loading.is_some() || self.dialog.is_some() || self.error.is_some() {
+        if self.background.busy
+            || self.document.loading.is_some()
+            || self.feedback.dialog.is_some()
+            || self.feedback.error.is_some()
+        {
             return;
         }
-        if self.editor.tool == paint::Tool::Hand {
+        if self.edits.editor.tool == paint::Tool::Hand {
             if response.hovered() || response.dragged_by(egui::PointerButton::Primary) {
                 ctx.set_cursor_icon(if response.dragged_by(egui::PointerButton::Primary) {
                     egui::CursorIcon::Grabbing
@@ -2370,40 +2262,41 @@ impl App {
             }
             return;
         }
-        let Some(im) = self.image.clone() else {
+        let Some(im) = self.document.image.clone() else {
             return;
         };
-        let (scale_x, scale_y) = if self.view_rotation.swapped() { (sy, sx) } else { (sx, sy) };
+        let (scale_x, scale_y) = if self.view.rotation.swapped() { (sy, sx) } else { (sx, sy) };
         let source_point = |p: Pos2| {
-            let p = self.view_rotation.inverse().point(p, shown.center());
+            let p = self.view.rotation.inverse().point(p, shown.center());
             [
                 ((p.x - source_shown.left()) / scale_x).clamp(0.0, im.width() as f32 - 0.001),
                 ((p.y - source_shown.top()) / scale_y).clamp(0.0, im.height() as f32 - 0.001),
             ]
         };
         let unfocused = ctx.input(|i| i.viewport().focused == Some(false));
-        let fallback = self.editor.last.map(|p| {
-            self.view_rotation
+        let fallback = self.edits.editor.last.map(|p| {
+            self.view
+                .rotation
                 .point(source_shown.min + Vec2::new(p[0] * scale_x, p[1] * scale_y), shown.center())
         });
         let pointer = ctx.input(|i| i.pointer.interact_pos()).or(fallback);
         let pressed = ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
         let released = unfocused || ctx.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
         let hovered = response.hovered() && pointer.is_some_and(|p| shown.contains(p));
-        if self.editor.adjust_brush(ctx, ui, hovered, sx.abs().max(0.001), sy.abs().max(0.001)) {
+        if self.edits.editor.adjust_brush(ctx, ui, hovered, sx.abs().max(0.001), sy.abs().max(0.001)) {
             return;
         }
         if hovered {
             if let Some(p) = pointer {
-                if !(self.editor.start.is_some()
-                    && self.editor.tool == paint::Tool::Brush
+                if !(self.edits.editor.start.is_some()
+                    && self.edits.editor.tool == paint::Tool::Brush
                     && ctx.input(|i| i.modifiers.shift))
                 {
-                    self.editor.cursor(ui.painter(), p, sx, sy);
+                    self.edits.editor.cursor(ui.painter(), p, sx, sy);
                 }
             }
             if matches!(
-                self.editor.tool,
+                self.edits.editor.tool,
                 paint::Tool::Brush | paint::Tool::Heal | paint::Tool::Remove | paint::Tool::Clone
             ) {
                 ctx.set_cursor_icon(egui::CursorIcon::None);
@@ -2411,25 +2304,26 @@ impl App {
                 ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
             }
         }
-        if self.editor.tool == paint::Tool::Text {
-            if self.editor.text.is_none() && pressed && hovered {
+        if self.edits.editor.tool == paint::Tool::Text {
+            if self.edits.editor.text.is_none() && pressed && hovered {
                 let p = source_point(pointer.unwrap());
-                let mut text = text_layer::TextLayer::new(&im, self.editor.color);
+                let mut text = text_layer::TextLayer::new(&im, self.edits.editor.color);
                 text.position = [p[0].round() as i32, p[1].round() as i32];
-                self.editor.text = Some(text);
-                self.slide = false;
-                self.animation_paused = true;
+                self.edits.editor.text = Some(text);
+                self.slideshow.active = false;
+                self.animation.paused = true;
                 ctx.request_repaint();
             }
             if self
+                .edits
                 .editor
                 .text
                 .as_ref()
                 .is_some_and(|text| !text.image.upgrade().is_some_and(|source| Arc::ptr_eq(&source, &im)))
             {
-                self.editor.text = None;
+                self.edits.editor.text = None;
             }
-            if let Some(text) = &mut self.editor.text {
+            if let Some(text) = &mut self.edits.editor.text {
                 text.canvas(
                     ctx,
                     ui,
@@ -2437,19 +2331,19 @@ impl App {
                     source_shown,
                     shown,
                     Vec2::new(scale_x, scale_y),
-                    self.view_rotation,
+                    self.view.rotation,
                     im.dimensions(),
                 );
             }
             return;
         }
-        if self.editor.tool == paint::Tool::Select {
-            self.selection = None;
+        if self.edits.editor.tool == paint::Tool::Select {
+            self.edits.selection = None;
             if pressed && hovered {
-                self.slide = false;
-                self.animation_paused = true;
+                self.slideshow.active = false;
+                self.animation.paused = true;
             }
-            self.editor.selection_input(
+            self.edits.editor.selection_input(
                 ctx,
                 ui,
                 response,
@@ -2457,7 +2351,7 @@ impl App {
                 shown,
                 source_shown,
                 Vec2::new(scale_x, scale_y),
-                self.view_rotation,
+                self.view.rotation,
                 &self.checker_texture,
                 Color32::from_rgb(
                     self.settings.screen_color[0],
@@ -2468,26 +2362,27 @@ impl App {
             );
             return;
         }
-        if self.editor.tool == paint::Tool::Clone {
+        if self.edits.editor.tool == paint::Tool::Clone {
             if !self
+                .edits
                 .editor
                 .clone_image
                 .as_ref()
                 .and_then(std::sync::Weak::upgrade)
                 .is_some_and(|source| Arc::ptr_eq(&source, &im))
             {
-                self.editor.clone_origin = None;
-                self.editor.clone_image = None;
+                self.edits.editor.clone_origin = None;
+                self.edits.editor.clone_image = None;
             }
-            if let Some(origin) = self.editor.clone_origin {
-                let source = if self.editor.start.is_some() {
-                    let last = self.editor.last.unwrap_or(origin);
-                    let offset = self.editor.clone_offset.unwrap_or([0.0; 2]);
+            if let Some(origin) = self.edits.editor.clone_origin {
+                let source = if self.edits.editor.start.is_some() {
+                    let last = self.edits.editor.last.unwrap_or(origin);
+                    let offset = self.edits.editor.clone_offset.unwrap_or([0.0; 2]);
                     [last[0] + offset[0], last[1] + offset[1]]
                 } else {
                     origin
                 };
-                let pos = self.view_rotation.point(
+                let pos = self.view.rotation.point(
                     source_shown.min + Vec2::new(source[0] * scale_x, source[1] * scale_y),
                     shown.center(),
                 );
@@ -2516,58 +2411,59 @@ impl App {
                 })
                 .unwrap_or(pointer.unwrap());
             let point = source_point(origin);
-            if self.editor.tool == paint::Tool::Eyedropper {
-                self.editor.color = paint::sample(&im, point);
+            if self.edits.editor.tool == paint::Tool::Eyedropper {
+                self.edits.editor.color = paint::sample(&im, point);
                 return;
             }
-            if self.editor.tool == paint::Tool::Clone {
+            if self.edits.editor.tool == paint::Tool::Clone {
                 if ctx.input(|i| i.modifiers.alt) {
-                    self.editor.clone_origin = Some(point);
-                    self.editor.clone_image = Some(Arc::downgrade(&im));
+                    self.edits.editor.clone_origin = Some(point);
+                    self.edits.editor.clone_image = Some(Arc::downgrade(&im));
                     return;
                 }
                 if !self
+                    .edits
                     .editor
                     .clone_image
                     .as_ref()
                     .and_then(std::sync::Weak::upgrade)
                     .is_some_and(|source| Arc::ptr_eq(&source, &im))
                 {
-                    self.editor.clone_origin = None;
+                    self.edits.editor.clone_origin = None;
                 }
-                let Some(source) = self.editor.clone_origin else {
+                let Some(source) = self.edits.editor.clone_origin else {
                     self.toast("Alt+clique define a origem do carimbo.");
                     return;
                 };
-                self.editor.clone_offset = Some([source[0] - point[0], source[1] - point[1]]);
+                self.edits.editor.clone_offset = Some([source[0] - point[0], source[1] - point[1]]);
             }
-            self.selection = None;
-            self.drag_start = None;
-            self.slide = false;
-            self.animation_paused = true;
-            self.editor.start = Some(point);
-            self.editor.last = Some(point);
-            self.editor.path = vec![point];
-            if matches!(self.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
-                self.editor.begin_brush(ctx, &im);
-                self.editor.stroke(&im, point, point);
+            self.edits.selection = None;
+            self.edits.drag_start = None;
+            self.slideshow.active = false;
+            self.animation.paused = true;
+            self.edits.editor.start = Some(point);
+            self.edits.editor.last = Some(point);
+            self.edits.editor.path = vec![point];
+            if matches!(self.edits.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
+                self.edits.editor.begin_brush(ctx, &im);
+                self.edits.editor.stroke(&im, point, point);
             }
         }
-        if let (Some(start), Some(p)) = (self.editor.start, pointer) {
+        if let (Some(start), Some(p)) = (self.edits.editor.start, pointer) {
             let shift = ctx.input(|i| i.modifiers.shift);
             let mut screen_point = p;
-            if shift && matches!(self.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
-                let a = self.view_rotation.point(
+            if shift && matches!(self.edits.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
+                let a = self.view.rotation.point(
                     source_shown.min + Vec2::new(start[0] * scale_x, start[1] * scale_y),
                     shown.center(),
                 );
                 let snapped = paint::constrain([a.x, a.y], [p.x, p.y], true);
                 screen_point = Pos2::new(snapped[0], snapped[1]);
             }
-            if shift && self.editor.tool == paint::Tool::Brush {
-                let anchor = *self.editor.constraint_anchor.get_or_insert_with(|| {
-                    let last = self.editor.last.unwrap_or(start);
-                    let a = self.view_rotation.point(
+            if shift && self.edits.editor.tool == paint::Tool::Brush {
+                let anchor = *self.edits.editor.constraint_anchor.get_or_insert_with(|| {
+                    let last = self.edits.editor.last.unwrap_or(start);
+                    let a = self.view.rotation.point(
                         source_shown.min + Vec2::new(last[0] * scale_x, last[1] * scale_y),
                         shown.center(),
                     );
@@ -2575,85 +2471,87 @@ impl App {
                 });
                 let dx = p.x - anchor[0];
                 let dy = p.y - anchor[1];
-                if self.editor.constraint_axis.is_none() && dx.abs().max(dy.abs()) > 1.0 {
-                    self.editor.constraint_axis = Some(dx.abs() >= dy.abs());
+                if self.edits.editor.constraint_axis.is_none() && dx.abs().max(dy.abs()) > 1.0 {
+                    self.edits.editor.constraint_axis = Some(dx.abs() >= dy.abs());
                 }
-                screen_point = if self.editor.constraint_axis.unwrap_or(true) {
+                screen_point = if self.edits.editor.constraint_axis.unwrap_or(true) {
                     Pos2::new(p.x, anchor[1])
                 } else {
                     Pos2::new(anchor[0], p.y)
                 };
             } else {
-                self.editor.constraint_anchor = None;
-                self.editor.constraint_axis = None;
+                self.edits.editor.constraint_anchor = None;
+                self.edits.editor.constraint_axis = None;
             }
             let mut point = source_point(screen_point);
             if ctx.input(|i| i.modifiers.shift)
-                && matches!(self.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse)
+                && matches!(self.edits.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse)
             {
                 let dx = point[0] - start[0];
                 let dy = point[1] - start[1];
                 let side = dx.abs().min(dy.abs());
                 point = [start[0] + side * dx.signum(), start[1] + side * dy.signum()];
             }
-            if shift && self.editor.tool == paint::Tool::Brush {
-                let cursor = self.view_rotation.point(
+            if shift && self.edits.editor.tool == paint::Tool::Brush {
+                let cursor = self.view.rotation.point(
                     source_shown.min + Vec2::new(point[0] * scale_x, point[1] * scale_y),
                     shown.center(),
                 );
-                self.editor.cursor(ui.painter(), cursor, sx, sy);
+                self.edits.editor.cursor(ui.painter(), cursor, sx, sy);
             }
-            if let Some(last) = self.editor.last {
+            if let Some(last) = self.edits.editor.last {
                 if point != last {
-                    if matches!(self.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
-                        self.editor.stroke(&im, last, point);
+                    if matches!(self.edits.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
+                        self.edits.editor.stroke(&im, last, point);
                     }
-                    if matches!(self.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
-                        self.editor.path.push(point);
+                    if matches!(self.edits.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
+                        self.edits.editor.path.push(point);
                     }
                 }
             }
-            self.editor.last = Some(point);
-            if matches!(self.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse) {
+            self.edits.editor.last = Some(point);
+            if matches!(self.edits.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse) {
                 let a = source_shown.min + Vec2::new(start[0] * scale_x, start[1] * scale_y);
                 let b = source_shown.min + Vec2::new(point[0] * scale_x, point[1] * scale_y);
-                let bounds = self.view_rotation.rect(Rect::from_two_pos(a, b), shown.center());
-                self.editor.shape_preview(ui.painter(), bounds, (scale_x * scale_y).sqrt());
+                let bounds = self.view.rotation.rect(Rect::from_two_pos(a, b), shown.center());
+                self.edits.editor.shape_preview(ui.painter(), bounds, (scale_x * scale_y).sqrt());
             }
-            if matches!(self.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
-                self.editor.heal_preview.paint(
+            if matches!(self.edits.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
+                self.edits.editor.heal_preview.paint(
                     ctx,
                     ui.painter(),
-                    &self.editor.path,
-                    self.editor.diameter,
+                    &self.edits.editor.path,
+                    self.edits.editor.diameter,
                     im.dimensions(),
                     source_shown,
                     shown,
                     Vec2::new(scale_x, scale_y),
-                    self.view_rotation,
+                    self.view.rotation,
                 );
             }
-            if matches!(self.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
-                let segments = if self.editor.tool == paint::Tool::Line {
+            if matches!(self.edits.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
+                let segments = if self.edits.editor.tool == paint::Tool::Line {
                     vec![[start, point]]
                 } else {
-                    paint::arrow_segments(start, point, self.editor.diameter)
+                    paint::arrow_segments(start, point, self.edits.editor.diameter)
                 };
                 for [a, b] in segments {
                     let a = self
-                        .view_rotation
+                        .view
+                        .rotation
                         .point(source_shown.min + Vec2::new(a[0] * scale_x, a[1] * scale_y), shown.center());
                     let b = self
-                        .view_rotation
+                        .view
+                        .rotation
                         .point(source_shown.min + Vec2::new(b[0] * scale_x, b[1] * scale_y), shown.center());
                     ui.painter().line_segment(
                         [a, b],
                         Stroke::new(
-                            self.editor.diameter * (scale_x * scale_y).sqrt(),
+                            self.edits.editor.diameter * (scale_x * scale_y).sqrt(),
                             Color32::from_rgb(
-                                self.editor.color[0],
-                                self.editor.color[1],
-                                self.editor.color[2],
+                                self.edits.editor.color[0],
+                                self.edits.editor.color[1],
+                                self.edits.editor.color[2],
                             ),
                         ),
                     );
@@ -2661,22 +2559,22 @@ impl App {
             }
             ctx.request_repaint();
             if released {
-                if matches!(self.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
-                    if let Some(pixels) = self.editor.pixels.take() {
+                if matches!(self.edits.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
+                    if let Some(pixels) = self.edits.editor.pixels.take() {
                         self.commit_paint(ctx, pixels);
                     }
-                    if self.editor.tool == paint::Tool::Clone {
-                        self.editor.clone_image = self.image.as_ref().map(Arc::downgrade);
+                    if self.edits.editor.tool == paint::Tool::Clone {
+                        self.edits.editor.clone_image = self.document.image.as_ref().map(Arc::downgrade);
                     }
                 } else {
-                    let tool = self.editor.tool;
-                    let diameter = self.editor.diameter;
-                    let color = self.editor.color;
-                    let fill = self.editor.filled.then_some(self.editor.fill_color);
-                    let tolerance = self.editor.tolerance;
-                    let path = std::mem::take(&mut self.editor.path);
-                    self.busy = true;
-                    self.jobs.spawn(move || {
+                    let tool = self.edits.editor.tool;
+                    let diameter = self.edits.editor.diameter;
+                    let color = self.edits.editor.color;
+                    let fill = self.edits.editor.filled.then_some(self.edits.editor.fill_color);
+                    let tolerance = self.edits.editor.tolerance;
+                    let path = std::mem::take(&mut self.edits.editor.path);
+                    self.background.busy = true;
+                    self.background.jobs.spawn(move || {
                         let mut pixels = (*im).clone();
                         let mut result = Ok(());
                         match tool {
@@ -2705,7 +2603,7 @@ impl App {
                         Message::Painted(im, result.map(|_| pixels))
                     });
                 }
-                self.editor.reset_gesture();
+                self.edits.editor.reset_gesture();
             }
         }
     }
@@ -2718,56 +2616,57 @@ impl App {
             )))
             .show(ctx, |ui| {
                 let rect = ui.max_rect();
-                self.canvas = rect;
+                self.view.canvas = rect;
                 let response = ui.allocate_rect(
                     rect,
-                    if self.loading.is_none() { Sense::click_and_drag() } else { Sense::hover() },
+                    if self.document.loading.is_none() { Sense::click_and_drag() } else { Sense::hover() },
                 );
-                let editing =
-                    self.editor.enabled && !self.fullscreen && self.editor.tool != paint::Tool::Crop;
-                let display_image = self.image.clone();
-                if let (Some(im), Some(texture)) = (&display_image, &self.texture) {
+                let editing = self.edits.editor.enabled
+                    && !self.chrome.fullscreen
+                    && self.edits.editor.tool != paint::Tool::Crop;
+                let display_image = self.document.image.clone();
+                if let (Some(im), Some(texture)) = (&display_image, &self.document.texture) {
                     let source_dimensions = im.dimensions();
-                    let (w, h) = self.view_rotation.dimensions(source_dimensions);
+                    let (w, h) = self.view.rotation.dimensions(source_dimensions);
                     let mut view_selection =
-                        self.selection.map(|c| self.view_rotation.crop(c, source_dimensions));
+                        self.edits.selection.map(|c| self.view.rotation.crop(c, source_dimensions));
                     let mut view_ratio =
-                        self.ratio.map(|r| if self.view_rotation.swapped() { 1.0 / r } else { r });
+                        self.edits.ratio.map(|r| if self.view.rotation.swapped() { 1.0 / r } else { r });
                     let (sx, sy) = model::display_scale(
-                        self.fit,
+                        self.view.fit,
                         (w, h),
                         (rect.width(), rect.height()),
-                        self.zoom,
-                        self.pixel_ratio,
+                        self.view.zoom,
+                        self.view.pixel_ratio,
                     );
                     let size = Vec2::new(w as f32 * sx, h as f32 * sy);
                     let limit = Vec2::new(
                         ((size.x - rect.width()) / 2.0).max(0.0),
                         ((size.y - rect.height()) / 2.0).max(0.0),
                     );
-                    if self.align_view {
+                    if self.view.align {
                         let (x, y) = model::initial_pan(
                             (size.x, size.y),
                             (rect.width(), rect.height()),
                             self.settings.zoom_top_left,
-                            self.fit,
+                            self.view.fit,
                         );
-                        self.pan = Vec2::new(x, y);
-                        self.align_view = false;
+                        self.view.pan = Vec2::new(x, y);
+                        self.view.align = false;
                     }
                     if editing
-                        && self.editor.tool == paint::Tool::Hand
-                        && !self.busy
-                        && self.loading.is_none()
-                        && self.dialog.is_none()
-                        && self.error.is_none()
+                        && self.edits.editor.tool == paint::Tool::Hand
+                        && !self.background.busy
+                        && self.document.loading.is_none()
+                        && self.feedback.dialog.is_none()
+                        && self.feedback.error.is_none()
                         && response.dragged_by(egui::PointerButton::Primary)
                     {
-                        self.pan += ctx.input(|i| i.pointer.delta());
+                        self.view.pan += ctx.input(|i| i.pointer.delta());
                     }
-                    self.pan.x = self.pan.x.clamp(-limit.x, limit.x);
-                    self.pan.y = self.pan.y.clamp(-limit.y, limit.y);
-                    let shown = Rect::from_center_size(rect.center() + self.pan, size);
+                    self.view.pan.x = self.view.pan.x.clamp(-limit.x, limit.x);
+                    self.view.pan.y = self.view.pan.y.clamp(-limit.y, limit.y);
+                    let shown = Rect::from_center_size(rect.center() + self.view.pan, size);
                     let shown = Rect::from_min_size(
                         Pos2::new(
                             (shown.min.x * ctx.pixels_per_point()).round() / ctx.pixels_per_point(),
@@ -2775,8 +2674,8 @@ impl App {
                         ),
                         shown.size(),
                     );
-                    self.shown = shown;
-                    if self.settings.checkerboard && self.has_alpha {
+                    self.view.shown = shown;
+                    if self.settings.checkerboard && self.document.has_alpha {
                         ui.painter().image(
                             self.checker_texture.id(),
                             shown,
@@ -2784,22 +2683,22 @@ impl App {
                             Color32::WHITE,
                         );
                     }
-                    let source_shown = if self.view_rotation.swapped() {
+                    let source_shown = if self.view.rotation.swapped() {
                         Rect::from_center_size(shown.center(), Vec2::new(size.y, size.x))
                     } else {
                         shown
                     };
                     let preview_scale = texture.size()[0] as f32 / source_dimensions.0 as f32;
-                    let settled = self.loading.is_none()
+                    let settled = self.document.loading.is_none()
                         && self.last_navigation.elapsed() >= Duration::from_millis(150);
                     if self.last_navigation.elapsed() < Duration::from_millis(150) {
                         ctx.request_repaint_after(
                             Duration::from_millis(150).saturating_sub(self.last_navigation.elapsed()),
                         );
                     }
-                    if self.editor.texture.is_none()
-                        && self.loading.is_none()
-                        && ((settled && self.fit == Fit::Large && sx * ctx.pixels_per_point() < 0.999)
+                    if self.edits.editor.texture.is_none()
+                        && self.document.loading.is_none()
+                        && ((settled && self.view.fit == Fit::Large && sx * ctx.pixels_per_point() < 0.999)
                             || sx * ctx.pixels_per_point() > preview_scale * 1.01
                             || sy * ctx.pixels_per_point()
                                 > texture.size()[1] as f32 / source_dimensions.1 as f32 * 1.01)
@@ -2811,12 +2710,12 @@ impl App {
                             source_shown,
                             rect,
                             texture.id(),
-                            self.view_rotation,
+                            self.view.rotation,
                         );
                     } else {
-                        self.view_rotation.paint(
+                        self.view.rotation.paint(
                             ui.painter(),
-                            self.editor.texture.as_ref().unwrap_or(texture).id(),
+                            self.edits.editor.texture.as_ref().unwrap_or(texture).id(),
                             source_shown,
                             Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
                             shown.center(),
@@ -2832,17 +2731,17 @@ impl App {
                             // Keep the resize handles clickable just outside the border.
                             if !selection_rect.expand(10.0).contains(pointer) {
                                 view_selection = None;
-                                self.lossless = false;
-                                self.drag_start = None;
+                                self.edits.lossless = false;
+                                self.edits.drag_start = None;
                             }
                         }
                     }
                     let mut free_selection_started = false;
                     if !editing
-                        && !self.fullscreen
-                        && !self.busy
-                        && self.loading.is_none()
-                        && matches!(self.fit, Fit::Large | Fit::All)
+                        && !self.chrome.fullscreen
+                        && !self.background.busy
+                        && self.document.loading.is_none()
+                        && matches!(self.view.fit, Fit::Large | Fit::All)
                         && response.drag_started_by(egui::PointerButton::Primary)
                     {
                         if let Some(origin) = ctx.input(|i| i.pointer.press_origin()) {
@@ -2867,12 +2766,13 @@ impl App {
                                     w: 1,
                                     h: 1,
                                 };
-                                if !(self.editor.enabled && self.editor.tool == paint::Tool::Crop) {
+                                if !(self.edits.editor.enabled && self.edits.editor.tool == paint::Tool::Crop)
+                                {
                                     view_ratio = None;
                                 }
-                                self.lossless = false;
+                                self.edits.lossless = false;
                                 view_selection = Some(crop);
-                                self.drag_start = Some((origin, crop, 0));
+                                self.edits.drag_start = Some((origin, crop, 0));
                                 free_selection_started = true;
                             }
                         }
@@ -2960,7 +2860,7 @@ impl App {
                                 "{} × {}{}",
                                 c.w,
                                 c.h,
-                                if self.lossless {
+                                if self.edits.lossless {
                                     format!(" · JPEG sem perdas · proporção {actual:.4}")
                                 } else {
                                     String::new()
@@ -3019,7 +2919,7 @@ impl App {
                                     } else {
                                         None
                                     };
-                                    self.drag_start = Some((
+                                    self.edits.drag_start = Some((
                                         p,
                                         c,
                                         corner.map(|n| n as u8 + 2).or(edge).unwrap_or(if sel.contains(p) {
@@ -3032,7 +2932,7 @@ impl App {
                             }
                             if response.dragged_by(egui::PointerButton::Primary) {
                                 if let (Some((start, original, kind)), Some(p)) =
-                                    (self.drag_start, response.interact_pointer_pos())
+                                    (self.edits.drag_start, response.interact_pointer_pos())
                                 {
                                     let dx = ((p.x - start.x) / sx).round() as i64;
                                     let dy = ((p.y - start.y) / sy).round() as i64;
@@ -3094,15 +2994,15 @@ impl App {
                                 }
                             }
                         } else if response.dragged() {
-                            self.pan += ctx.input(|i| i.pointer.delta());
+                            self.view.pan += ctx.input(|i| i.pointer.delta());
                         }
                         if response.drag_stopped() {
-                            self.drag_start = None;
+                            self.edits.drag_start = None;
                         }
-                        self.selection = view_selection
-                            .map(|c| self.view_rotation.inverse().crop(c.bounded(w, h), (w, h)));
-                        self.ratio =
-                            view_ratio.map(|r| if self.view_rotation.swapped() { 1.0 / r } else { r });
+                        self.edits.selection = view_selection
+                            .map(|c| self.view.rotation.inverse().crop(c.bounded(w, h), (w, h)));
+                        self.edits.ratio =
+                            view_ratio.map(|r| if self.view.rotation.swapped() { 1.0 / r } else { r });
                         self.align_selection();
                     }
                     if editing {
@@ -3111,7 +3011,7 @@ impl App {
                     if response.hovered() {
                         let (scroll, modifiers) = ctx.input(|i| (i.raw_scroll_delta.y, i.modifiers));
                         if scroll != 0.0 {
-                            match model::wheel_action(self.wheel_fit, modifiers.ctrl, modifiers.alt) {
+                            match model::wheel_action(self.view.wheel_fit, modifiers.ctrl, modifiers.alt) {
                                 model::WheelAction::Zoom => {
                                     if let Some(pointer) = ctx.input(|i| i.pointer.hover_pos()) {
                                         self.zoom_at_pointer(
@@ -3121,10 +3021,10 @@ impl App {
                                     }
                                 }
                                 model::WheelAction::Pan => {
-                                    self.pan.y = (self.pan.y + scroll).clamp(-limit.y, limit.y)
+                                    self.view.pan.y = (self.view.pan.y + scroll).clamp(-limit.y, limit.y)
                                 }
                                 model::WheelAction::Navigate => {
-                                    if !self.editor.enabled {
+                                    if !self.edits.editor.enabled {
                                         self.navigate(if scroll > 0.0 { -1 } else { 1 });
                                     }
                                 }
@@ -3134,13 +3034,13 @@ impl App {
                     if !editing && response.double_clicked() {
                         self.toggle_fullscreen(ctx);
                     }
-                    if !(editing && (self.editor.suppress_context || ctx.input(|i| i.modifiers.alt))) {
+                    if !(editing && (self.edits.editor.suppress_context || ctx.input(|i| i.modifiers.alt))) {
                         response.context_menu(|ui| {
                             self.menu_visuals(ui);
-                            if self.loading.is_some() || self.editor.pending() {
+                            if self.document.loading.is_some() || self.edits.editor.pending() {
                                 ui.disable();
                             }
-                            if self.fullscreen {
+                            if self.chrome.fullscreen {
                                 if item(ui, "Sair da tela cheia", "") {
                                     self.toggle_fullscreen(ctx);
                                 }
@@ -3153,24 +3053,24 @@ impl App {
                                 });
                                 if item(
                                     ui,
-                                    if self.slide {
+                                    if self.slideshow.active {
                                         "Parar apresentação"
                                     } else {
                                         "Iniciar apresentação"
                                     },
                                     "Ctrl+W",
                                 ) {
-                                    self.slide = !self.slide;
-                                    self.last_slide = Instant::now();
+                                    self.slideshow.active = !self.slideshow.active;
+                                    self.slideshow.last_advance = Instant::now();
                                 }
                                 if item(ui, "Fechar programa", "") {
                                     self.close_program(ctx);
                                 }
                                 ui.separator();
                                 self.view_rotation_menu(ui);
-                                ui.add_enabled_ui(!self.files.is_empty(), |ui| {
+                                ui.add_enabled_ui(!self.document.files.is_empty(), |ui| {
                                     if item(ui, "Ir para imagem", "") {
-                                        self.dialog = Some(Dialog::GoTo(String::new(), true));
+                                        self.feedback.dialog = Some(Dialog::GoTo(String::new(), true));
                                     }
                                 });
                                 return;
@@ -3178,16 +3078,16 @@ impl App {
                             ui.menu_button(t("Recortar"), |ui| {
                                 self.crop_choices(ui, false);
                             });
-                            if self.jpeg.is_some() {
-                                ui.add_enabled_ui(!self.dirty, |ui| {
+                            if self.document.jpeg.is_some() {
+                                ui.add_enabled_ui(!self.edits.dirty, |ui| {
                                     ui.menu_button(t("Recorte JPEG"), |ui| {
                                         self.crop_choices(ui, true);
                                     });
                                 });
                             }
                             if !editing
-                                && !self.busy
-                                && self.selection.is_some()
+                                && !self.background.busy
+                                && self.edits.selection.is_some()
                                 && item(ui, "Inverter proporção", "")
                             {
                                 self.invert_crop_ratio();
@@ -3200,17 +3100,17 @@ impl App {
                             }
                             ui.separator();
                             self.view_rotation_menu(ui);
-                            ui.add_enabled_ui(!self.files.is_empty(), |ui| {
+                            ui.add_enabled_ui(!self.document.files.is_empty(), |ui| {
                                 if item(ui, "Ir para imagem", "") {
-                                    self.dialog = Some(Dialog::GoTo(String::new(), true));
+                                    self.feedback.dialog = Some(Dialog::GoTo(String::new(), true));
                                 }
                             });
                         });
                     }
-                } else if !self.busy
-                    && self.loading.is_none()
-                    && self.error.is_none()
-                    && self.dialog.is_none()
+                } else if !self.background.busy
+                    && self.document.loading.is_none()
+                    && self.feedback.error.is_none()
+                    && self.feedback.dialog.is_none()
                 {
                     egui::Area::new(egui::Id::new("welcome"))
                         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
@@ -3242,7 +3142,7 @@ impl App {
                             });
                         });
                 }
-                if self.fullscreen && self.settings.show_art_title {
+                if self.chrome.fullscreen && self.settings.show_art_title {
                     let title = self.display_name();
                     let [r, g, b] = self.settings.title_color;
                     let color = Color32::from_rgb(r, g, b);
@@ -3270,7 +3170,7 @@ impl App {
                     );
                     ui.painter().galley(bounds.min, galley, color);
                 }
-                if let Some((label, started)) = &self.zoom_notice {
+                if let Some((label, started)) = &self.view.zoom_notice {
                     if started.elapsed() < Duration::from_secs(3) {
                         egui::Area::new(egui::Id::new("zoom_notice"))
                             .anchor(egui::Align2::CENTER_TOP, Vec2::new(0.0, 70.0))
@@ -3301,14 +3201,16 @@ impl App {
                         );
                     }
                 }
-                if self.busy
+                if self.background.busy
                     || self
+                        .document
                         .loading
                         .as_ref()
                         .map(|(_, t)| t.elapsed() > Duration::from_millis(250))
                         .unwrap_or(false)
                 {
                     let text = self
+                        .background
                         .batch_progress
                         .map(|(n, t)| format!("Convertendo {n}/{t}"))
                         .unwrap_or_else(|| "Processando".into());
@@ -3319,7 +3221,7 @@ impl App {
                         egui::FontId::proportional(14.0),
                         Color32::WHITE,
                     );
-                } else if let Some((s, t)) = &self.notice {
+                } else if let Some((s, t)) = &self.feedback.notice {
                     if t.elapsed() < Duration::from_secs(4) {
                         ui.painter().text(
                             rect.left_bottom() + Vec2::new(12.0, -12.0),
@@ -3334,22 +3236,22 @@ impl App {
     }
 
     fn dialogs(&mut self, ctx: &egui::Context) {
-        if let Some(e) = self.error.clone() {
+        if let Some(e) = self.feedback.error.clone() {
             egui::Modal::new(egui::Id::new("error-dialog"))
                 .frame(egui::Frame::window(&ctx.style()).inner_margin(16.0).corner_radius(8))
                 .show(ctx, |ui| {
                     ui.set_width(480.0);
                     if dialog_header(ui, "Aviso") {
-                        self.error = None;
+                        self.feedback.error = None;
                     }
                     ui.label(t(&e));
                     if ui.button(t("OK")).clicked() {
-                        self.error = None;
+                        self.feedback.error = None;
                     }
                 });
             return;
         }
-        let Some(mut dialog) = self.dialog.take() else {
+        let Some(mut dialog) = self.feedback.dialog.take() else {
             return;
         };
         let mut keep = true;
@@ -3408,25 +3310,25 @@ impl App {
                     ui.horizontal(|ui| {
                         let wait=ui.button(t("Aguardar"));
                         if !*close_selected {wait.request_focus();}
-                        if wait.clicked() || (enter && !*close_selected) {self.saves.wait();}
+                        if wait.clicked() || (enter && !*close_selected) {self.background.saves.wait();}
                         let close=ui.button(t("Fechar mesmo assim"));
                         if *close_selected {close.request_focus();}
                         if close.clicked() || (enter && *close_selected) {
-                            self.force_close=true;keep=false;
+                            self.background.force_close=true;keep=false;
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     });
-                    if self.saves.waiting() {ui.small(t("O programa fechará quando o salvamento terminar."));}
+                    if self.background.saves.waiting() {ui.small(t("O programa fechará quando o salvamento terminar."));}
                 },
                 Dialog::GoTo(number,focus) => {
                     ui.set_width(340.0);
-                    ui.label(format!("{}: 1–{}",t("Número da imagem"),self.files.len()));
+                    ui.label(format!("{}: 1–{}",t("Número da imagem"),self.document.files.len()));
                     let enter=ctx.input_mut(|i|i.consume_key(egui::Modifiers::NONE,Key::Enter));
                     let response=ui.add(egui::TextEdit::singleline(number).desired_width(140.0));
                     if *focus {response.request_focus();*focus=false;}
-                    let destination=number.trim().parse::<usize>().ok().filter(|n|*n>=1 && *n<=self.files.len());
+                    let destination=number.trim().parse::<usize>().ok().filter(|n|*n>=1 && *n<=self.document.files.len());
                     if ui.add_enabled(destination.is_some(),egui::Button::new(t("Ir"))).clicked() || (enter && destination.is_some()) {
-                        if let Some(destination)=destination {self.navigate(destination as isize-1-self.index as isize);keep=false;}
+                        if let Some(destination)=destination {self.navigate(destination as isize-1-self.document.index as isize);keep=false;}
                     }
                 }
                 Dialog::Unsaved { action, cancel_selected } => {
@@ -3439,12 +3341,12 @@ impl App {
                         if !*cancel_selected { discard.request_focus(); }
                         if discard.clicked() || (enter && !*cancel_selected) {
                             keep = false;
-                            self.dirty = false;
+                            self.edits.dirty = false;
                             if let Some(action) = action.take() {
                                 match action {
                                     PendingAction::Open(p) => self.open(p),
                                     PendingAction::Load(p) => {
-                                        self.index = self.files.iter().position(|f| f == &p).unwrap_or(self.index);
+                                        self.document.index = self.document.files.iter().position(|f| f == &p).unwrap_or(self.document.index);
                                         self.request_load(p);
                                     },
                                     PendingAction::Navigate(delta) => self.navigate(delta),
@@ -3480,7 +3382,7 @@ impl App {
                             if button.clicked() || (enter && *selected==n) {
                                 keep=false;
                                 match n {
-                                    0=>{self.index=0;self.request_load(self.files[0].clone());self.last_slide=Instant::now();},
+                                    0=>{self.document.index=0;self.request_load(self.document.files[0].clone());self.slideshow.last_advance=Instant::now();},
                                     1=>self.choose_open(),
                                     _=>{}
                                 }
@@ -3552,7 +3454,7 @@ impl App {
                     if tab{*cancel_selected = !*cancel_selected;}
                     ui.set_width(440.0);
                     ui.label(egui::RichText::new(t(if *permanent{"Excluir permanentemente este arquivo?"}else{"Enviar este arquivo à lixeira?"})).size(18.0).strong());
-                    if let Some(p)=&self.path{dialog_file(ui,p);}
+                    if let Some(p)=&self.document.path{dialog_file(ui,p);}
                     ui.add_space(4.0);
                     ui.separator();
                     ui.horizontal(|ui|{
@@ -3570,12 +3472,12 @@ impl App {
                 Dialog::Information=>{
                     ui.set_width(information_width);
                     if ui.button(t("Copiar tudo")).clicked(){
-                        let text=self.image_info.iter().map(|(key,value)|format!("{}:\n{}",t(key),information_panel::display_value(key,value))).collect::<Vec<_>>().join("\n\n");
+                        let text=self.document.image_info.iter().map(|(key,value)|format!("{}:\n{}",t(key),information_panel::display_value(key,value))).collect::<Vec<_>>().join("\n\n");
                         match arboard::Clipboard::new().and_then(|mut clipboard|clipboard.set_text(text)){Ok(())=>self.toast(t("Metadados copiados.")),Err(e)=>self.fail(e.to_string())}
                     }
                     ui.separator();
                     egui::ScrollArea::vertical().max_height(information_height).auto_shrink([false,true]).show(ui,|ui|{
-                        match information_panel::show(ui,&self.image_info,self.busy) {
+                        match information_panel::show(ui,&self.document.image_info,self.background.busy) {
                             Some(information_panel::Action::Copy(text))=>{match arboard::Clipboard::new().and_then(|mut clipboard|clipboard.set_text(text)){Ok(())=>self.toast(t("Conteúdo de IA copiado.")),Err(e)=>self.fail(e.to_string())}},
                             Some(information_panel::Action::SaveAiWebp)=>self.export_ai_webp(),
                             None=>{},
@@ -3602,7 +3504,7 @@ impl App {
                             });
                     }
                     ui.separator();
-                    if self.path.is_some() || self.book.is_some() {
+                    if self.document.path.is_some() || self.document.book.is_some() {
                         ui.checkbox(preserve_metadata,t("Preservar metadados"));
                     }
                     if ui.button(t("Salvar")).clicked() {
@@ -3612,20 +3514,20 @@ impl App {
                         }
                         keep = false;
                     }
-                    if let Some(path)=self.path.clone() {
-                        if ui.button(t("Salvar no formato original")).clicked(){self.dialog=Some(Dialog::SaveOriginal(path));keep=false;}
+                    if let Some(path)=self.document.path.clone() {
+                        if ui.button(t("Salvar no formato original")).clicked(){self.feedback.dialog=Some(Dialog::SaveOriginal(path));keep=false;}
                     }
                 },
                 Dialog::SaveOriginal(path)=>{
                     ui.set_width(440.0);ui.label(t("Substituir o arquivo atual pelas alterações?"));dialog_file(ui,path);
                     ui.small(t("O formato real será mantido. Formatos com perdas serão recomprimidos e os metadados serão removidos."));
                     if ui.button(t("Salvar")).clicked(){
-                        if let Some(pixels)=self.image.clone(){let path=path.clone();let quality=match path.extension().and_then(|ext|ext.to_str()).map(str::to_ascii_lowercase).as_deref(){
+                        if let Some(pixels)=self.document.image.clone(){let path=path.clone();let quality=match path.extension().and_then(|ext|ext.to_str()).map(str::to_ascii_lowercase).as_deref(){
                                 Some("webp")=>self.settings.webp_quality,
                                 Some("jxl")=>self.settings.jxl_quality,
                                 _=>self.settings.jpeg_quality,
-                            };self.busy=true;self.saves.begin();
-                            self.jobs.spawn(move||{let result=image_details::save_original(&pixels,&path,quality);Message::Saved(path,result)});}
+                            };self.background.busy=true;self.background.saves.begin();
+                            self.background.jobs.spawn(move||{let result=image_details::save_original(&pixels,&path,quality);Message::Saved(path,result)});}
                         keep=false;
                     }
                 },
@@ -3643,13 +3545,13 @@ impl App {
                                 (SettingsPage::Language, "Idioma"),
                                 (SettingsPage::Shortcuts, "Atalhos"),
                             ] {
-                                ui.selectable_value(&mut self.settings_page, page, t(label));
+                                ui.selectable_value(&mut self.feedback.settings_page, page, t(label));
                             }
                         });
                         ui.add_sized([1.0,400.0],egui::Separator::default().vertical());
                         ui.allocate_ui_with_layout(Vec2::new(560.0,400.0),egui::Layout::top_down(egui::Align::Min),|ui|{
                             egui::ScrollArea::vertical().max_height(400.0).show(ui,|ui|{
-                                match self.settings_page {
+                                match self.feedback.settings_page {
                                     SettingsPage::Appearance => {
                                         ui.heading(t("Aparência"));ui.separator();
                                         ui.checkbox(&mut self.settings.checkerboard,t("Fundo quadriculado para transparência"));
@@ -3682,7 +3584,7 @@ impl App {
                                     }
                                     SettingsPage::Fullscreen => {
                                         ui.heading(t("Tela cheia / Apresentação"));ui.separator();ui.label(t("Modo de zoom (1–7)"));
-                                        for (label,fit) in FITS {if ui.radio(self.wheel_fit==fit,t(label)).clicked(){self.set_fit(fit);}}
+                                        for (label,fit) in FITS {if ui.radio(self.view.wheel_fit==fit,t(label)).clicked(){self.set_fit(fit);}}
                                         ui.separator();
                                         ui.horizontal(|ui|{ui.label(t("Cor da tela"));preferences::color_button(ui,&t("Escolher"),&mut self.settings.screen_color);});
                                         ui.horizontal(|ui|{ui.label(t("Cor do título em tela cheia"));preferences::color_button(ui,&t("Escolher"),&mut self.settings.title_color);});
@@ -3691,7 +3593,7 @@ impl App {
                                         ui.horizontal(|ui|{ui.label(t("Posição do texto"));for (i,name) in ["Topo","Meio","Embaixo"].iter().enumerate(){ui.radio_value(&mut self.settings.title_position,i as u8,t(name));}});
                                         ui.horizontal(|ui|{ui.label(t("Alinhamento do texto"));for (i,name) in ["Esquerda","Centro","Direita"].iter().enumerate(){ui.radio_value(&mut self.settings.title_alignment,i as u8,t(name));}});
                                         ui.checkbox(&mut self.settings.show_art_title,t("Mostrar título da arte (T, somente em tela cheia)"));
-                                        ui.checkbox(&mut self.hide_cursor,t("Ocultar cursor em tela cheia (F11)"));
+                                        ui.checkbox(&mut self.chrome.hide_cursor,t("Ocultar cursor em tela cheia (F11)"));
                                         ui.horizontal(|ui|{ui.label(t("Intervalo da apresentação"));ui.add(egui::DragValue::new(&mut self.settings.slide_seconds).range(1.0..=30.0).speed(0.5));ui.label(t("segundos"));});
                                     }
                                     SettingsPage::Export => {
@@ -3745,7 +3647,7 @@ impl App {
  ui.label(t("Este gatinho se chama Lume."));
  ui.label(t("Criado por flavw · CC0 1.0"));
  });});ui.add_space(8.0);
- if ui.button(t("Dependências")).clicked(){self.dialog=Some(Dialog::Dependencies);keep=false;}
+ if ui.button(t("Dependências")).clicked(){self.feedback.dialog=Some(Dialog::Dependencies);keep=false;}
  }
                 Dialog::Help=>{
                     ui.set_width(650.0);
@@ -3790,8 +3692,8 @@ impl App {
                 },
                 Dialog::Search(query)=>{
                     ui.set_width(480.0);ui.add(egui::TextEdit::singleline(query).desired_width(f32::INFINITY).hint_text(t("Parte do nome do arquivo")));
-                    let q=query.to_lowercase();let matches:Vec<_>=self.files.iter().enumerate().filter(|(_,p)|p.file_name().unwrap_or_default().to_string_lossy().to_lowercase().contains(&q)).map(|(n,p)|(n,p.file_name().unwrap_or_default().to_string_lossy().into_owned())).collect();
-                    egui::ScrollArea::vertical().max_height(360.0).show(ui,|ui|{for(n,name)in matches{if ui.add_sized([ui.available_width(),30.0],egui::Button::new(name)).clicked(){self.navigate(n as isize-self.index as isize);keep=false;}}});
+                    let q=query.to_lowercase();let matches:Vec<_>=self.document.files.iter().enumerate().filter(|(_,p)|p.file_name().unwrap_or_default().to_string_lossy().to_lowercase().contains(&q)).map(|(n,p)|(n,p.file_name().unwrap_or_default().to_string_lossy().into_owned())).collect();
+                    egui::ScrollArea::vertical().max_height(360.0).show(ui,|ui|{for(n,name)in matches{if ui.add_sized([ui.available_width(),30.0],egui::Button::new(name)).clicked(){self.navigate(n as isize-self.document.index as isize);keep=false;}}});
                 },
                 Dialog::Panorama { files, vertical, gap, color } => {
                     ui.set_width(520.0);
@@ -3800,9 +3702,9 @@ impl App {
                             .add_filter(t("Imagens"), &["jpg","jpeg","png","webp","avif","gif","bmp","tif","tiff","heic","ico","svg","svgz"])
                             .pick_files() { files.extend(selected.into_iter().map(panorama::Input::File)); }
                     }
-                    if ui.add_enabled(self.image.is_some(), egui::Button::new(t("Adicionar imagem aberta"))).clicked() {
-                        if let Some(pixels) = &self.image {
-                            files.push(panorama::Input::Opened { pixels: pixels.clone(), name: self.path.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| t("Documento em memória")) });
+                    if ui.add_enabled(self.document.image.is_some(), egui::Button::new(t("Adicionar imagem aberta"))).clicked() {
+                        if let Some(pixels) = &self.document.image {
+                            files.push(panorama::Input::Opened { pixels: pixels.clone(), name: self.document.path.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| t("Documento em memória")) });
                         }
                     }
                     ui.label(t("A ordem abaixo define a sequência das imagens."));
@@ -3827,8 +3729,8 @@ impl App {
                     let parsed_gap=gap.trim().parse::<u32>().ok().filter(|n| *n <= 10000);
                     if ui.add_enabled(files.len() >= 2 && parsed_gap.is_some(),egui::Button::new(t("Criar panorama"))).clicked() {
                         let (files,vertical,gap,color) = (files.clone(),*vertical,parsed_gap.unwrap(),*color);
-                        self.busy = true;
-                        self.jobs.spawn(move || Message::Panorama(panorama::create(&files,vertical,gap,color)));
+                        self.background.busy = true;
+                        self.background.jobs.spawn(move || Message::Panorama(panorama::create(&files,vertical,gap,color)));
                         keep = false;
                     }
                 },
@@ -3837,7 +3739,7 @@ impl App {
                     egui::ScrollArea::vertical().max_height(500.0).show(ui,|ui| {
                     ui.label(format!("{} {}",files.len(),t("imagens selecionadas")));
                     if ui.button(t("Selecionar imagens")).clicked(){if let Some(f)=platform::file_dialog().pick_files(){*files=f;}}
-                    if ui.button(t("Usar imagens da pasta atual")).clicked(){*files=self.files.clone();}
+                    if ui.button(t("Usar imagens da pasta atual")).clicked(){*files=self.document.files.clone();}
                     ui.label(format!("{}: {}",t("Destino"),dest.display()));
                     if ui.button(t("Escolher pasta de saída")).clicked(){if let Some(p)=platform::file_dialog().pick_folder(){*dest=p;}}
                     ui.checkbox(convert,t("Converter imagens"));
@@ -3893,9 +3795,9 @@ impl App {
             ui.add_space(4.0);
         });
         if keep {
-            self.dialog = Some(dialog);
+            self.feedback.dialog = Some(dialog);
         } else if matches!(dialog, Dialog::Saving { .. }) {
-            self.saves.cancel_wait();
+            self.background.saves.cancel_wait();
         }
     }
 }
@@ -3982,281 +3884,6 @@ fn item(ui: &mut egui::Ui, label: &str, shortcut: &str) -> bool {
         ui.close_menu();
     }
     clicked
-}
-
-impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        keymap::set_current(&self.settings.shortcuts);
-        let down = platform::pause_key_down();
-        if down && !self.pause_down && self.slide && ctx.input(|i| i.viewport().focused.unwrap_or(false)) {
-            self.paused = !self.paused;
-            self.last_slide = Instant::now();
-        }
-        self.pause_down = down;
-        i18n::set_language(self.settings.language);
-        match self.settings.theme {
-            Theme::Dark | Theme::Neon => ctx.set_theme(egui::ThemePreference::Dark),
-            Theme::Light => ctx.set_theme(egui::ThemePreference::Light),
-            Theme::System => ctx.set_theme(egui::ThemePreference::System),
-        }
-        let mut visuals =
-            if ctx.theme() == egui::Theme::Light { egui::Visuals::light() } else { egui::Visuals::dark() };
-        if self.settings.theme == Theme::Neon {
-            let [r, g, b] = self.settings.neon_color;
-            let neon = Color32::from_rgb(r, g, b);
-            visuals.panel_fill = Color32::BLACK;
-            visuals.window_fill = Color32::BLACK;
-            visuals.extreme_bg_color = Color32::BLACK;
-            visuals.window_stroke = Stroke::new(1.0_f32, neon);
-            visuals.widgets.hovered.fg_stroke.color = neon;
-            visuals.widgets.active.fg_stroke.color = neon;
-            visuals.selection.bg_fill = neon.gamma_multiply(0.4);
-            visuals.selection.stroke = Stroke::new(1.0_f32, Color32::WHITE);
-            visuals.hyperlink_color = neon;
-            visuals.widgets.inactive.bg_fill = Color32::from_rgb(12, 20, 18);
-            visuals.widgets.hovered.bg_fill = neon.gamma_multiply(0.25);
-            visuals.widgets.active.bg_fill = neon.gamma_multiply(0.4);
-        }
-        ctx.set_visuals(visuals);
-        if ctx.input(|i| i.viewport().close_requested())
-            && !self.force_close
-            && (self.saves.active() || self.dirty)
-        {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            if self.saves.active() || !matches!(self.dialog, Some(Dialog::Unsaved { .. })) {
-                self.close_program(ctx);
-            }
-        }
-        self.pixel_ratio = ctx.pixels_per_point();
-        self.messages(ctx);
-        if self.editor.text.is_some() {
-            let typing = ctx.wants_keyboard_input();
-            ctx.input_mut(|i| {
-                if i.consume_key(egui::Modifiers::NONE, Key::Escape) {
-                    self.editor.text.as_mut().unwrap().action = Some(false);
-                } else if i.consume_key(egui::Modifiers::CTRL, Key::Enter)
-                    || (!typing && i.consume_key(egui::Modifiers::NONE, Key::Enter))
-                {
-                    self.editor.text.as_mut().unwrap().action = Some(true);
-                }
-            });
-        } else if self.editor.floating.is_some() {
-            ctx.input_mut(|i| {
-                if i.consume_key(egui::Modifiers::NONE, Key::Escape) {
-                    self.editor.selection_action = Some(false);
-                } else if i.consume_key(egui::Modifiers::NONE, Key::Enter) {
-                    self.editor.selection_action = Some(true);
-                }
-            });
-        } else if self.editor.tool == paint::Tool::Select
-            && self.editor.start.is_some()
-            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape))
-        {
-            self.editor.reset_gesture();
-        } else if self.editor.start.is_none() {
-            self.shortcuts(ctx);
-        }
-        if !self.fullscreen {
-            self.fullscreen_chrome_last = None;
-            self.fullscreen_chrome_opacity = 0.0;
-            ctx.animate_bool_with_time(egui::Id::new("fullscreen_chrome_fade"), false, 0.0);
-            self.menus(ctx);
-            self.toolbar(ctx);
-            self.status_bar(ctx);
-        } else {
-            let now = Instant::now();
-            let pointer = ctx.input(|i| i.pointer.hover_pos());
-            let corner = pointer.is_some_and(|p| p.x <= 32.0 && p.y <= 32.0 && p.x >= 0.0 && p.y >= 0.0);
-            let on_controls = self.fullscreen_chrome_opacity > 0.05
-                && pointer.is_some_and(|p| self.chrome_rect.expand(6.0).contains(p));
-            let popup = ctx.memory(|m| m.any_popup_open());
-            if corner || on_controls || (popup && self.fullscreen_chrome_last.is_some()) {
-                self.fullscreen_chrome_last = Some(now);
-            }
-            let visible = self
-                .fullscreen_chrome_last
-                .is_some_and(|last| now.duration_since(last) < Duration::from_secs(3));
-            self.fullscreen_chrome_opacity =
-                ctx.animate_bool_with_time(egui::Id::new("fullscreen_chrome_fade"), visible, 0.25);
-            if self.fullscreen_chrome_opacity > 0.01 {
-                self.menus(ctx);
-                self.toolbar(ctx);
-            }
-            if let Some(last) = self.fullscreen_chrome_last.filter(|_| visible) {
-                ctx.request_repaint_after(Duration::from_secs(3).saturating_sub(now.duration_since(last)));
-            }
-        }
-        if self.animation.is_some() && self.path.is_some() && !self.busy && self.loading.is_none() {
-            if !self.animation_paused && self.dialog.is_none() && self.selection.is_none() {
-                let now = Instant::now();
-                if now >= self.animation_deadline {
-                    let animation = self.animation.as_ref().unwrap();
-                    if self.animation_index + 1 == animation.frames.len() {
-                        self.animation_loops += 1;
-                        if animation.loops.is_some_and(|limit| self.animation_loops >= limit) {
-                            self.animation_paused = true;
-                        }
-                    }
-                    if !self.animation_paused {
-                        self.animation_index = (self.animation_index + 1) % animation.frames.len();
-                    }
-                    self.image = Some(animation.frames[self.animation_index].0.clone());
-                    self.animation_deadline = now + animation.frames[self.animation_index].1;
-                    self.has_alpha = self.image.as_ref().unwrap().pixels().any(|p| p[3] < 255);
-                    self.update_texture(ctx);
-                }
-                ctx.request_repaint_after(self.animation_deadline.saturating_duration_since(now));
-            } else {
-                self.animation_deadline =
-                    Instant::now() + self.animation.as_ref().unwrap().frames[self.animation_index].1;
-            }
-        }
-        self.editor.sync_crop(self.ratio, self.dimensions());
-        if !self.fullscreen {
-            let toolbar_height = if self.settings.show_toolbar { TOOLBAR_BUTTON_SIZE } else { 0.0 };
-            self.editor.panel(
-                ctx,
-                self.image.is_some() && !self.busy && self.loading.is_none(),
-                self.menu_bottom + toolbar_height,
-            );
-        }
-        if std::mem::take(&mut self.editor.text_requested) {
-            if let Some(image) = &self.image {
-                self.editor.text = Some(text_layer::TextLayer::new(image, self.editor.color));
-                self.selection = None;
-                self.slide = false;
-                self.animation_paused = true;
-                ctx.request_repaint();
-            }
-        }
-        if let Some(apply) = self.editor.text.as_mut().and_then(|text| text.action.take()) {
-            if let Some(text) = self.editor.text.take() {
-                if apply {
-                    if let (Some(im), Some(pixels)) = (
-                        self.image
-                            .clone()
-                            .filter(|im| text.image.upgrade().is_some_and(|source| Arc::ptr_eq(&source, im))),
-                        text.pixels,
-                    ) {
-                        self.busy = true;
-                        self.jobs.spawn(move || {
-                            let mut result = (*im).clone();
-                            image::imageops::overlay(
-                                &mut result,
-                                &*pixels,
-                                i64::from(text.position[0] - text.inset),
-                                i64::from(text.position[1] - text.inset),
-                            );
-                            Message::Painted(im, Ok(result))
-                        });
-                    }
-                }
-            }
-        }
-        if std::mem::take(&mut self.editor.crop_requested) {
-            if self.ratio.is_some() {
-                self.begin_crop(self.ratio, false);
-            } else {
-                self.lossless = false;
-                self.select_entire_image();
-            }
-        }
-        match self.editor.crop_ratio_requested.take() {
-            Some(editor::CropRatioRequest::Set(ratio)) => self.begin_crop(ratio, false),
-            Some(editor::CropRatioRequest::Invert) => self.invert_crop_ratio(),
-            None => {}
-        }
-        if let Some(apply) = self.editor.selection_action.take() {
-            if let Some(floating) = self.editor.floating.take() {
-                if apply && floating.offset != [0, 0] {
-                    if let Some(im) = self
-                        .image
-                        .clone()
-                        .filter(|im| floating.image.upgrade().is_some_and(|source| Arc::ptr_eq(&source, im)))
-                    {
-                        self.busy = true;
-                        self.jobs.spawn(move || {
-                            let pixels =
-                                paint::transfer(&im, floating.source, floating.offset, floating.copy);
-                            Message::Painted(im, Ok(pixels))
-                        });
-                    }
-                }
-            }
-            self.editor.reset_gesture();
-        }
-        self.canvas(ctx);
-        self.dialogs(ctx);
-        if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
-            if !self.busy && !self.editor.pending() && !matches!(self.dialog, Some(Dialog::Delete { .. })) {
-                self.open(p);
-            }
-        }
-        if self.slide
-            && !self.paused
-            && !self.busy
-            && self.loading.is_none()
-            && self.dialog.is_none()
-            && self.error.is_none()
-            && self.last_slide.elapsed().as_secs_f32() >= self.settings.slide_seconds
-        {
-            if self.index + 1 >= self.files.len() {
-                self.index = 0;
-                if let Some(p) = self.files.first().cloned() {
-                    self.request_load(p);
-                }
-            } else {
-                self.navigate(1);
-            }
-            self.last_slide = Instant::now();
-        }
-        ctx.set_cursor_icon(
-            if self.fullscreen
-                && self.hide_cursor
-                && self.dialog.is_none()
-                && self.fullscreen_chrome_opacity <= 0.01
-            {
-                egui::CursorIcon::None
-            } else {
-                egui::CursorIcon::Default
-            },
-        );
-        let (w, h) = self.dimensions();
-        let s = model::display_scale(
-            self.fit,
-            self.view_dimensions(),
-            (self.canvas.width(), self.canvas.height()),
-            self.zoom,
-            self.pixel_ratio,
-        )
-        .0;
-        let filename = self.display_name();
-        let title = if self.image.is_some() {
-            format!(
-                "{filename}{} · {w} × {h} · {:.0}%{} — LumeView",
-                if self.dirty { " *" } else { "" },
-                s * self.pixel_ratio * 100.0,
-                if self.files.is_empty() {
-                    String::new()
-                } else {
-                    format!(" · {}/{}", self.index + 1, self.files.len())
-                }
-            )
-        } else {
-            "LumeView".into()
-        };
-        ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
-        if self.busy
-            || self.loading.is_some()
-            || self.slide
-            || self.notice.as_ref().map(|(_, t)| t.elapsed() < Duration::from_secs(4)).unwrap_or(false)
-        {
-            ctx.request_repaint_after(Duration::from_millis(50));
-        }
-    }
-    fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        self.settings.save(storage);
-    }
 }
 
 fn cat_icon() -> egui::IconData {
