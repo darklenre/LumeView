@@ -101,6 +101,8 @@ cargo test --bin lumeview
 cargo clippy --bin lumeview -- -D warnings
 ```
 
+CI runs `cargo fmt --check`, clippy and the tests on Linux and Windows.
+
 ## Install on Arch Linux
 
 `packaging/arch/PKGBUILD` builds the `lumeview-git` package: the binary, a desktop entry registered for the supported image types and CBZ, and icons. ImageMagick and libjpeg-turbo are pulled in as dependencies. From that directory, run `makepkg -si`. File dialogs and printing use xdg-desktop-portal.

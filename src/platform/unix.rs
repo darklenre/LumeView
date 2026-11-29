@@ -97,8 +97,7 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
 pub const NATIVE_COLOR_DIALOG: bool = false;
 
 /// No system color dialog: `None`, and the caller shows egui's picker (never called here).
-pub fn pick_color(initial: [u8; 3]) -> Option<[u8; 3]> {
-    let _ = initial;
+pub fn pick_color(_initial: [u8; 3]) -> Option<[u8; 3]> {
     None
 }
 

@@ -1,6 +1,5 @@
 # Builds the Arch package from the tagged commit and publishes it as a GitHub release.
-# Runs on tags like v0.38.11-linux.2, or by hand / from sync-upstream.yml (tag pushes made with
-# GITHUB_TOKEN do not trigger workflows, so the sync job dispatches this one explicitly).
+# Runs on tags like v0.38.11-linux.2, or by hand for an existing tag.
 name: Release Linux package
 
 on:

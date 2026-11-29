@@ -21,8 +21,8 @@ pub fn stage_in(dir: &Path, suffix: &str) -> Result<tempfile::NamedTempFile> {
 /// Flush `staged` to disk and move it to `dest`.
 ///
 /// Staged files are created with mode 0600 on Unix, so afterwards the file gets the permissions
-/// of the file it replaced, or what direct creation would give (0666 minus umask). Permission
-/// handling is best effort and does nothing on other platforms.
+/// of the file it replaced, or what direct creation would give (0666 minus umask); see
+/// [`crate::platform::apply_published_mode`].
 pub fn publish(staged: tempfile::NamedTempFile, dest: &Path, collision: Collision) -> Result<()> {
     staged.as_file().sync_all()?;
     let replaced = std::fs::metadata(dest).ok().map(|m| m.permissions());
