@@ -1,6 +1,7 @@
-//! Fallback fonts for the interface. egui's built-in fonts have no CJK glyphs, so Chinese,
-//! Japanese and Korean text (common in AI prompts) rendered as boxes. The platform supplies
-//! covering system fonts, added after the built-in fonts so Latin text is unchanged.
+//! Fallback fonts for the interface. egui's built-in fonts have no CJK glyphs, so without a
+//! fallback Chinese, Japanese and Korean text (common in AI prompts) is drawn as boxes. The
+//! platform supplies covering system fonts, added after the built-in fonts so Latin text is
+//! unchanged.
 use eframe::egui;
 
 pub fn install(ctx: &egui::Context) {

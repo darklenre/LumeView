@@ -1,7 +1,7 @@
 //! Operating-system specific services behind a platform-neutral interface. `unix` and `windows`
 //! provide the same functions and constants; callers use them through this module.
 #[cfg(not(windows))]
-pub mod fontconfig;
+mod fontconfig;
 #[cfg(not(windows))]
 mod parent_window;
 #[cfg(not(windows))]
