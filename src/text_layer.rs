@@ -19,25 +19,56 @@ pub fn fonts() -> Vec<(String, PathBuf)> {
         ]
     };
     #[cfg(not(windows))]
-    let candidates = vec![
-        (
-            "DejaVu Sans",
-            PathBuf::from("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-        ),
-        (
-            "DejaVu Serif",
-            PathBuf::from("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"),
-        ),
-        (
-            "DejaVu Sans Mono",
-            PathBuf::from("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"),
-        ),
-    ];
+    let candidates: Vec<(String, PathBuf)> = {
+        static FONTS: std::sync::OnceLock<Vec<(String, PathBuf)>> = std::sync::OnceLock::new();
+        FONTS.get_or_init(unix_fonts).clone()
+    };
     candidates
         .into_iter()
         .filter(|(_, p)| p.is_file())
         .map(|(name, path)| (name.to_owned(), path))
         .collect()
+}
+/// Resolve sans, serif and monospace through fontconfig; distro font paths differ
+/// (Debian: truetype/dejavu, Arch: TTF or noto), so fixed paths are only a fallback.
+#[cfg(not(windows))]
+fn unix_fonts() -> Vec<(String, PathBuf)> {
+    let loadable = |path: &std::path::Path| {
+        path.extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| ["ttf", "otf", "ttc"].contains(&e.to_ascii_lowercase().as_str()))
+    };
+    let mut fonts: Vec<(String, PathBuf)> = Vec::new();
+    for generic in ["sans-serif", "serif", "monospace"] {
+        let Ok(output) = std::process::Command::new("fc-match")
+            .args(["-f", "%{family[0]}\n%{file}", generic])
+            .output()
+        else {
+            break;
+        };
+        let text = String::from_utf8_lossy(&output.stdout);
+        if let Some((family, file)) = text.split_once('\n') {
+            let path = PathBuf::from(file.trim());
+            if output.status.success() && loadable(&path) && !fonts.iter().any(|(_, p)| *p == path) {
+                fonts.push((family.trim().to_owned(), path));
+            }
+        }
+    }
+    if fonts.is_empty() {
+        for dir in ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/TTF", "/usr/share/fonts/dejavu"] {
+            for (name, file) in [
+                ("DejaVu Sans", "DejaVuSans.ttf"),
+                ("DejaVu Serif", "DejaVuSerif.ttf"),
+                ("DejaVu Sans Mono", "DejaVuSansMono.ttf"),
+            ] {
+                let path = PathBuf::from(dir).join(file);
+                if path.is_file() && !fonts.iter().any(|(n, _)| n == name) {
+                    fonts.push((name.to_owned(), path));
+                }
+            }
+        }
+    }
+    fonts
 }
 pub fn raster(
     font: &FontArc,
@@ -443,6 +474,21 @@ fn text_input(ui: &mut egui::Ui, text: &mut String) -> egui::Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(not(windows))]
+    #[test]
+    fn unix_fonts_resolve_through_fontconfig() {
+        let fontconfig = std::process::Command::new("fc-match")
+            .arg("sans-serif")
+            .output()
+            .is_ok_and(|o| o.status.success() && !o.stdout.is_empty());
+        if !fontconfig {
+            return;
+        }
+        let fonts = unix_fonts();
+        assert!(!fonts.is_empty(), "fontconfig is present but no font was resolved");
+        assert!(fonts.iter().all(|(name, path)| !name.is_empty() && path.is_file()));
+        assert!(fonts.iter().all(|(_, path)| FontArc::try_from_vec(std::fs::read(path).unwrap()).is_ok()));
+    }
     #[test]
     fn typing_field_and_font_selector_have_the_same_vertical_center() {
         let ctx = egui::Context::default();

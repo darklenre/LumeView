@@ -9,7 +9,9 @@ pub fn color_swatch(ui: &mut egui::Ui, label: &str, color: &mut [u8; 3]) {
 }
 fn color_control(ui: &mut egui::Ui, label: &str, color: &mut [u8; 3], swatch: bool) {
     ui.horizontal(|ui| {
+        #[cfg(windows)]
         let preview = egui::Color32::from_rgb(color[0], color[1], color[2]);
+        #[cfg(windows)]
         let text = if color.iter().map(|v| *v as u16).sum::<u16>() > 384 {
             egui::Color32::BLACK
         } else {
@@ -49,6 +51,7 @@ fn color_control(ui: &mut egui::Ui, label: &str, color: &mut [u8; 3], swatch: bo
         }
         #[cfg(not(windows))]
         {
+            let _ = swatch;
             ui.color_edit_button_srgb(color);
             if !label.is_empty(){ui.label(label);}
         }

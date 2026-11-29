@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=LumeView
+GenericName=Image Viewer
+GenericName[it]=Visualizzatore di immagini
+GenericName[pt]=Visualizador de imagens
+GenericName[es]=Visor de imágenes
+GenericName[fr]=Visionneuse d'images
+Comment=Minimalist image viewer and basic editor
+Comment[it]=Visualizzatore di immagini minimalista con editor di base
+Comment[pt]=Visualizador de imagens minimalista com editor básico
+Comment[es]=Visor de imágenes minimalista con editor básico
+Comment[fr]=Visionneuse d'images minimaliste avec éditeur de base
+Exec=lumeview %f
+Icon=lumeview
+Terminal=false
+StartupNotify=true
+StartupWMClass=LumeView
+Categories=Graphics;Viewer;RasterGraphics;2DGraphics;
+Keywords=image;photo;picture;viewer;comic;cbz;crop;paint;
+MimeType=image/jpeg;image/png;image/webp;image/jxl;image/avif;image/gif;image/bmp;image/tiff;image/x-icon;image/vnd.microsoft.icon;image/heic;image/heif;image/svg+xml;image/svg+xml-compressed;image/x-tga;image/x-dds;image/x-exr;image/x-hdr;image/jp2;image/qoi;image/vnd.zbrush.pcx;image/x-pict;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/x-portable-anymap;image/vnd.adobe.photoshop;image/x-xcf;image/x-adobe-dng;image/x-canon-cr2;image/x-canon-cr3;image/x-canon-crw;image/x-nikon-nef;image/x-nikon-nrw;image/x-sony-arw;image/x-fuji-raf;image/x-olympus-orf;image/x-panasonic-rw2;image/x-samsung-srw;image/x-pentax-pef;image/wmf;image/emf;application/vnd.comicbook+zip;application/x-cbz;

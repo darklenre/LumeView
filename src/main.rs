@@ -344,6 +344,7 @@ struct App {
     fullscreen_chrome_opacity: f32,
     chrome_rect: Rect,
     hide_cursor: bool,
+    #[cfg_attr(not(windows), allow(dead_code))] // Pause key is read through Win32 only.
     pause_down: bool,
     dialog: Option<Dialog>,
     settings_page: SettingsPage,
@@ -3195,7 +3196,8 @@ impl App {
                                         ui.heading(t("Atalhos personalizáveis"));ui.separator();
                                         ui.label(t("Digite a tecla ou combinação, por exemplo Alt+K ou Ctrl+Shift+R."));
                                         ui.small(t("Navegação, área de transferência, Esc e Enter mantêm os atalhos padrão."));
-                                        for (action,default) in keymap::ACTIONS {
+                                        // TODO(linux): printing is Windows-only; drop this filter once Linux printing exists.
+                                        for (action,default) in keymap::ACTIONS.iter().filter(|(_,default)|cfg!(windows)||*default!="Ctrl+P") {
                                             ui.horizontal(|ui| {
                                                 ui.add_sized([255.0,24.0],egui::Label::new(t(action)));
                                                 let value=self.settings.shortcuts.entry((*default).into()).or_insert_with(||(*default).into());
@@ -3261,7 +3263,7 @@ impl App {
                             ("Ctrl+H","Tamanho original"),("Ctrl+G","Escala de cinza"),("Ctrl+R","Redimensionar"),("Ctrl+F","Procurar na pasta"),
                             ("Ctrl+M","Imagem aleatória"),("Ctrl+N","Abrir em outra janela"),("Ctrl+W","Iniciar / parar apresentação"),
                             ("Pause (Windows)","Pausar apresentação; outra tecla continua"),
-                        ]{
+                        ].into_iter().filter(|(k,_)|cfg!(windows)||!matches!(*k,"Ctrl+P"|"Pause (Windows)")){
                             ui.horizontal_wrapped(|ui|{icons::shortcut(ui,&keymap::current_label(&t(k)));ui.label(t(v));});
                             if k=="Page Down / Page Up" {
                                 art_bounds=Some(Rect::from_min_size(
@@ -3723,6 +3725,9 @@ fn main() -> eframe::Result<()> {
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
                 .with_icon(cat_icon())
+                // Wayland/X11: matches LumeView.desktop so compositors show the right name and icon.
+                // eframe also derives the settings directory from it, so keep it equal to the app name.
+                .with_app_id("LumeView")
                 .with_inner_size([1100.0, 780.0])
                 .with_min_inner_size([480.0, 320.0]),
             ..Default::default()

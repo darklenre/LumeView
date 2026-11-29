@@ -100,6 +100,10 @@ cargo test --bin lumeview
 cargo clippy --bin lumeview -- -D warnings
 ```
 
+## Install on Arch Linux
+
+`packaging/arch/PKGBUILD` builds the `lumeview-git` package: the binary, a desktop entry registered for the supported image types and CBZ, and icons. ImageMagick and libjpeg-turbo are pulled in as dependencies. From that directory, run `makepkg -si`. Printing is not yet available on Linux.
+
 ## Build the Windows EXE installer
 
 After building the release executable, run `powershell -File installer/build.ps1`. Place the ImageMagick and jpegtran distributions under `tools/` first. The script creates `LumeView-Setup.exe`; `/S` enables silent installation. See [installer exit codes](installer/STORE-INSTALLER.md).

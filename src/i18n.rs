@@ -34,6 +34,16 @@ pub fn system_language() -> Language {
         };
         if length > 1 { return language_for_locale(&String::from_utf16_lossy(&locale[..length as usize - 1])); }
     }
+    #[cfg(not(windows))]
+    {
+        // POSIX precedence: LC_ALL overrides LC_MESSAGES, which overrides LANG. "C"/"POSIX" mean no preference.
+        for name in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+            if let Some(value) = std::env::var(name).ok().filter(|v| !v.is_empty()) {
+                if value == "C" || value == "POSIX" || value.starts_with("C.") { break; }
+                return language_for_locale(&value);
+            }
+        }
+    }
     Language::English
 }
 
@@ -48,6 +58,9 @@ mod locale_tests {
         assert!(language_for_locale("fr-CA") == Language::French);
         assert!(language_for_locale("en-US") == Language::English);
         assert!(language_for_locale("ja-JP") == Language::English);
+        assert!(language_for_locale("it_IT.UTF-8") == Language::English);
+        assert!(language_for_locale("pt_BR.UTF-8") == Language::Portuguese);
+        assert!(language_for_locale("fr_FR@euro") == Language::French);
     }
 }
 

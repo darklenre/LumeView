@@ -18,6 +18,7 @@ pub fn quality_label(quality: u8) -> String {
     }
 }
 
+#[cfg(any(windows, test))]
 fn selected_format(index: u32) -> Format {
     match index {
         1 => Format::Jpeg,
@@ -26,6 +27,7 @@ fn selected_format(index: u32) -> Format {
         _ => Format::Webp,
     }
 }
+#[cfg(any(windows, test))]
 fn format_index(format: Format) -> u32 {
     match format {
         Format::Jpeg => 1,

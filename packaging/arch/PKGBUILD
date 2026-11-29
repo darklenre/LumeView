@@ -1,0 +1,76 @@
+# Builds LumeView from the Linux-enabled fork (upstream: https://github.com/flavw/LumeView).
+pkgname=lumeview-git
+_name=LumeView
+pkgver=0.38.11
+pkgrel=1
+pkgdesc="Minimalist image viewer and basic image editor (CBZ comics, cropping, AI metadata)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/darklenre/LumeView"
+license=('CC0-1.0')
+depends=(
+  'gcc-libs' 'glibc' 'fontconfig' 'hicolor-icon-theme'
+  # loaded at runtime by winit/glow
+  'libglvnd' 'libxkbcommon' 'wayland' 'libx11' 'libxcursor' 'libxi' 'libxrandr'
+  # external tools: non-native formats, batch conversion, lossless JPEG crop/rotate
+  'imagemagick' 'libjpeg-turbo'
+)
+makedepends=('cargo' 'git')
+optdepends=(
+  'xdg-desktop-portal: open/save file dialogs'
+  'libjxl: JPEG XL support through ImageMagick'
+  'libheif: HEIC and AVIF support through ImageMagick'
+  'libraw: camera RAW support through ImageMagick'
+  'librsvg: SVG rendering through ImageMagick'
+)
+provides=('lumeview')
+conflicts=('lumeview')
+source=("$_name::git+https://github.com/darklenre/LumeView.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$_name"
+  local version
+  version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | tr -d '\r' | head -n1)
+  printf '%s.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd "$_name"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$_name"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release --bin lumeview
+
+  # The .ico holds PNG frames at 16, 24, 32, 48, 64, 128 and 256 px.
+  mkdir -p "$srcdir/icons"
+  local index=0 size
+  for size in 16 24 32 48 64 128 256; do
+    magick "assets/lumeview.ico[$index]" "$srcdir/icons/$size.png"
+    index=$((index + 1))
+  done
+}
+
+check() {
+  cd "$_name"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo test --frozen --release --bin lumeview
+}
+
+package() {
+  cd "$_name"
+  install -Dm755 target/release/lumeview "$pkgdir/usr/bin/lumeview"
+  install -Dm644 packaging/linux/LumeView.desktop "$pkgdir/usr/share/applications/LumeView.desktop"
+  local size
+  for size in 16 24 32 48 64 128 256; do
+    install -Dm644 "$srcdir/icons/$size.png" \
+      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/lumeview.png"
+  done
+  install -Dm644 README.md PRIVACY.md -t "$pkgdir/usr/share/doc/$pkgname"
+  install -Dm644 LICENSE THIRD_PARTY_LICENSES.txt -t "$pkgdir/usr/share/licenses/$pkgname"
+}

@@ -53,6 +53,7 @@ pub fn tool(name: &str) -> PathBuf {
 }
 
 pub(crate) fn command(name: &str) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut c = Command::new(tool(name));
     #[cfg(windows)]
     {
@@ -847,6 +848,8 @@ pub fn open_print_dialog(path: &Path) -> Result<()> {
         }
         Ok(())
     }
+    // TODO(linux): implement printing (e.g. CUPS via `lp`, or a GTK print dialog). Until then the
+    // menu item, Ctrl+P and its shortcut entries are hidden on non-Windows builds (see main.rs).
     #[cfg(not(windows))]
     {
         let _ = path;
