@@ -3,7 +3,9 @@
 #[cfg(not(windows))]
 pub mod fontconfig;
 #[cfg(not(windows))]
-pub mod parent_window;
+mod parent_window;
+#[cfg(not(windows))]
+mod print_portal;
 #[cfg(any(windows, test))]
 mod save_filter;
 #[cfg(not(windows))]

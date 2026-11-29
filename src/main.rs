@@ -24,7 +24,6 @@ mod panorama;
 mod platform;
 mod preferences;
 #[cfg(not(windows))]
-mod print;
 mod publish;
 mod remove;
 mod save_dialog;
@@ -301,10 +300,7 @@ enum Message {
     Panorama(backend::Result<RgbaImage>),
     Book(backend::Result<Arc<comic::Book>>),
     Export(backend::Result<()>),
-    #[cfg_attr(not(windows), allow(dead_code))] // Windows shell printing only.
-    Print(backend::Result<tempfile::TempPath>),
-    /// Linux portal printing finished: Ok(false) when the dialog was cancelled.
-    #[cfg_attr(windows, allow(dead_code))]
+    /// Printing finished: Ok(false) when the dialog was cancelled.
     Printed(backend::Result<bool>),
     Saved(PathBuf, backend::Result<()>),
     Information(backend::Result<Vec<(String, String)>>),
@@ -323,7 +319,6 @@ struct App {
     animation_loops: u32,
     animation_deadline: Instant,
     animation_paused: bool,
-    print_snapshots: Vec<tempfile::TempPath>,
     /// False on Wayland, where winit delivers no dropped files.
     file_drop: bool,
     pixel_ratio: f32,
@@ -417,7 +412,6 @@ impl App {
             animation_loops: 0,
             animation_deadline: Instant::now(),
             animation_paused: false,
-            print_snapshots: Vec::new(),
             file_drop: platform::supports_file_drop(cc),
             pixel_ratio: cc.egui_ctx.pixels_per_point(),
             tiles: tiles::Renderer::default(),
@@ -816,15 +810,6 @@ impl App {
                         Err(e) => self.fail(e),
                     }
                 }
-                Message::Print(result) => match result {
-                    Ok(snapshot) => {
-                        if let Err(e) = backend::open_print_dialog(&snapshot) {
-                            self.fail(e);
-                        }
-                        self.print_snapshots.push(snapshot);
-                    }
-                    Err(e) => self.fail(e),
-                },
                 Message::Printed(result) => match result {
                     Ok(true) => self.toast(t("Imagem enviada para a impressora.")),
                     Ok(false) => {}
@@ -915,24 +900,14 @@ impl App {
         let Some(pixels) = self.image.clone() else {
             return;
         };
-        #[cfg(not(windows))]
-        {
-            let title = self
-                .path
-                .as_ref()
-                .and_then(|p| p.file_name())
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_else(|| "LumeView".into());
-            match print::prepare(&title) {
-                Ok(Some(prepared)) => {
-                    self.jobs.spawn(move || Message::Printed(print::print(&pixels, &title, prepared)));
-                }
-                Ok(None) => {}
-                Err(e) => self.fail(e),
-            }
-        }
-        #[cfg(windows)]
-        self.jobs.spawn(move || Message::Print(backend::print_image(&pixels)));
+        let title = self
+            .path
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "LumeView".into());
+        let reporter = self.jobs.sender();
+        platform::print(pixels, title, move |result| reporter.send(Message::Printed(result)));
     }
     fn choose_open(&mut self) {
         if let Some(p) = platform::file_dialog()

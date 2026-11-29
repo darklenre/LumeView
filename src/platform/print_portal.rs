@@ -1,6 +1,6 @@
-//! Printing on Linux through the XDG desktop portal (org.freedesktop.portal.Print): the portal
-//! shows the desktop's print dialog, then receives a one-page PDF with the image fitted to the
-//! chosen paper. Windows prints through the shell instead (backend::open_print_dialog).
+//! Printing through the XDG desktop portal (org.freedesktop.portal.Print): the portal shows the
+//! desktop's print dialog, then receives a one-page PDF with the image fitted to the chosen
+//! paper.
 use image::RgbaImage;
 use std::io::Write;
 
@@ -8,7 +8,7 @@ const POINTS_PER_MM: f64 = 72.0 / 25.4;
 
 /// Paper and margins in millimetres, in the orientation the page is printed.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Page {
+pub(super) struct Page {
     pub width: f64,
     pub height: f64,
     pub margins: [f64; 4], // top, right, bottom, left
@@ -22,7 +22,7 @@ impl Default for Page {
 }
 
 /// Paper chosen in the print dialog and the portal's token for the matching print request.
-pub struct Prepared {
+pub(super) struct Prepared {
     page: Page,
     token: u32,
 }
@@ -37,12 +37,12 @@ fn cancelled(error: &ashpd::Error) -> bool {
 
 /// Shows the desktop's print dialog attached to the main window; Ok(None) when cancelled.
 /// Like the file dialogs, this runs on the UI thread while the dialog is open.
-pub fn prepare(title: &str) -> Result<Option<Prepared>, String> {
+pub(super) fn prepare(title: &str) -> Result<Option<Prepared>, String> {
     use ashpd::desktop::print::{Orientation, PageSetup, PrintProxy, Settings};
     pollster::block_on(async {
         let proxy = PrintProxy::new().await.map_err(unavailable)?;
         // Kept alive until the dialog closes: on Wayland it holds the xdg-foreign export.
-        let parent = match crate::platform::parent_window::get() {
+        let parent = match super::parent_window::get() {
             Some(p) => ashpd::WindowIdentifier::from_raw_handle(&p.window, Some(&p.display)).await,
             None => None,
         };
@@ -84,7 +84,7 @@ pub fn prepare(title: &str) -> Result<Option<Prepared>, String> {
 
 /// Sends the image as a PDF with the settings chosen in `prepare`. Runs on a worker thread;
 /// Ok(false) if the portal reports the job as cancelled.
-pub fn print(pixels: &RgbaImage, title: &str, prepared: Prepared) -> Result<bool, String> {
+pub(super) fn submit(pixels: &RgbaImage, title: &str, prepared: Prepared) -> Result<bool, String> {
     pollster::block_on(async {
         let proxy = ashpd::desktop::print::PrintProxy::new().await.map_err(unavailable)?;
         let mut file = tempfile::Builder::new()
@@ -109,7 +109,7 @@ pub fn print(pixels: &RgbaImage, title: &str, prepared: Prepared) -> Result<bool
 
 /// One-page PDF: the image (alpha flattened on white, JPEG-compressed) fitted and centred
 /// inside the margins.
-pub fn pdf(pixels: &RgbaImage, page: Page) -> Result<Vec<u8>, String> {
+pub(super) fn pdf(pixels: &RgbaImage, page: Page) -> Result<Vec<u8>, String> {
     let (width, height) = pixels.dimensions();
     if width == 0 || height == 0 {
         return Err("Imagem vazia.".into());

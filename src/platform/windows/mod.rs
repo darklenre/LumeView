@@ -1,5 +1,8 @@
 //! Windows: Win32 locale, fonts directory, windows and dialogs, Shell Save dialog.
+mod print;
 mod save_dialog;
+
+pub use print::print;
 
 use crate::{backend::Format, save_dialog::Choice};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
