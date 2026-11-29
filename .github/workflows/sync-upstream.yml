@@ -79,7 +79,7 @@ jobs:
         if: steps.check.outputs.action == 'release' || steps.check.outputs.action == 'merged'
         run: |
           source packaging/arch/PKGBUILD
-          pacman -S --noconfirm --needed rust ttf-dejavu "${depends[@]}"
+          pacman -S --noconfirm --needed rust ttf-dejavu "${depends[@]}" "${checkdepends[@]}"
           cargo test --locked --bin lumeview
 
       - name: Push, tag and start the release

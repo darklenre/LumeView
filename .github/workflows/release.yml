@@ -42,7 +42,7 @@ jobs:
           source packaging/arch/PKGBUILD
           # rust explicitly: as a provider of "cargo" pacman could pick rustup, which has no toolchain.
           # ttf-dejavu gives the font tests something to resolve.
-          pacman -S --noconfirm --needed rust ttf-dejavu "${depends[@]}"
+          pacman -S --noconfirm --needed rust ttf-dejavu "${depends[@]}" "${checkdepends[@]}"
 
       - name: Build package (makepkg runs the test suite in check())
         run: |
@@ -73,7 +73,7 @@ jobs:
           sudo pacman -U $pkg
           \`\`\`
 
-          Optional: \`xdg-desktop-portal\` (file dialogs and printing), \`libjxl\`, \`libheif\`, \`libraw\`, \`librsvg\`, \`noto-fonts-cjk\`.
+          Optional: \`xdg-desktop-portal\` (file dialogs and printing), \`libheif\`, \`libraw\`, \`librsvg\`, \`noto-fonts-cjk\`.
           EOF
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$pkg" SHA256SUMS --clobber -R "$GITHUB_REPOSITORY"
