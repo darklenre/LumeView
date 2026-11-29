@@ -229,7 +229,7 @@ impl App {
                 if dialog_header(ui, "Aviso") {
                     self.feedback.error = None;
                 }
-                ui.label(t(e));
+                ui.label(e);
                 if ui.button(t("OK")).clicked() {
                     self.feedback.error = None;
                 }

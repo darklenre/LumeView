@@ -25,7 +25,7 @@ use std::{
 impl App {
     pub(crate) fn rename(&mut self, name: &str) {
         if let Err(e) = model::validate_filename(name) {
-            self.fail(e.user_message());
+            self.fail(e);
             return;
         }
         let Some(p) = self.document.path.clone() else {
@@ -36,7 +36,7 @@ impl App {
             return;
         }
         if dest.exists() {
-            self.fail("Já existe um arquivo com esse nome. Nenhum arquivo foi substituído.");
+            self.fail(Error::Message("Já existe um arquivo com esse nome. Nenhum arquivo foi substituído."));
             return;
         }
         match std::fs::rename(&p, &dest) {
@@ -51,7 +51,7 @@ impl App {
                 self.document.path = Some(dest);
                 self.toast("Arquivo renomeado. O conteúdo e o formato não foram convertidos.");
             }
-            Err(e) => self.fail(e.to_string()),
+            Err(e) => self.fail(e),
         }
     }
     pub(crate) fn move_file(&mut self, copy: bool) {
@@ -64,7 +64,7 @@ impl App {
         {
             let dest = dir.join(p.file_name().unwrap_or_default());
             if dest.exists() {
-                self.fail("O destino já existe. Nenhum arquivo foi substituído.");
+                self.fail(Error::Message("O destino já existe. Nenhum arquivo foi substituído."));
                 return;
             }
             let result = (|| -> std::io::Result<()> {
@@ -90,7 +90,7 @@ impl App {
                     }
                     self.toast(if copy { "Arquivo copiado." } else { "Arquivo movido." });
                 }
-                Err(e) => self.fail(e.to_string()),
+                Err(e) => self.fail(e),
             }
         }
     }
@@ -107,9 +107,9 @@ impl App {
             return;
         };
         let result = if permanent {
-            std::fs::remove_file(&p).map_err(|e| e.to_string())
+            std::fs::remove_file(&p).map_err(Error::from)
         } else {
-            trash::delete(&p).map_err(|e| e.to_string())
+            trash::delete(&p).map_err(|e| Error::Other(e.to_string()))
         };
         match result {
             Ok(()) => {
@@ -206,7 +206,7 @@ impl App {
                     });
                 }
                 Ok(None) => {}
-                Err(error) => self.fail(error.user_message()),
+                Err(error) => self.fail(error),
             }
             return;
         }
@@ -341,7 +341,7 @@ impl App {
                     }
                 })();
                 if let Err(e) = r {
-                    errors.push(format!("{}: {e}", p.display()));
+                    errors.push((p.clone(), e));
                 }
                 reporter.send(Message::BatchProgress(n + 1, total));
             }
@@ -365,7 +365,7 @@ impl App {
             })();
             match r {
                 Ok(()) => self.toast("Imagem copiada."),
-                Err(e) => self.fail(e.to_string()),
+                Err(e) => self.fail(Error::Other(e.to_string())),
             }
         }
     }
@@ -401,9 +401,9 @@ impl App {
                 }
             }
             Err(arboard::Error::ContentNotAvailable) => {
-                self.fail(t("Não há uma imagem na área de transferência."));
+                self.fail(Error::Message("Não há uma imagem na área de transferência."));
             }
-            Err(_) => self.fail(t("Não foi possível acessar a área de transferência.")),
+            Err(_) => self.fail(Error::Message("Não foi possível acessar a área de transferência.")),
         }
     }
     pub(crate) fn print_image(&mut self) {

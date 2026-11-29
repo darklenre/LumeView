@@ -312,7 +312,7 @@ impl App {
             let mut c = std::process::Command::new(std::env::current_exe().unwrap());
             c.arg(p);
             if let Err(e) = c.spawn() {
-                self.fail(e.to_string());
+                self.fail(e);
             }
         }
     }

@@ -92,6 +92,7 @@ pub(crate) struct AnimationState {
 pub(crate) struct Feedback {
     pub(crate) dialog: Option<Dialog>,
     pub(crate) settings_page: SettingsPage,
+    /// The text of the error dialog, already translated.
     pub(crate) error: Option<String>,
     pub(crate) notice: Option<(String, Instant)>,
 }

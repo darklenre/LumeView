@@ -1,7 +1,7 @@
 //! The resize dialog (Ctrl+R).
 
 use super::Outcome;
-use crate::{app::App, i18n::t};
+use crate::{app::App, error::Error, i18n::t};
 use eframe::egui;
 
 /// State of the resize dialog.
@@ -43,7 +43,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Resize) -> Outc
     if ui.add_enabled(dimensions.is_some(), egui::Button::new(t("Aplicar"))).clicked() {
         if let Some((w, h)) = dimensions {
             if w as u64 * h as u64 > 100_000_000 {
-                app.fail("Limite desta versão: 100 megapixels.");
+                app.fail(Error::Message("Limite desta versão: 100 megapixels."));
             } else {
                 app.edit(ctx, |im| image::imageops::resize(im, w, h, image::imageops::FilterType::Lanczos3));
                 outcome = Outcome::Close;

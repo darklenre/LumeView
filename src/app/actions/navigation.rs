@@ -9,6 +9,7 @@ use crate::{
     },
     backend::Loaded,
     comic,
+    error::Error,
     i18n::t,
     loader,
     model::{self, Fit},
@@ -64,7 +65,7 @@ impl App {
             return;
         }
         if !p.is_file() {
-            self.fail("Arquivo não encontrado.");
+            self.fail(Error::Message("Arquivo não encontrado."));
             return;
         }
         let p = std::path::absolute(&p).unwrap_or(p);

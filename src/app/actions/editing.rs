@@ -3,6 +3,7 @@
 use crate::{
     app::{messages::Message, App},
     backend, effects,
+    error::Error,
     model::Crop,
 };
 use eframe::egui::{self, Vec2};
@@ -60,16 +61,18 @@ impl App {
         }
         if lossless {
             if self.edits.dirty {
-                self.fail("O recorte JPEG sem perdas exige a imagem original, sem edições em memória. Recarregue com F5.");
+                self.fail(Error::Message("O recorte JPEG sem perdas exige a imagem original, sem edições em memória. Recarregue com F5."));
                 return;
             }
             match self.document.jpeg {
                 None => {
-                    self.fail("O recorte sem perdas está disponível apenas para arquivos JPEG.");
+                    self.fail(Error::Message(
+                        "O recorte sem perdas está disponível apenas para arquivos JPEG.",
+                    ));
                     return;
                 }
                 Some(j) if j.orientation != 1 => {
-                    self.fail("Esta versão exige JPEG com orientação EXIF normal (1) para crop sem perdas. Use o recorte comum.");
+                    self.fail(Error::Message("Esta versão exige JPEG com orientação EXIF normal (1) para crop sem perdas. Use o recorte comum."));
                     return;
                 }
                 _ => {}

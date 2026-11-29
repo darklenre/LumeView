@@ -1,7 +1,7 @@
 //! The image information dialog.
 
 use super::Outcome;
-use crate::{app::App, i18n::t, information_panel};
+use crate::{app::App, error::Error, i18n::t, information_panel};
 use eframe::egui;
 
 /// Shows the image metadata in a scroll area of at most `information_height` points.
@@ -22,7 +22,7 @@ pub(super) fn show(
             .join("\n\n");
         match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(text)) {
             Ok(()) => app.toast(t("Metadados copiados.")),
-            Err(e) => app.fail(e.to_string()),
+            Err(e) => app.fail(Error::Other(e.to_string())),
         }
     }
     ui.separator();
@@ -31,7 +31,7 @@ pub(super) fn show(
             Some(information_panel::Action::Copy(text)) => {
                 match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(text)) {
                     Ok(()) => app.toast(t("Conteúdo de IA copiado.")),
-                    Err(e) => app.fail(e.to_string()),
+                    Err(e) => app.fail(Error::Other(e.to_string())),
                 }
             }
             Some(information_panel::Action::SaveAiWebp) => app.export_ai_webp(),

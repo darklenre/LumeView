@@ -7,8 +7,8 @@ pub(crate) mod state;
 pub(crate) mod ui;
 
 use crate::{
-    cat_icon, dialog_art, editor, i18n, jobs, loader, model, paint, platform, save_guard, shortcuts,
-    text_layer, tiles, ui_fonts, view_rotation,
+    cat_icon, dialog_art, editor, error::Error, i18n, jobs, loader, model, paint, platform, save_guard,
+    shortcuts, text_layer, tiles, ui_fonts, view_rotation,
 };
 use dialogs::Dialog;
 use eframe::egui::{self, Color32, Key, Rect, Stroke, Vec2};
@@ -150,8 +150,9 @@ impl App {
     pub(crate) fn toast(&mut self, s: impl Into<String>) {
         self.feedback.notice = Some((s.into(), Instant::now()));
     }
-    pub(crate) fn fail(&mut self, s: impl Into<String>) {
-        self.feedback.error = Some(s.into());
+    /// Shows `error` in the error dialog, in the interface language.
+    pub(crate) fn fail(&mut self, error: impl Into<Error>) {
+        self.feedback.error = Some(error.into().user_message());
     }
     /// Sets the interface language, the egui theme and the visuals of the chosen theme.
     fn apply_language_and_theme(&self, ctx: &egui::Context) {

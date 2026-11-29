@@ -4,8 +4,9 @@ use super::dialogs::Dialog;
 use super::App;
 use crate::{
     animation,
-    backend::{self, Loaded},
+    backend::Loaded,
     comic,
+    error::{self, Error},
     i18n::t,
     model, platform,
 };
@@ -19,19 +20,20 @@ use std::{
 
 /// A finished background job, delivered to the UI thread.
 pub(crate) enum Message {
-    Painted(Arc<RgbaImage>, backend::Result<RgbaImage>),
-    Animation(u64, backend::Result<animation::Animation>),
-    Panorama(backend::Result<RgbaImage>),
-    Book(backend::Result<Arc<comic::Book>>),
-    Export(backend::Result<()>),
+    Painted(Arc<RgbaImage>, error::Result<RgbaImage>),
+    Animation(u64, error::Result<animation::Animation>),
+    Panorama(error::Result<RgbaImage>),
+    Book(error::Result<Arc<comic::Book>>),
+    Export(error::Result<()>),
     /// Printing reached its end or its last UI-thread step.
-    Printed(backend::Result<platform::PrintProgress>),
-    Saved(PathBuf, backend::Result<()>),
-    Information(backend::Result<Vec<(String, String)>>),
-    Lossless(backend::Result<PathBuf>),
-    Restore(backend::Result<(PathBuf, Loaded)>),
+    Printed(error::Result<platform::PrintProgress>),
+    Saved(PathBuf, error::Result<()>),
+    Information(error::Result<Vec<(String, String)>>),
+    Lossless(error::Result<PathBuf>),
+    Restore(error::Result<(PathBuf, Loaded)>),
     BatchProgress(usize, usize),
-    BatchDone(Vec<String>),
+    /// The batch ended; each file that failed, with its error.
+    BatchDone(Vec<(PathBuf, Error)>),
     BatchRenamed(PathBuf, PathBuf),
 }
 
@@ -71,7 +73,7 @@ impl App {
             self.document.loading = None;
             match ready.result {
                 Ok(im) => self.install_prepared(ctx, ready.path, im),
-                Err(e) => self.fail(e.user_message()),
+                Err(e) => self.fail(e),
             }
         }
     }
@@ -94,7 +96,7 @@ impl App {
         }
     }
 
-    fn on_animation(&mut self, generation: u64, result: backend::Result<animation::Animation>) {
+    fn on_animation(&mut self, generation: u64, result: error::Result<animation::Animation>) {
         if generation == self.animation.generation && self.document.path.is_some() {
             match result {
                 Ok(animation) if animation.frames.len() > 1 => {
@@ -105,23 +107,23 @@ impl App {
                     self.animation.current = Some(animation);
                 }
                 Ok(_) => {}
-                Err(e) => self.fail(e.user_message()),
+                Err(e) => self.fail(e),
             }
         }
     }
 
-    fn on_information(&mut self, result: backend::Result<Vec<(String, String)>>) {
+    fn on_information(&mut self, result: error::Result<Vec<(String, String)>>) {
         self.background.busy = false;
         match result {
             Ok(rows) => {
                 self.document.image_info = rows;
                 self.feedback.dialog = Some(Dialog::Information);
             }
-            Err(e) => self.fail(e.user_message()),
+            Err(e) => self.fail(e),
         }
     }
 
-    fn on_book(&mut self, r: backend::Result<Arc<comic::Book>>) {
+    fn on_book(&mut self, r: error::Result<Arc<comic::Book>>) {
         self.background.busy = false;
         match r {
             Ok(b) => {
@@ -130,37 +132,32 @@ impl App {
                 self.document.book = Some(b);
                 self.request_load(self.document.files[0].clone());
             }
-            Err(e) => self.fail(e.user_message()),
+            Err(e) => self.fail(e),
         }
     }
 
-    fn on_restore(&mut self, ctx: &egui::Context, r: backend::Result<(PathBuf, Loaded)>) {
+    fn on_restore(&mut self, ctx: &egui::Context, r: error::Result<(PathBuf, Loaded)>) {
         self.background.busy = false;
         match r {
             Ok((p, im)) => {
                 self.install(ctx, p, im);
                 self.toast("Arquivo original restaurado.");
             }
-            Err(e) => self.fail(e.user_message()),
+            Err(e) => self.fail(e),
         }
     }
 
-    fn on_painted(
-        &mut self,
-        ctx: &egui::Context,
-        source: Arc<RgbaImage>,
-        result: backend::Result<RgbaImage>,
-    ) {
+    fn on_painted(&mut self, ctx: &egui::Context, source: Arc<RgbaImage>, result: error::Result<RgbaImage>) {
         self.background.busy = false;
         if self.document.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
             match result {
                 Ok(pixels) => self.commit_paint(ctx, pixels),
-                Err(error) => self.fail(error.user_message()),
+                Err(error) => self.fail(error),
             }
         }
     }
 
-    fn on_lossless(&mut self, r: backend::Result<PathBuf>) {
+    fn on_lossless(&mut self, r: error::Result<PathBuf>) {
         self.background.busy = false;
         match r {
             Ok(saved) => {
@@ -175,11 +172,11 @@ impl App {
                     saved.file_name().unwrap_or_default().to_string_lossy()
                 ));
             }
-            Err(e) => self.fail(e.user_message()),
+            Err(e) => self.fail(e),
         }
     }
 
-    fn on_saved(&mut self, path: PathBuf, result: backend::Result<()>) {
+    fn on_saved(&mut self, path: PathBuf, result: error::Result<()>) {
         self.background.busy = false;
         match result {
             Ok(()) => {
@@ -187,15 +184,15 @@ impl App {
                 self.edits.dirty = false;
                 self.open(path);
             }
-            Err(e) => self.fail(e.user_message()),
+            Err(e) => self.fail(e),
         }
     }
 
-    fn on_exported(&mut self, r: backend::Result<()>) {
+    fn on_exported(&mut self, r: error::Result<()>) {
         self.background.busy = false;
         match r {
             Ok(()) => self.toast("Imagem exportada."),
-            Err(e) => self.fail(e.user_message()),
+            Err(e) => self.fail(e),
         }
     }
 
@@ -216,7 +213,7 @@ impl App {
         self.loader.invalidate();
     }
 
-    fn on_batch_done(&mut self, errors: Vec<String>) {
+    fn on_batch_done(&mut self, errors: Vec<(PathBuf, Error)>) {
         self.background.busy = false;
         self.background.batch_progress = None;
         let cancelled =
@@ -228,15 +225,15 @@ impl App {
                 "Lote concluído."
             });
         } else {
-            self.fail(format!("Falhas no lote:\n{}", errors.join("\n")));
+            self.fail(Error::Other(batch_failures(&errors)));
         }
     }
 
-    fn on_panorama(&mut self, ctx: &egui::Context, result: backend::Result<RgbaImage>) {
+    fn on_panorama(&mut self, ctx: &egui::Context, result: error::Result<RgbaImage>) {
         self.background.busy = false;
         match result {
             Ok(pixels) => self.install_panorama(ctx, pixels),
-            Err(e) => self.fail(e.user_message()),
+            Err(e) => self.fail(e),
         }
     }
 
@@ -263,7 +260,7 @@ impl App {
         self.update_texture(ctx);
     }
 
-    fn on_printed(&mut self, result: backend::Result<platform::PrintProgress>) {
+    fn on_printed(&mut self, result: error::Result<platform::PrintProgress>) {
         let result = match result {
             Ok(platform::PrintProgress::Finished { confirm }) => Ok(confirm),
             Ok(platform::PrintProgress::FinishOnUiThread(step)) => step(),
@@ -272,7 +269,40 @@ impl App {
         match result {
             Ok(true) => self.toast(t("Imagem enviada para a impressora.")),
             Ok(false) => {}
-            Err(e) => self.fail(e.user_message()),
+            Err(e) => self.fail(e),
         }
+    }
+}
+
+/// The error dialog text for the files a batch could not process: one line per file, its path
+/// and its error in the interface language.
+fn batch_failures(errors: &[(PathBuf, Error)]) -> String {
+    let lines: Vec<String> =
+        errors.iter().map(|(path, error)| format!("{}: {}", path.display(), error.user_message())).collect();
+    format!("Falhas no lote:\n{}", lines.join("\n"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::i18n::{set_language, Language};
+
+    #[test]
+    fn batch_failures_are_shown_in_the_interface_language() {
+        let errors = vec![
+            (PathBuf::from("fotos/a.png"), Error::Message("Nome ou numeração inválidos.")),
+            (PathBuf::from("fotos/b.jpg"), Error::Other("disco cheio".into())),
+        ];
+        set_language(Language::Portuguese);
+        assert_eq!(
+            batch_failures(&errors),
+            "Falhas no lote:\nfotos/a.png: Nome ou numeração inválidos.\nfotos/b.jpg: disco cheio"
+        );
+        set_language(Language::Italian);
+        assert_eq!(
+            batch_failures(&errors),
+            "Falhas no lote:\nfotos/a.png: Nome o numerazione non validi.\nfotos/b.jpg: disco cheio"
+        );
+        set_language(Language::Portuguese);
     }
 }
