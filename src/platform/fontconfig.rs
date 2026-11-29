@@ -8,7 +8,7 @@ pub struct FontMatch {
     pub path: PathBuf,
     /// Face number inside a font collection.
     pub index: u32,
-    /// Language codes the font covers.
+    /// Language codes the font covers, empty when fontconfig reports none.
     pub langs: Vec<String>,
 }
 
@@ -37,7 +37,10 @@ fn parse(output: &str) -> Option<FontMatch> {
     let family = lines.next()?.trim().to_owned();
     let path = PathBuf::from(lines.next()?.trim());
     let index = lines.next()?.trim().parse().ok()?;
-    let langs = lines.next()?.split('|').map(str::to_owned).collect();
+    let langs = lines
+        .next()
+        .map(|line| line.split('|').filter(|l| !l.is_empty()).map(str::to_owned).collect())
+        .unwrap_or_default();
     let loadable = path
         .extension()
         .and_then(|e| e.to_str())
@@ -64,6 +67,17 @@ mod tests {
         assert_eq!(font.path, file);
         assert_eq!(font.index, 2);
         assert_eq!(font.langs, ["en", "ja", "ko"]);
+        std::fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn parse_accepts_empty_lang_set() {
+        let file = temp_font("otf");
+        for text in [format!("Symbol\n{}\n0\n", file.display()), format!("Symbol\n{}\n0", file.display())] {
+            let font = parse(&text).unwrap();
+            assert_eq!(font.family, "Symbol");
+            assert!(font.langs.is_empty());
+        }
         std::fs::remove_file(file).unwrap();
     }
 
