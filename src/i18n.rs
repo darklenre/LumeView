@@ -27,35 +27,7 @@ fn language_for_locale(locale: &str) -> Language {
 
 /// Local OS setting only: no network or telemetry. Saved preferences take precedence.
 pub fn system_language() -> Language {
-    #[cfg(windows)]
-    {
-        let mut locale = [0u16; 85];
-        let length = unsafe {
-            use windows_sys::Win32::Globalization::{GetUserDefaultUILanguage, LCIDToLocaleName};
-            LCIDToLocaleName(
-                u32::from(GetUserDefaultUILanguage()),
-                locale.as_mut_ptr(),
-                locale.len() as i32,
-                0,
-            )
-        };
-        if length > 1 {
-            return language_for_locale(&String::from_utf16_lossy(&locale[..length as usize - 1]));
-        }
-    }
-    #[cfg(not(windows))]
-    {
-        // POSIX precedence: LC_ALL overrides LC_MESSAGES, which overrides LANG. "C"/"POSIX" mean no preference.
-        for name in ["LC_ALL", "LC_MESSAGES", "LANG"] {
-            if let Some(value) = std::env::var(name).ok().filter(|v| !v.is_empty()) {
-                if value == "C" || value == "POSIX" || value.starts_with("C.") {
-                    break;
-                }
-                return language_for_locale(&value);
-            }
-        }
-    }
-    Language::English
+    crate::platform::system_locale().map(|locale| language_for_locale(&locale)).unwrap_or(Language::English)
 }
 
 #[cfg(test)]

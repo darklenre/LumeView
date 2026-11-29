@@ -1,0 +1,93 @@
+//! Linux and other Unix desktops: fontconfig, POSIX locale variables.
+use super::fontconfig;
+use std::path::PathBuf;
+
+/// Platform name for diagnostics.
+#[allow(dead_code)]
+pub const NAME: &str = "unix";
+
+/// User interface locale from the POSIX variables. `None` when unset or set to the C/POSIX locale.
+pub fn system_locale() -> Option<String> {
+    // POSIX precedence: LC_ALL overrides LC_MESSAGES, which overrides LANG. "C"/"POSIX" mean no preference.
+    for name in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+        if let Some(value) = std::env::var(name).ok().filter(|v| !v.is_empty()) {
+            if value == "C" || value == "POSIX" || value.starts_with("C.") {
+                return None;
+            }
+            return Some(value);
+        }
+    }
+    None
+}
+
+/// Fonts offered by the text tool as (family, file), resolved once per run.
+pub fn text_fonts() -> Vec<(String, PathBuf)> {
+    static FONTS: std::sync::OnceLock<Vec<(String, PathBuf)>> = std::sync::OnceLock::new();
+    FONTS.get_or_init(resolve_text_fonts).clone()
+}
+
+/// Resolve sans, serif and monospace through fontconfig; distro font paths differ
+/// (Debian: truetype/dejavu, Arch: TTF or noto), so fixed paths are only a fallback.
+fn resolve_text_fonts() -> Vec<(String, PathBuf)> {
+    let mut fonts: Vec<(String, PathBuf)> = Vec::new();
+    for generic in ["sans-serif", "serif", "monospace"] {
+        if let Some(font) = fontconfig::best_match(generic) {
+            if !fonts.iter().any(|(_, p)| *p == font.path) {
+                fonts.push((font.family, font.path));
+            }
+        }
+    }
+    if fonts.is_empty() {
+        for dir in ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/TTF", "/usr/share/fonts/dejavu"] {
+            for (name, file) in [
+                ("DejaVu Sans", "DejaVuSans.ttf"),
+                ("DejaVu Serif", "DejaVuSerif.ttf"),
+                ("DejaVu Sans Mono", "DejaVuSansMono.ttf"),
+            ] {
+                let path = PathBuf::from(dir).join(file);
+                if path.is_file() && !fonts.iter().any(|(n, _)| n == name) {
+                    fonts.push((name.to_owned(), path));
+                }
+            }
+        }
+    }
+    fonts
+}
+
+/// Fonts added after egui's built-in fonts as (file, face index): the best fontconfig match for
+/// Japanese, Simplified Chinese and Korean, keeping only fonts that really cover the language
+/// and skipping duplicates.
+pub fn fallback_ui_fonts() -> Vec<(PathBuf, u32)> {
+    let mut fonts: Vec<(PathBuf, u32)> = Vec::new();
+    for lang in ["ja", "zh-cn", "ko"] {
+        if let Some(font) = fontconfig::best_match(&format!(":lang={lang}")).filter(|f| f.covers(lang)) {
+            let face = (font.path, font.index);
+            if !fonts.contains(&face) {
+                fonts.push(face);
+            }
+        }
+    }
+    fonts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_fonts_resolve_through_fontconfig() {
+        let fontconfig = std::process::Command::new("fc-match")
+            .arg("sans-serif")
+            .output()
+            .is_ok_and(|o| o.status.success() && !o.stdout.is_empty());
+        if !fontconfig {
+            return;
+        }
+        let fonts = resolve_text_fonts();
+        assert!(!fonts.is_empty(), "fontconfig is present but no font was resolved");
+        assert!(fonts.iter().all(|(name, path)| !name.is_empty() && path.is_file()));
+        assert!(fonts
+            .iter()
+            .all(|(_, path)| ab_glyph::FontArc::try_from_vec(std::fs::read(path).unwrap()).is_ok()));
+    }
+}
