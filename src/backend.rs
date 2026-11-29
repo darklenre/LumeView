@@ -171,7 +171,7 @@ fn load_native(data: &[u8], jpeg: Option<JpegInfo>) -> Result<Loaded> {
 
 pub fn load_magick(path: &Path, jpeg: Option<JpegInfo>) -> Result<Loaded> {
     // Fallback only for formats without a native decoder, notably AVIF/HEIC.
-    // Raw RGBA avoids the former encode-PNG/decode-PNG round trip.
+    // ImageMagick emits raw RGBA, so no PNG encode/decode round trip is needed.
     let path = std::path::absolute(path).map_err(|e| e.to_string())?;
     let source = format!("{}[0]", path.to_string_lossy());
     let raw = checked(

@@ -1,7 +1,7 @@
 //! The main window as parent of system dialogs (file chooser, print). Without a parent the desktop
 //! opens them as unrelated windows, which can appear behind LumeView while it waits for them.
 //! The portal turns the handles into `x11:<xid>` or, on Wayland, an xdg-foreign export.
-//! Linux only for now: Windows keeps its previous, unparented dialogs.
+//! Active on Linux only; on Windows the dialogs are created without a parent.
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle,
     WindowHandle,
