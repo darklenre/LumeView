@@ -201,7 +201,8 @@ fn english(text: &str) -> String {
         ("Imagens animadas e multipáginas: apenas o primeiro quadro. Sem OCR, miniaturas, impressão, captura de tela, filtros 8BF ou edição IPTC nesta versão.", "GIF animation is supported. Other multipage images display the first page. OCR, thumbnails, screen capture, 8BF filters and IPTC editing are not available."),
         ("Transformar", "Transform"),
         ("Adicionar imagem aberta", "Add open image"),
-        ("Imagem aberta", "Open image"),
+        // Noun ("the opened image"); "Open image" is the verb (Abrir imagem) in translations.json.
+        ("Imagem aberta", "Opened image"),
         ("Mover para cima", "Move up"),
         ("Mover para baixo", "Move down"),
         ("Criar panorama", "Create panorama"),
@@ -589,6 +590,8 @@ mod tests {
         assert_eq!(t("Pausar / continuar apresentação"), "Pausa / riprendi presentazione");
         assert_eq!(t("Shift + setas"), "Maiusc + frecce");
         assert_eq!(t("M ou V / C / G / T"), "M o V / C / G / T");
+        assert_eq!(t("Imagem aberta"), "Immagine aperta");
+        assert_eq!(t("Abrir imagem"), "Apri immagine");
         let saved = serde_json::to_string(&Language::Italian).unwrap();
         assert!(serde_json::from_str::<Language>(&saved).unwrap() == Language::Italian);
         set_language(Language::Portuguese);
