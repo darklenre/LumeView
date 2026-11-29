@@ -1235,6 +1235,12 @@
     "fr": "Image exportée.",
     "it": "Immagine esportata."
   },
+  "Imagem salva": {
+    "en": "Image saved",
+    "es": "Imagen guardada",
+    "fr": "Image enregistrée",
+    "it": "Immagine salvata"
+  },
   "Imagem salva.": {
     "en": "Image saved.",
     "es": "Imagen guardada.",
@@ -2230,12 +2236,6 @@
     "es": "Recorte JPEG sin pérdidas: Intro o Ctrl+Y guarda una copia en la misma carpeta; Esc cancela.",
     "fr": "Recadrage JPEG sans perte : Entrée ou Ctrl+Y enregistre une copie dans le même dossier ; Échap annule.",
     "it": "Selezione JPEG senza perdita: Invio o Ctrl+Y salva una copia nella stessa cartella; Esc annulla."
-  },
-  "Recorte salvo": {
-    "en": "Selection saved",
-    "es": "Recorte guardado",
-    "fr": "Recadrage enregistré",
-    "it": "Selezione salvata"
   },
   "Recorte: Enter ou Ctrl+Y aplica em memória; Esc cancela.": {
     "en": "Selection: Enter or Ctrl+Y applies in memory; Esc cancels.",

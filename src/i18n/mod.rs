@@ -102,8 +102,9 @@ fn template(text: &str, language: Language) -> String {
             rest.replace("Qld", part("Qld")).replace("sem perdas", part("sem perdas"))
         );
     }
-    if let Some(rest) = text.strip_prefix("Recorte salvo: ") {
-        return format!("{}: {rest}", part("Recorte salvo"));
+    if let Some(rest) = text.strip_prefix("Imagem salva: ") {
+        // The notice after a lossless crop or rotation: "Imagem salva: photo_crop.jpg"
+        return format!("{}: {rest}", part("Imagem salva"));
     }
     if let Some(rest) = text.strip_prefix("Zoom manual") {
         return format!("{}{rest}", part("Zoom manual"));
@@ -123,7 +124,7 @@ mod tests {
         set_language(Language::Spanish);
         assert_eq!(t("Arquivo"), "Archivo");
         assert_eq!(t("Exportar WebP (Qld 80%)"), "Exportar WebP (Cal. 80%)");
-        assert_eq!(t("Recorte salvo: photo_crop.jpg"), "Recorte guardado: photo_crop.jpg");
+        assert_eq!(t("Imagem salva: photo_crop.jpg"), "Imagen guardada: photo_crop.jpg");
         set_language(Language::French);
         assert_eq!(t("Arquivo"), "Fichier");
         assert_eq!(t("Exportar WebP (Qld 80%)"), "Exporter WebP (Qual. 80%)");
@@ -146,7 +147,7 @@ mod tests {
         set_language(Language::Italian);
         assert_eq!(t("Arquivo"), "File");
         assert_eq!(t("Exportar WebP (Qld 80%)"), "Esporta WebP (Qual. 80%)");
-        assert_eq!(t("Recorte salvo: photo_crop.jpg"), "Selezione salvata: photo_crop.jpg");
+        assert_eq!(t("Imagem salva: photo_crop.jpg"), "Immagine salvata: photo_crop.jpg");
         assert_eq!(t("Não há uma imagem na área de transferência."), "Non ci sono immagini negli appunti.");
         assert_eq!(t("Pausar / continuar apresentação"), "Pausa / riprendi presentazione");
         assert_eq!(t("Shift + setas"), "Maiusc + frecce");
@@ -157,6 +158,24 @@ mod tests {
         assert!(serde_json::from_str::<Language>(&saved).unwrap() == Language::Italian);
         set_language(Language::Portuguese);
         assert_eq!(t("Arquivo"), "Arquivo");
+    }
+
+    /// The notice shown after a lossless crop or rotation: "Imagem salva: <file name>".
+    #[test]
+    fn lossless_save_notice_is_translated() {
+        for (language, expected) in [
+            (Language::Portuguese, "Imagem salva: photo_crop.jpg"),
+            (Language::English, "Image saved: photo_crop.jpg"),
+            (Language::Spanish, "Imagen guardada: photo_crop.jpg"),
+            (Language::French, "Image enregistrée: photo_crop.jpg"),
+            (Language::Italian, "Immagine salvata: photo_crop.jpg"),
+        ] {
+            set_language(language);
+            assert_eq!(t("Imagem salva: photo_crop.jpg"), expected);
+        }
+        set_language(Language::English);
+        assert_eq!(t("Imagem salva."), "Image saved.");
+        set_language(Language::Portuguese);
     }
 
     /// `tests/fixtures/i18n_golden.json` records the output of `t()` in every language for every
