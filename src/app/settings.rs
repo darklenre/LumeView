@@ -6,6 +6,7 @@ use crate::{
     model::Fit,
     save_dialog, shortcuts,
 };
+use eframe::egui;
 
 #[derive(Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(crate) enum Theme {
@@ -15,6 +16,17 @@ pub(crate) enum Theme {
     #[serde(alias = "Blue")]
     Neon,
     System,
+}
+
+impl Theme {
+    /// The egui theme the theme is drawn on; Neon is a dark theme with its own colors.
+    pub(crate) fn preference(self) -> egui::ThemePreference {
+        match self {
+            Theme::Dark | Theme::Neon => egui::ThemePreference::Dark,
+            Theme::Light => egui::ThemePreference::Light,
+            Theme::System => egui::ThemePreference::System,
+        }
+    }
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]

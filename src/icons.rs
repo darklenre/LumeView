@@ -1,5 +1,14 @@
 use eframe::egui::{self, Pos2, Sense, Stroke, Vec2};
 
+/// The application icon, the cat artwork at 128 × 128 pixels: the window icon and the logo.
+pub fn cat_icon() -> egui::IconData {
+    let im = image::load_from_memory(include_bytes!("../assets/lumeview-cat.webp"))
+        .expect("LumeView icon")
+        .resize_exact(128, 128, image::imageops::FilterType::Lanczos3)
+        .into_rgba8();
+    egui::IconData { rgba: im.into_raw(), width: 128, height: 128 }
+}
+
 const ARROWS: [(char, &str); 4] = [
     ('←', include_str!("../assets/icons/arrow-left.svg")),
     ('→', include_str!("../assets/icons/arrow-right.svg")),

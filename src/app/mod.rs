@@ -7,11 +7,11 @@ pub(crate) mod state;
 pub(crate) mod ui;
 
 use crate::{
-    cat_icon, dialog_art, editor, error::Error, i18n, jobs, loader, model, paint, platform, save_guard,
+    dialog_art, editor, error::Error, i18n, icons, jobs, loader, model, paint, platform, save_guard,
     shortcuts, text_layer, tiles, ui_fonts, view_rotation,
 };
 use dialogs::Dialog;
-use eframe::egui::{self, Color32, Key, Rect, Stroke, Vec2};
+use eframe::egui::{self, Color32, Rect, Stroke, Vec2};
 use messages::Message;
 use settings::{Settings, SettingsPage, Theme};
 use state::{AnimationState, Background, Chrome, Document, Edits, Feedback, Slideshow, ViewState};
@@ -50,11 +50,7 @@ impl App {
         i18n::set_language(settings.language);
         ui_fonts::install(&cc.egui_ctx);
         platform::remember_parent(cc);
-        cc.egui_ctx.set_theme(match settings.theme {
-            Theme::Dark | Theme::Neon => egui::ThemePreference::Dark,
-            Theme::Light => egui::ThemePreference::Light,
-            Theme::System => egui::ThemePreference::System,
-        });
+        cc.egui_ctx.set_theme(settings.theme.preference());
         let mut app = Self {
             edits: Edits {
                 editor: editor::Editor::new(),
@@ -105,7 +101,7 @@ impl App {
             dialog_art: dialog_art::Cache::default(),
             logo: cc.egui_ctx.load_texture(
                 "lumeview-cat",
-                egui::ColorImage::from_rgba_unmultiplied([128, 128], &cat_icon().rgba),
+                egui::ColorImage::from_rgba_unmultiplied([128, 128], &icons::cat_icon().rgba),
                 egui::TextureOptions::LINEAR,
             ),
             document: Document::default(),
@@ -157,11 +153,7 @@ impl App {
     /// Sets the interface language, the egui theme and the visuals of the chosen theme.
     fn apply_language_and_theme(&self, ctx: &egui::Context) {
         i18n::set_language(self.settings.language);
-        match self.settings.theme {
-            Theme::Dark | Theme::Neon => ctx.set_theme(egui::ThemePreference::Dark),
-            Theme::Light => ctx.set_theme(egui::ThemePreference::Light),
-            Theme::System => ctx.set_theme(egui::ThemePreference::System),
-        }
+        ctx.set_theme(self.settings.theme.preference());
         let mut visuals =
             if ctx.theme() == egui::Theme::Light { egui::Visuals::light() } else { egui::Visuals::dark() };
         if self.settings.theme == Theme::Neon {
@@ -181,36 +173,6 @@ impl App {
             visuals.widgets.active.bg_fill = neon.gamma_multiply(0.4);
         }
         ctx.set_visuals(visuals);
-    }
-    /// Routes keys to the floating text or selection, cancels a selection gesture, or runs the shortcuts.
-    fn keyboard(&mut self, ctx: &egui::Context) {
-        if self.edits.editor.text.is_some() {
-            let typing = ctx.wants_keyboard_input();
-            ctx.input_mut(|i| {
-                if i.consume_key(egui::Modifiers::NONE, Key::Escape) {
-                    self.edits.editor.text.as_mut().unwrap().action = Some(false);
-                } else if i.consume_key(egui::Modifiers::CTRL, Key::Enter)
-                    || (!typing && i.consume_key(egui::Modifiers::NONE, Key::Enter))
-                {
-                    self.edits.editor.text.as_mut().unwrap().action = Some(true);
-                }
-            });
-        } else if self.edits.editor.floating.is_some() {
-            ctx.input_mut(|i| {
-                if i.consume_key(egui::Modifiers::NONE, Key::Escape) {
-                    self.edits.editor.selection_action = Some(false);
-                } else if i.consume_key(egui::Modifiers::NONE, Key::Enter) {
-                    self.edits.editor.selection_action = Some(true);
-                }
-            });
-        } else if self.edits.editor.tool == paint::Tool::Select
-            && self.edits.editor.start.is_some()
-            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape))
-        {
-            self.edits.editor.reset_gesture();
-        } else if self.edits.editor.start.is_none() {
-            self.shortcuts(ctx);
-        }
     }
     /// Shows the menu bar, toolbar and status bar, fading them in and out in fullscreen.
     fn window_chrome(&mut self, ctx: &egui::Context) {
