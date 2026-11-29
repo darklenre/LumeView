@@ -17,6 +17,7 @@ mod windows;
 pub enum PrintProgress {
     /// Nothing more to do. `confirm` is true when the image was sent to the printer and the user
     /// should be told, false when the dialog or the job was cancelled.
+    #[cfg_attr(windows, allow(dead_code))]
     Finished { confirm: bool },
     /// The last step must run on the UI thread. It returns like `Finished`'s `confirm`: whether
     /// to tell the user the image was sent.
