@@ -11,7 +11,8 @@ eframe = { version = "0.31.1", default-features = false, features = ["default_fo
 image = { version = "0.25.6", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "tiff", "ico"] }
 rfd = "0.15.3"
 tempfile = "3.19"
-arboard = "3.4"
+# wayland-data-control: native Wayland clipboard; arboard falls back to X11 when the compositor lacks it.
+arboard = { version = "3.4", features = ["wayland-data-control"] }
 trash = "5.2"
 kamadak-exif = "0.6"
 serde = { version = "1", features = ["derive"] }
