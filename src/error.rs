@@ -29,6 +29,8 @@ pub enum Error {
     Message(&'static str),
     /// A fixed text, translated by [`t`], followed by the details of the failure behind it.
     Detailed { message: &'static str, detail: String },
+    /// A failure without a more specific kind, shown as is.
+    Other(String),
 }
 
 impl Error {
@@ -48,7 +50,7 @@ impl Error {
                 )
             }
             Self::ToolFailed { stderr, .. } => stderr.clone(),
-            Self::Portal(text) => text.clone(),
+            Self::Portal(text) | Self::Other(text) => text.clone(),
             Self::Message(text) => t(text),
             Self::Detailed { message, detail } if message.ends_with('.') => {
                 format!("{} {detail}", t(message))
@@ -131,6 +133,32 @@ mod tests {
                 std::io::Error::from(std::io::ErrorKind::NotFound)
             )
         );
+    }
+
+    #[test]
+    fn detailed_joins_message_and_detail() {
+        set_language(Language::Portuguese);
+        let error = Error::Detailed { message: "Salvar destino", detail: "x".into() };
+        assert_eq!(error.user_message(), "Salvar destino: x");
+        let rotation =
+            "Não foi possível girar este JPEG sem perdas e sem cortar bordas. O original foi preservado.";
+        let error = Error::Detailed { message: rotation, detail: "x".into() };
+        assert_eq!(error.user_message(), format!("{rotation} x"));
+        set_language(Language::Italian);
+        assert_eq!(error.user_message(), format!("{} x", t(rotation)));
+        assert_ne!(t(rotation), rotation);
+        set_language(Language::Portuguese);
+    }
+
+    #[test]
+    fn tool_failed_portal_and_other_keep_their_text() {
+        set_language(Language::English);
+        let failed = Error::ToolFailed { tool: "magick".into(), stderr: "Imagem vazia.".into() };
+        assert_eq!(failed.user_message(), "Imagem vazia.");
+        assert_eq!(Error::Portal("Imagem vazia.".into()).user_message(), "Imagem vazia.");
+        assert_eq!(Error::Other("Imagem vazia.".into()).user_message(), "Imagem vazia.");
+        assert_eq!(Error::Other("Imagem vazia.".into()).to_string(), "Imagem vazia.");
+        set_language(Language::Portuguese);
     }
 
     #[test]

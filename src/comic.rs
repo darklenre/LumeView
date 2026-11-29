@@ -170,7 +170,7 @@ impl Book {
 }
 /// A poisoned lock, shown with the standard library's text.
 fn poisoned<T>(error: std::sync::PoisonError<T>) -> Error {
-    Error::Io(std::io::Error::other(error.to_string()))
+    Error::Other(error.to_string())
 }
 pub fn load(p: &Path) -> Option<backend::Result<backend::Loaded>> {
     let (b, i) = find(p)?;

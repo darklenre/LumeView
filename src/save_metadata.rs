@@ -105,7 +105,7 @@ fn build_exif(
         writer.push_field(field);
     }
     let mut output = Cursor::new(Vec::new());
-    writer.write(&mut output, true).map_err(std::io::Error::other)?;
+    writer.write(&mut output, true).map_err(|error| Error::Other(error.to_string()))?;
     Ok(output.into_inner())
 }
 

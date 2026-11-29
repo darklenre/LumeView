@@ -128,7 +128,9 @@ fn load_native(data: &[u8], jpeg: Option<JpegInfo>) -> Result<Loaded> {
                     moxcms::TransformOptions::default(),
                 ) {
                     let mut output = vec![0; pixels.as_raw().len()];
-                    transform.transform(pixels.as_raw(), &mut output).map_err(std::io::Error::other)?;
+                    transform
+                        .transform(pixels.as_raw(), &mut output)
+                        .map_err(|error| Error::Other(error.to_string()))?;
                     pixels = RgbaImage::from_raw(pixels.width(), pixels.height(), output)
                         .ok_or(Error::Message("Perfil ICC inválido"))?;
                 }
