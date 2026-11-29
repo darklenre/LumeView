@@ -3,6 +3,8 @@
 #[cfg(not(windows))]
 pub mod fontconfig;
 #[cfg(not(windows))]
+pub mod parent_window;
+#[cfg(not(windows))]
 mod unix;
 #[cfg(windows)]
 mod windows;

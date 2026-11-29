@@ -42,7 +42,7 @@ pub fn prepare(title: &str) -> Result<Option<Prepared>, String> {
     pollster::block_on(async {
         let proxy = PrintProxy::new().await.map_err(unavailable)?;
         // Kept alive until the dialog closes: on Wayland it holds the xdg-foreign export.
-        let parent = match crate::parent_window::get() {
+        let parent = match crate::platform::parent_window::get() {
             Some(p) => ashpd::WindowIdentifier::from_raw_handle(&p.window, Some(&p.display)).await,
             None => None,
         };

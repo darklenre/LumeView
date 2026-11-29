@@ -1,4 +1,5 @@
-//! Windows: Win32 locale, fonts directory.
+//! Windows: Win32 locale, fonts directory, Win32 windows.
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::path::PathBuf;
 
 /// Platform name for diagnostics.
@@ -28,4 +29,20 @@ pub fn text_fonts() -> Vec<(String, PathBuf)> {
 /// Fonts added after egui's built-in fonts as (file, face index); none on Windows.
 pub fn fallback_ui_fonts() -> Vec<(PathBuf, u32)> {
     Vec::new()
+}
+
+/// File dialogs are created without a parent window on Windows.
+pub fn remember_parent(source: &(impl HasWindowHandle + HasDisplayHandle)) {
+    let _ = source;
+}
+
+/// A file dialog for the UI thread.
+pub fn file_dialog() -> rfd::FileDialog {
+    rfd::FileDialog::new()
+}
+
+/// Win32 windows accept dropped files.
+pub fn supports_file_drop(window: &impl HasWindowHandle) -> bool {
+    let _ = window;
+    true
 }

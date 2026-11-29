@@ -1,7 +1,6 @@
 //! The main window as parent of system dialogs (file chooser, print). Without a parent the desktop
 //! opens them as unrelated windows, which can appear behind LumeView while it waits for them.
 //! The portal turns the handles into `x11:<xid>` or, on Wayland, an xdg-foreign export.
-//! Active on Linux only; on Windows the dialogs are created without a parent.
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle,
     WindowHandle,
@@ -18,13 +17,10 @@ pub struct ParentWindow {
 thread_local! { static PARENT: Cell<Option<ParentWindow>> = const { Cell::new(None) }; }
 
 /// Called once from App::new with eframe's creation context.
-pub fn remember(source: &(impl HasWindowHandle + HasDisplayHandle)) {
-    #[cfg(not(windows))]
+pub fn remember_parent(source: &(impl HasWindowHandle + HasDisplayHandle)) {
     if let (Ok(window), Ok(display)) = (source.window_handle(), source.display_handle()) {
         PARENT.set(Some(ParentWindow { window: window.as_raw(), display: display.as_raw() }));
     }
-    #[cfg(windows)]
-    let _ = source;
 }
 
 pub fn get() -> Option<ParentWindow> {

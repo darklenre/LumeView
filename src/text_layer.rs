@@ -177,9 +177,8 @@ impl TextLayer {
             self.load_font();
         }
         if ui.button(t("Escolher fonte")).clicked() {
-            if let Some(path) = crate::parent_window::file_dialog()
-                .add_filter("TrueType / OpenType", &["ttf", "otf"])
-                .pick_file()
+            if let Some(path) =
+                crate::platform::file_dialog().add_filter("TrueType / OpenType", &["ttf", "otf"]).pick_file()
             {
                 let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
                 self.fonts.push((name, path));

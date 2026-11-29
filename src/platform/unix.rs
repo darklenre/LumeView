@@ -1,5 +1,7 @@
-//! Linux and other Unix desktops: fontconfig, POSIX locale variables.
+//! Linux and other Unix desktops: fontconfig, POSIX locale variables, X11 and Wayland windows.
 use super::fontconfig;
+pub use super::parent_window::{file_dialog, remember_parent};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::path::PathBuf;
 
 /// Platform name for diagnostics.
@@ -68,6 +70,11 @@ pub fn fallback_ui_fonts() -> Vec<(PathBuf, u32)> {
         }
     }
     fonts
+}
+
+/// winit 0.30 implements file drag and drop on X11 but not on Wayland.
+pub fn supports_file_drop(window: &impl HasWindowHandle) -> bool {
+    !matches!(window.window_handle().map(|handle| handle.as_raw()), Ok(RawWindowHandle::Wayland(_)))
 }
 
 #[cfg(test)]

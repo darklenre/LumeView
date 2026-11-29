@@ -21,7 +21,6 @@ mod loader;
 mod model;
 mod paint;
 mod panorama;
-mod parent_window;
 mod platform;
 mod preferences;
 #[cfg(not(windows))]
@@ -405,7 +404,7 @@ impl App {
             }
         }
         ui_fonts::install(&cc.egui_ctx);
-        parent_window::remember(cc);
+        platform::remember_parent(cc);
         cc.egui_ctx.set_theme(match settings.theme {
             Theme::Dark | Theme::Neon => egui::ThemePreference::Dark,
             Theme::Light => egui::ThemePreference::Light,
@@ -420,7 +419,7 @@ impl App {
             animation_deadline: Instant::now(),
             animation_paused: false,
             print_snapshots: Vec::new(),
-            file_drop: supports_file_drop(cc),
+            file_drop: platform::supports_file_drop(cc),
             pixel_ratio: cc.egui_ctx.pixels_per_point(),
             tiles: tiles::Renderer::default(),
             fit: settings.fit,
@@ -937,7 +936,7 @@ impl App {
         self.jobs.spawn(move || Message::Print(backend::print_image(&pixels)));
     }
     fn choose_open(&mut self) {
-        if let Some(p) = parent_window::file_dialog()
+        if let Some(p) = platform::file_dialog()
             .add_filter(
                 t("Imagens"),
                 &[
@@ -1206,7 +1205,7 @@ impl App {
         };
         let source = self.source_path();
         let stem = source.as_deref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
-        let mut dialog = parent_window::file_dialog()
+        let mut dialog = platform::file_dialog()
             .set_title(t("Salvar WebP com parâmetros de IA (80%)"))
             .set_file_name(format!("{stem}-ai.webp"))
             .add_filter("WebP", &["webp"]);
@@ -1292,7 +1291,7 @@ impl App {
             return false;
         }
         let stem = self.path.as_ref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
-        let mut d = parent_window::file_dialog()
+        let mut d = platform::file_dialog()
             .set_file_name(format!("{stem}-export.{}", format.ext()))
             .add_filter(format.coder(), &[format.ext()]);
         if let Some(p) = &self.path {
@@ -1507,7 +1506,7 @@ impl App {
         let Some(p) = self.path.clone() else {
             return;
         };
-        if let Some(dir) = parent_window::file_dialog()
+        if let Some(dir) = platform::file_dialog()
             .set_title(if copy { "Copiar para pasta" } else { "Mover para pasta" })
             .pick_folder()
         {
@@ -3981,7 +3980,7 @@ impl App {
                 Dialog::Panorama { files, vertical, gap, color } => {
                     ui.set_width(520.0);
                     if ui.button(t("Adicionar imagens")).clicked() {
-                        if let Some(selected) = parent_window::file_dialog()
+                        if let Some(selected) = platform::file_dialog()
                             .add_filter(t("Imagens"), &["jpg","jpeg","png","webp","avif","gif","bmp","tif","tiff","heic","ico","svg","svgz"])
                             .pick_files() { files.extend(selected.into_iter().map(panorama::Input::File)); }
                     }
@@ -4021,10 +4020,10 @@ impl App {
                     ui.set_width(620.0);
                     egui::ScrollArea::vertical().max_height(500.0).show(ui,|ui| {
                     ui.label(format!("{} {}",files.len(),t("imagens selecionadas")));
-                    if ui.button(t("Selecionar imagens")).clicked(){if let Some(f)=parent_window::file_dialog().pick_files(){*files=f;}}
+                    if ui.button(t("Selecionar imagens")).clicked(){if let Some(f)=platform::file_dialog().pick_files(){*files=f;}}
                     if ui.button(t("Usar imagens da pasta atual")).clicked(){*files=self.files.clone();}
                     ui.label(format!("{}: {}",t("Destino"),dest.display()));
-                    if ui.button(t("Escolher pasta de saída")).clicked(){if let Some(p)=parent_window::file_dialog().pick_folder(){*dest=p;}}
+                    if ui.button(t("Escolher pasta de saída")).clicked(){if let Some(p)=platform::file_dialog().pick_folder(){*dest=p;}}
                     ui.checkbox(convert,t("Converter imagens"));
                     if *convert {
                         ui.horizontal(|ui|{ui.radio_value(format,Format::Jpeg,"JPEG");ui.radio_value(format,Format::Webp,"WebP");ui.radio_value(format,Format::Png,"PNG");ui.radio_value(format,Format::Jxl,"JPEG XL");});
@@ -4448,14 +4447,6 @@ impl eframe::App for App {
             storage.set_string("settings", s);
         }
     }
-}
-
-/// winit 0.30 implements file drag and drop on X11 but not on Wayland.
-fn supports_file_drop(window: &impl raw_window_handle::HasWindowHandle) -> bool {
-    !matches!(
-        window.window_handle().map(|handle| handle.as_raw()),
-        Ok(raw_window_handle::RawWindowHandle::Wayland(_))
-    )
 }
 
 fn cat_icon() -> egui::IconData {
