@@ -449,6 +449,12 @@
     "fr": "Avec les proportions conservées, les dimensions limitent l’image finale.",
     "it": "Con le proporzioni mantenute, le dimensioni sono i limiti dell'immagine finale."
   },
+  "Consulte Ajuda → Sobre → Dependências.": {
+    "en": "See Help → About → Dependencies.",
+    "es": "Consulta Ayuda → Acerca de → Dependencias.",
+    "fr": "Consultez Aide → À propos → Dépendances.",
+    "it": "Consulta Aiuto → Informazioni → Dipendenze."
+  },
   "Conta-gotas": {
     "en": "Eyedropper",
     "es": "Cuentagotas",
@@ -1732,6 +1738,12 @@
     "es": "No se pudo cargar la fuente.",
     "fr": "Impossible de charger la police.",
     "it": "Impossibile caricare il carattere."
+  },
+  "Não foi possível executar": {
+    "en": "Could not run",
+    "es": "No se pudo ejecutar",
+    "fr": "Impossible d’exécuter",
+    "it": "Impossibile eseguire"
   },
   "Não foi possível girar este JPEG sem perdas e sem cortar bordas. O original foi preservado.": {
     "en": "Could not rotate this JPEG losslessly without trimming its edges. The original was preserved.",

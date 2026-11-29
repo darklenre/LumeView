@@ -44,11 +44,11 @@ impl Error {
             Self::Io(error) => error.to_string(),
             Self::Image(error) => error.to_string(),
             Self::Archive(error) => error.to_string(),
-            Self::ToolMissing { tool, source } => {
-                format!(
-                    "Não foi possível executar {tool:?}: {source}. Consulte Ajuda → Sobre → Dependências."
-                )
-            }
+            Self::ToolMissing { tool, source } => format!(
+                "{} {tool:?}: {source}. {}",
+                t("Não foi possível executar"),
+                t("Consulte Ajuda → Sobre → Dependências.")
+            ),
             Self::ToolFailed { stderr, .. } => stderr.clone(),
             Self::Portal(text) | Self::Other(text) => text.clone(),
             Self::Message(text) => t(text),
@@ -124,6 +124,7 @@ mod tests {
 
     #[test]
     fn tool_missing_names_the_tool() {
+        set_language(Language::Portuguese);
         let source = std::io::Error::from(std::io::ErrorKind::NotFound);
         let error = Error::ToolMissing { tool: "magick".into(), source };
         assert_eq!(
@@ -133,6 +134,31 @@ mod tests {
                 std::io::Error::from(std::io::ErrorKind::NotFound)
             )
         );
+    }
+
+    #[test]
+    fn tool_missing_is_translated() {
+        let source = || std::io::Error::from(std::io::ErrorKind::NotFound);
+        let error = Error::ToolMissing { tool: "magick".into(), source: source() };
+        for (language, expected) in [
+            (Language::English, "Could not run \"magick\": {}. See Help → About → Dependencies."),
+            (
+                Language::Spanish,
+                "No se pudo ejecutar \"magick\": {}. Consulta Ayuda → Acerca de → Dependencias.",
+            ),
+            (
+                Language::French,
+                "Impossible d’exécuter \"magick\": {}. Consultez Aide → À propos → Dépendances.",
+            ),
+            (
+                Language::Italian,
+                "Impossibile eseguire \"magick\": {}. Consulta Aiuto → Informazioni → Dipendenze.",
+            ),
+        ] {
+            set_language(language);
+            assert_eq!(error.user_message(), expected.replace("{}", &source().to_string()));
+        }
+        set_language(Language::Portuguese);
     }
 
     #[test]

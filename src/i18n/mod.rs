@@ -106,6 +106,10 @@ fn template(text: &str, language: Language) -> String {
         // The notice after a lossless crop or rotation: "Imagem salva: photo_crop.jpg"
         return format!("{}: {rest}", part("Imagem salva"));
     }
+    if let Some(rest) = text.strip_prefix("Convertendo ") {
+        // The batch progress: "Convertendo 3/10"
+        return format!("{} {rest}", part("Convertendo"));
+    }
     if let Some(rest) = text.strip_prefix("Zoom manual") {
         return format!("{}{rest}", part("Zoom manual"));
     }
@@ -175,6 +179,22 @@ mod tests {
         }
         set_language(Language::English);
         assert_eq!(t("Imagem salva."), "Image saved.");
+        set_language(Language::Portuguese);
+    }
+
+    /// The batch progress shown on the canvas: "Convertendo <n>/<total>".
+    #[test]
+    fn batch_progress_is_translated() {
+        for (language, expected) in [
+            (Language::Portuguese, "Convertendo 3/10"),
+            (Language::English, "Converting 3/10"),
+            (Language::Spanish, "Convirtiendo 3/10"),
+            (Language::French, "Conversion 3/10"),
+            (Language::Italian, "Conversione 3/10"),
+        ] {
+            set_language(language);
+            assert_eq!(t("Convertendo 3/10"), expected);
+        }
         set_language(Language::Portuguese);
     }
 
