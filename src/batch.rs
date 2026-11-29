@@ -51,7 +51,7 @@ pub fn rename_file(source: &Path, name: &str) -> backend::Result<PathBuf> {
         if unsafe { windows_sys::Win32::Storage::FileSystem::MoveFileW(from.as_ptr(), to.as_ptr()) } == 0 {
             return Err(std::io::Error::last_os_error().to_string());
         }
-        return Ok(target);
+        Ok(target)
     }
     #[cfg(not(windows))]
     {

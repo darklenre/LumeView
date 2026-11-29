@@ -470,10 +470,10 @@ mod tests {
             .filter(|&i| {
                 !marked[i]
                     && [
-                        i.checked_sub(1).filter(|_| i % 24 > 0),
-                        Some(i + 1).filter(|_| i % 24 < 23),
+                        (i % 24 > 0).then(|| i - 1),
+                        (i % 24 < 23).then_some(i + 1),
                         i.checked_sub(24),
-                        Some(i + 24).filter(|&n| n < marked.len()),
+                        (i + 24 < marked.len()).then_some(i + 24),
                     ]
                     .into_iter()
                     .flatten()
