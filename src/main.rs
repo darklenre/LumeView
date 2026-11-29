@@ -26,6 +26,7 @@ mod model;
 mod panorama;
 mod preferences;
 mod tiles;
+mod ui_fonts;
 mod view_rotation;
 use i18n::{t, Language};
 
@@ -382,6 +383,7 @@ impl App {
         if let Some(binding)=settings.shortcuts.remove("Ctrl+Shift+S") {
             if binding!="Ctrl+Shift+S" {settings.shortcuts.entry("W".into()).or_insert(binding);}
         }
+        ui_fonts::install(&cc.egui_ctx);
         cc.egui_ctx.set_theme(match settings.theme {
             Theme::Dark | Theme::Neon => egui::ThemePreference::Dark,
             Theme::Light => egui::ThemePreference::Light,

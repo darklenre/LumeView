@@ -21,6 +21,7 @@ optdepends=(
   'libheif: HEIC and AVIF support through ImageMagick'
   'libraw: camera RAW support through ImageMagick'
   'librsvg: SVG rendering through ImageMagick'
+  'noto-fonts-cjk: Chinese, Japanese and Korean text (e.g. in AI prompts)'
 )
 provides=('lumeview')
 conflicts=('lumeview')
