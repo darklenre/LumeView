@@ -94,6 +94,14 @@ pub fn pick_color(initial: [u8; 3]) -> Option<Option<[u8; 3]>> {
     Some(Some([dialog.rgbResult as u8, (dialog.rgbResult >> 8) as u8, (dialog.rgbResult >> 16) as u8]))
 }
 
+/// Whether [`pause_key_down`] can report the Pause key.
+pub const PAUSE_KEY_AVAILABLE: bool = true;
+
+/// Whether the Pause key is held, read from the keyboard state because egui has no Pause key.
+pub fn pause_key_down() -> bool {
+    unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0x13) < 0 }
+}
+
 /// Shell Save As dialog with format filters and a quality selector. `Some(Ok(None))` when
 /// cancelled.
 pub fn native_save_dialog(

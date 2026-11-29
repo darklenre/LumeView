@@ -364,7 +364,6 @@ struct App {
     fullscreen_chrome_opacity: f32,
     chrome_rect: Rect,
     hide_cursor: bool,
-    #[cfg_attr(not(windows), allow(dead_code))] // Pause key is read through Win32 only.
     pause_down: bool,
     dialog: Option<Dialog>,
     settings_page: SettingsPage,
@@ -3956,7 +3955,7 @@ impl App {
                             ("Ctrl+M","Imagem aleatória"),("Ctrl+N","Abrir em outra janela"),("Ctrl+W","Iniciar / parar apresentação"),
                             ("F9","Pausar / continuar apresentação"),
                             ("Pause (Windows)","Pausar apresentação; outra tecla continua"),
-                        ].into_iter().filter(|(k,_)|cfg!(windows)||*k!="Pause (Windows)"){
+                        ].into_iter().filter(|(k,_)|platform::PAUSE_KEY_AVAILABLE||*k!="Pause (Windows)"){
                             ui.horizontal_wrapped(|ui|{icons::shortcut(ui,&keymap::current_label(&t(k)));ui.label(t(v));});
                             if k=="Page Down / Page Up" {
                                 art_bounds=Some(Rect::from_min_size(
@@ -4171,16 +4170,12 @@ fn item(ui: &mut egui::Ui, label: &str, shortcut: &str) -> bool {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         keymap::set_current(&self.settings.shortcuts);
-        #[cfg(windows)]
-        {
-            let down = unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0x13) } < 0;
-            if down && !self.pause_down && self.slide && ctx.input(|i| i.viewport().focused.unwrap_or(false))
-            {
-                self.paused = !self.paused;
-                self.last_slide = Instant::now();
-            }
-            self.pause_down = down;
+        let down = platform::pause_key_down();
+        if down && !self.pause_down && self.slide && ctx.input(|i| i.viewport().focused.unwrap_or(false)) {
+            self.paused = !self.paused;
+            self.last_slide = Instant::now();
         }
+        self.pause_down = down;
         i18n::set_language(self.settings.language);
         match self.settings.theme {
             Theme::Dark | Theme::Neon => ctx.set_theme(egui::ThemePreference::Dark),

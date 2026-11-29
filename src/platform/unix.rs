@@ -114,6 +114,14 @@ pub fn native_save_dialog(
     None
 }
 
+/// Whether [`pause_key_down`] can report the Pause key.
+pub const PAUSE_KEY_AVAILABLE: bool = false;
+
+/// The Pause key is not read outside Windows.
+pub fn pause_key_down() -> bool {
+    false
+}
+
 /// winit 0.30 implements file drag and drop on X11 but not on Wayland.
 pub fn supports_file_drop(window: &impl HasWindowHandle) -> bool {
     !matches!(window.window_handle().map(|handle| handle.as_raw()), Ok(RawWindowHandle::Wayland(_)))
