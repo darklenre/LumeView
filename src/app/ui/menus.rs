@@ -11,7 +11,7 @@ use crate::{
     effects,
     i18n::t,
     model::Crop,
-    shortcuts,
+    shortcuts::{self, Action},
 };
 use eframe::egui::{self, Color32, Pos2};
 use std::{path::Path, time::Instant};
@@ -83,10 +83,10 @@ impl App {
     }
     pub(crate) fn view_rotation_menu(&mut self, ui: &mut egui::Ui) {
         ui.menu_button(t("Girar exibição"), |ui| {
-            if item(ui, "Girar exibição 90° à direita", "R") {
+            if item(ui, "Girar exibição 90° à direita", &shortcuts::label(Action::RotateViewRight)) {
                 self.rotate_view(Some(true));
             }
-            if item(ui, "Girar exibição 90° à esquerda", "L") {
+            if item(ui, "Girar exibição 90° à esquerda", &shortcuts::label(Action::RotateViewLeft)) {
                 self.rotate_view(Some(false));
             }
             ui.add_enabled_ui(!self.view.rotation.is_default(), |ui| {
@@ -114,23 +114,23 @@ impl App {
     }
     /// The Arquivo menu: open, save, print, rename, export, batch, file moves and exit.
     fn file_menu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        if item(ui, "Abrir", "Ctrl+O") {
+        if item(ui, "Abrir", &shortcuts::label(Action::Open)) {
             self.choose_open();
         }
-        if item(ui, "Salvar imagem", "Ctrl+S") {
+        if item(ui, "Salvar imagem", &shortcuts::label(Action::Save)) {
             self.save_original();
         }
         if ui
             .add_enabled(
                 self.document.image.is_some(),
-                egui::Button::new(t("Imprimir")).shortcut_text(shortcuts::current_label("Ctrl+P")),
+                egui::Button::new(t("Imprimir")).shortcut_text(shortcuts::label(Action::Print)),
             )
             .clicked()
         {
             ui.close_menu();
             self.print_image();
         }
-        if item(ui, "Renomear", "F2") {
+        if item(ui, "Renomear", &shortcuts::label(Action::Rename)) {
             if let Some(p) = &self.document.path {
                 self.feedback.dialog = Some(Dialog::Rename(Rename {
                     name: p.file_stem().unwrap_or_default().to_string_lossy().into(),
@@ -141,13 +141,25 @@ impl App {
         }
         ui.separator();
         ui.menu_button(t("Exportar"), |ui| {
-            for (format, label, shortcut) in [
-                (Format::Png, "Exportar PNG (sem perdas)".to_owned(), "Q"),
-                (Format::Webp, format!("Exportar WebP (Qld {}%)", self.settings.webp_quality), "W"),
-                (Format::Jpeg, format!("Exportar JPEG (Qld {}%)", self.settings.jpeg_quality), "E"),
-                (Format::Jxl, format!("Exportar JPEG XL (Qld {}%)", self.settings.jxl_quality), "X"),
+            for (format, label, action) in [
+                (Format::Png, "Exportar PNG (sem perdas)".to_owned(), Action::ExportPng),
+                (
+                    Format::Webp,
+                    format!("Exportar WebP (Qld {}%)", self.settings.webp_quality),
+                    Action::ExportWebp,
+                ),
+                (
+                    Format::Jpeg,
+                    format!("Exportar JPEG (Qld {}%)", self.settings.jpeg_quality),
+                    Action::ExportJpeg,
+                ),
+                (
+                    Format::Jxl,
+                    format!("Exportar JPEG XL (Qld {}%)", self.settings.jxl_quality),
+                    Action::ExportJxl,
+                ),
             ] {
-                if item(ui, &label, shortcut) {
+                if item(ui, &label, &shortcuts::label(action)) {
                     self.export_dialog(format);
                 }
             }
@@ -173,51 +185,51 @@ impl App {
             }));
         }
         ui.separator();
-        if item(ui, "Mover arquivo", "F7") {
+        if item(ui, "Mover arquivo", &shortcuts::label(Action::MoveFile)) {
             self.move_file(false);
         }
-        if item(ui, "Copiar arquivo", "F8") {
+        if item(ui, "Copiar arquivo", &shortcuts::label(Action::CopyFile)) {
             self.move_file(true);
         }
-        if item(ui, "Enviar à lixeira", "Del") {
+        if item(ui, "Enviar à lixeira", &shortcuts::label(Action::Trash)) {
             self.confirm_delete(false);
         }
-        if item(ui, "Excluir permanentemente", "Shift+Del") {
+        if item(ui, "Excluir permanentemente", &shortcuts::label(Action::DeletePermanently)) {
             self.confirm_delete(true);
         }
         ui.separator();
-        if item(ui, "Sair", "Esc") {
+        if item(ui, "Sair", &shortcuts::label(Action::Cancel)) {
             self.close_program(ctx);
         }
     }
     /// The Editar menu: undo, clipboard, selection, search and preferences.
     fn edit_menu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        if item(ui, "Desfazer", "Ctrl+Z") {
+        if item(ui, "Desfazer", &shortcuts::label(Action::Undo)) {
             self.undo(ctx);
         }
-        if item(ui, "Refazer", "Ctrl+J") {
+        if item(ui, "Refazer", &shortcuts::label(Action::Redo)) {
             self.redo(ctx);
         }
         ui.separator();
-        if item(ui, "Copiar imagem / seleção", "Ctrl+C") {
+        if item(ui, "Copiar imagem / seleção", &shortcuts::label(Action::Copy)) {
             self.clipboard_copy();
         }
-        if item(ui, "Colar como nova imagem", "Ctrl+V") {
+        if item(ui, "Colar como nova imagem", &shortcuts::label(Action::Paste)) {
             self.clipboard_paste(ctx);
         }
-        if item(ui, "Selecionar imagem inteira", "Ctrl+A") {
+        if item(ui, "Selecionar imagem inteira", &shortcuts::label(Action::SelectAll)) {
             let (w, h) = self.dimensions();
             self.edits.selection = Some(Crop { x: 0, y: 0, w, h });
         }
-        if item(ui, "Cancelar seleção", "Esc") {
+        if item(ui, "Cancelar seleção", &shortcuts::label(Action::Cancel)) {
             self.edits.selection = None;
             self.edits.lossless = false;
         }
         ui.separator();
-        if item(ui, "Procurar na pasta", "Ctrl+F") {
+        if item(ui, "Procurar na pasta", &shortcuts::label(Action::Search)) {
             self.feedback.dialog = Some(Dialog::Search(String::new()));
         }
-        if item(ui, "Preferências", "P") {
+        if item(ui, "Preferências", &shortcuts::label(Action::Preferences)) {
             self.feedback.dialog = Some(Dialog::Settings);
         }
     }
@@ -227,7 +239,7 @@ impl App {
             self.panorama_dialog();
         }
         ui.separator();
-        if item(ui, "Informações da imagem", "I") {
+        if item(ui, "Informações da imagem", &shortcuts::label(Action::Information)) {
             self.show_information();
         }
         ui.separator();
@@ -240,7 +252,7 @@ impl App {
                 self.crop_choices(ui, true);
             });
         });
-        if item(ui, "Aplicar recorte", "Enter / Ctrl+Y") {
+        if item(ui, "Aplicar recorte", &shortcuts::labels(&[Action::Confirm, Action::ApplyCrop])) {
             self.apply_crop(ctx);
         }
         ui.add_enabled_ui(self.edits.selection.is_some(), |ui| {
@@ -278,7 +290,7 @@ impl App {
             }
         });
         ui.menu_button(t("Efeitos"), |ui| {
-            if item(ui, "Preto e branco", "Ctrl+G") {
+            if item(ui, "Preto e branco", &shortcuts::label(Action::Grayscale)) {
                 self.apply_effect(effects::Effect::Grayscale);
             }
             if item(ui, "Sépia", "") {
@@ -303,7 +315,7 @@ impl App {
                 }
             }
         });
-        if item(ui, "Redimensionar", "Ctrl+R") {
+        if item(ui, "Redimensionar", &shortcuts::label(Action::Resize)) {
             let (w, h) = self.dimensions();
             self.feedback.dialog =
                 Some(Dialog::Resize(Resize { width: w.to_string(), height: h.to_string(), locked: true }));
@@ -317,14 +329,17 @@ impl App {
             self.animation.loops = 0;
         }
         ui.checkbox(&mut self.settings.show_toolbar, t("Barra de ferramentas"));
-        ui.checkbox(&mut self.edits.editor.enabled, format!("{} (F12)", t("Painel de pintura")));
+        ui.checkbox(
+            &mut self.edits.editor.enabled,
+            format!("{} ({})", t("Painel de pintura"), shortcuts::label(Action::PaintPanel)),
+        );
         ui.checkbox(&mut self.settings.show_status_bar, t("Barra de status"));
         if ui.checkbox(&mut self.settings.show_title_bar, t("Barra de título")).changed() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(self.settings.show_title_bar));
         }
         ui.separator();
         self.view_rotation_menu(ui);
-        if item(ui, "Recarregar imagem e pasta", "F5") {
+        if item(ui, "Recarregar imagem e pasta", &shortcuts::label(Action::Reload)) {
             if let Some(p) = self.source_path() {
                 self.open(p);
             }
@@ -332,26 +347,31 @@ impl App {
         if item(
             ui,
             if self.slideshow.active { "Parar apresentação" } else { "Iniciar apresentação" },
-            "Ctrl+W",
+            &shortcuts::label(Action::Slideshow),
         ) {
             self.slideshow.active = !self.slideshow.active;
             self.slideshow.last_advance = Instant::now();
         }
-        if self.slideshow.active && item(ui, if self.slideshow.paused { "Continuar" } else { "Pausar" }, "F9")
+        if self.slideshow.active
+            && item(
+                ui,
+                if self.slideshow.paused { "Continuar" } else { "Pausar" },
+                &shortcuts::label(Action::PauseSlideshow),
+            )
         {
             self.slideshow.paused = !self.slideshow.paused;
         }
 
         ui.separator();
 
-        if item(ui, "Tela cheia / janela", "Enter / F") {
+        if item(ui, "Tela cheia / janela", &shortcuts::labels(&[Action::Confirm, Action::ToggleFullscreen])) {
             self.toggle_fullscreen(ctx);
         }
         ui.menu_button(t("Zoom"), |ui| {
-            if item(ui, "Ampliar", "+ / =") {
+            if item(ui, "Ampliar", &shortcuts::label(Action::ZoomIn)) {
                 self.zoom_by(1.25);
             }
-            if item(ui, "Reduzir", "−") {
+            if item(ui, "Reduzir", &shortcuts::label(Action::ZoomOut)) {
                 self.zoom_by(0.8);
             }
             ui.separator();
@@ -370,12 +390,12 @@ impl App {
             ui.painter().layout_no_wrap(text, font.clone(), ui.visuals().text_color()).size().x
         };
         let width =
-            (measure(t("Atalhos")) + measure(shortcuts::current_label("F1")) + ui.spacing().item_spacing.x)
+            (measure(t("Atalhos")) + measure(shortcuts::label(Action::Help)) + ui.spacing().item_spacing.x)
                 .max(measure(t("Sobre")))
                 + 2.0 * ui.spacing().button_padding.x
                 + 4.0;
         ui.set_width(width);
-        if item(ui, "Atalhos", "F1") {
+        if item(ui, "Atalhos", &shortcuts::label(Action::Help)) {
             self.feedback.dialog = Some(Dialog::Help);
         }
         if item(ui, "Sobre", "") {

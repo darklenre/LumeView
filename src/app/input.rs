@@ -5,13 +5,14 @@ use crate::{
         actions::{FITS, RATIOS},
         dialogs::{Dialog, Rename, Resize},
         messages::Message,
-        ui::widgets::key_number,
         App,
     },
     backend::Format,
     effects,
     model::{self, Fit},
-    paint, remove, shortcuts, text_layer, view_rotation,
+    paint, remove,
+    shortcuts::{self, Action},
+    text_layer, view_rotation,
 };
 use eframe::egui::{self, Color32, Key, Pos2, Rect, Stroke, Vec2};
 use image::RgbaImage;
@@ -48,13 +49,11 @@ impl App {
             let egui::Event::Key { key, pressed: true, modifiers: m, repeat, .. } = e else {
                 continue;
             };
-            let Some((key, m)) = self.global_key(ctx, key, m, repeat) else {
+            if self.intercept_key(ctx, key, m, repeat) {
                 continue;
-            };
-            if m.ctrl || m.command {
-                self.command_shortcut(ctx, key, m);
-            } else {
-                self.plain_shortcut(key, m, repeat);
+            }
+            if let Some(action) = self.key_action(key, m) {
+                self.press(ctx, action, repeat);
             }
         }
     }
@@ -91,21 +90,15 @@ impl App {
         }
         false
     }
-    /// Handles keys that take precedence over the shortcut tables: error and dialog dismissal,
-    /// F12, paint tool keys, Escape, Enter, F and T, and drops keys while busy or loading.
-    /// Returns the remapped key and modifiers when the shortcut tables should handle the key.
-    fn global_key(
-        &mut self,
-        ctx: &egui::Context,
-        key: Key,
-        m: egui::Modifiers,
-        repeat: bool,
-    ) -> Option<(Key, egui::Modifiers)> {
+    /// Handles keys that take precedence over the shortcut registry: error and dialog dismissal,
+    /// F12 (even in a text field), keys for a focused text field and the paint tool keys.
+    /// Returns true when the key was consumed.
+    fn intercept_key(&mut self, ctx: &egui::Context, key: Key, m: egui::Modifiers, repeat: bool) -> bool {
         if self.feedback.error.is_some() {
             if key == Key::Escape || key == Key::Enter {
                 self.feedback.error = None;
             }
-            return None;
+            return true;
         }
         if self.feedback.dialog.is_some() {
             if key == Key::Escape {
@@ -114,16 +107,14 @@ impl App {
                 }
                 self.feedback.dialog = None;
             }
-            return None;
+            return true;
         }
         if key == Key::F12 && !m.ctrl && !m.alt && !m.shift && !repeat {
-            if !self.background.busy && self.edits.editor.start.is_none() {
-                self.edits.editor.enabled = !self.edits.editor.enabled;
-            }
-            return None;
+            self.perform(Action::PaintPanel, ctx);
+            return true;
         }
         if ctx.wants_keyboard_input() {
-            return None;
+            return true;
         }
         if self.edits.editor.enabled && !self.chrome.fullscreen {
             if let Some(tool) = self.edits.editor.shortcut_tool(key, m) {
@@ -135,222 +126,204 @@ impl App {
                 {
                     self.edits.editor.select_tool(tool);
                 }
-                return None;
+                return true;
             }
         }
-        let (key, m) = shortcuts::remap(key, m, &self.settings.shortcuts)?;
-        // Any key resumes a paused slideshow, except the pause key itself (handled below).
-        if self.slideshow.active && self.slideshow.paused && key != Key::F9 {
+        false
+    }
+    /// The action of a key press under the user's remaps. Any key resumes a paused slideshow,
+    /// except the pause key itself and default keys whose action was remapped to another key.
+    fn key_action(&mut self, key: Key, m: egui::Modifiers) -> Option<Action> {
+        if self.slideshow.active
+            && self.slideshow.paused
+            && shortcuts::remap(key, m, &self.settings.shortcuts).is_some_and(|(key, _)| key != Key::F9)
+        {
             self.slideshow.paused = false;
             self.slideshow.last_advance = Instant::now();
         }
-        if key == Key::Escape {
-            if let Some(cancel) = &self.background.batch_cancel {
-                cancel.store(true, Ordering::Relaxed);
-                self.toast("Cancelando após a imagem atual");
-                return None;
-            }
-            if self.edits.selection.take().is_some() {
-                self.edits.lossless = false;
-            } else if self.chrome.fullscreen {
-                self.toggle_fullscreen(ctx);
-                self.slideshow.active = false;
-            } else {
-                self.close_program(ctx);
-            }
-            return None;
-        }
-        if key == Key::Enter {
-            if self.edits.selection.is_some() {
-                if !repeat && !self.background.busy && self.document.loading.is_none() {
-                    self.apply_crop(ctx);
-                }
-            } else if !repeat {
-                self.toggle_fullscreen(ctx);
-            }
-            return None;
-        }
-        if key == Key::F && !m.ctrl && !m.alt && !m.command {
-            self.toggle_fullscreen(ctx);
-            return None;
-        }
-        if key == Key::T && !m.ctrl && !m.alt && !m.command {
-            if self.chrome.fullscreen && !repeat {
-                self.settings.show_art_title = !self.settings.show_art_title;
-            }
-            return None;
-        }
-        if self.background.busy {
-            return None;
+        shortcuts::action_for(key, m, &self.settings.shortcuts)
+    }
+    /// Runs the action of a key press, unless a background job or a decode blocks it or the
+    /// press is a key repeat of an action that runs once per press.
+    fn press(&mut self, ctx: &egui::Context, action: Action, repeat: bool) {
+        if self.background.busy && !runs_while_busy(action) {
+            return;
         }
         // Keep navigation responsive, but never edit the previously displayed file
         // while a different file is being decoded.
-        if self.document.loading.is_some()
-            && !matches!(
-                key,
-                Key::ArrowLeft
-                    | Key::ArrowRight
-                    | Key::ArrowUp
-                    | Key::ArrowDown
-                    | Key::Space
-                    | Key::Backspace
-                    | Key::PageUp
-                    | Key::PageDown
-                    | Key::Home
-                    | Key::End
-                    | Key::Num0
-                    | Key::Num1
-                    | Key::Num2
-                    | Key::Num3
-                    | Key::Num4
-                    | Key::Num5
-                    | Key::Num6
-                    | Key::Num7
-                    | Key::Num8
-                    | Key::Num9
-                    | Key::F5
-                    | Key::O
-                    | Key::F1
-            )
-        {
-            return None;
-        }
-        Some((key, m))
-    }
-    /// Shortcuts pressed with Ctrl (or Command).
-    fn command_shortcut(&mut self, ctx: &egui::Context, key: Key, m: egui::Modifiers) {
-        if let Some(n) = key_number(key) {
-            let amount = if n == 0 { 10 } else { n };
-            self.navigate(if m.shift { -(amount as isize) } else { amount as isize });
+        if self.document.loading.is_some() && !runs_while_loading(action) {
             return;
         }
-        match key {
-            Key::O => self.choose_open(),
-            Key::P => self.print_image(),
-            Key::A => self.select_entire_image(),
-            Key::C | Key::Insert => self.clipboard_copy(),
-            Key::V => self.clipboard_paste(ctx),
-            Key::Y => self.apply_crop(ctx),
-            Key::Z => self.undo(ctx),
-            Key::J => self.redo(ctx),
-
-            Key::H => {
-                self.set_fit(Fit::Original);
-            }
-            Key::G => self.apply_effect(effects::Effect::Grayscale),
-            Key::R => {
-                let (w, h) = self.dimensions();
-                self.feedback.dialog = Some(Dialog::Resize(Resize {
-                    width: w.to_string(),
-                    height: h.to_string(),
-                    locked: true,
-                }));
-            }
-            Key::S => {
-                if m.shift {
-                    self.export_dialog(Format::Webp)
-                } else {
-                    self.save_original()
+        match action {
+            Action::ScrollPage(direction, m) => self.page_scroll(direction, m, repeat),
+            _ if repeat && !repeats(action) => {}
+            _ => self.perform(action, ctx),
+        }
+    }
+    /// Runs `action` once.
+    pub(super) fn perform(&mut self, action: Action, ctx: &egui::Context) {
+        match action {
+            Action::Cancel => self.cancel(ctx),
+            Action::Confirm => self.confirm(ctx),
+            Action::ToggleFullscreen => self.toggle_fullscreen(ctx),
+            Action::ToggleArtTitle => {
+                if self.chrome.fullscreen {
+                    self.settings.show_art_title = !self.settings.show_art_title;
                 }
             }
-            Key::L if m.shift => self.begin_crop(RATIOS[self.settings.ratio.min(RATIOS.len() - 1)].1, true),
-            Key::N => {
-                if let Some(p) = &self.document.path {
-                    let mut c = std::process::Command::new(std::env::current_exe().unwrap());
-                    c.arg(p);
-                    if let Err(e) = c.spawn() {
-                        self.fail(e.to_string());
-                    }
+            Action::PaintPanel => {
+                if !self.background.busy && self.edits.editor.start.is_none() {
+                    self.edits.editor.enabled = !self.edits.editor.enabled;
                 }
             }
-            Key::M => {
-                if !self.document.files.is_empty() {
-                    let n = std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .unwrap_or_default()
-                        .subsec_nanos() as usize
-                        % self.document.files.len();
-                    self.navigate(n as isize - self.document.index as isize);
-                }
+            Action::Jump(amount) => self.navigate(amount),
+            Action::Open => self.choose_open(),
+            Action::Print => self.print_image(),
+            Action::SelectAll => self.select_entire_image(),
+            Action::Copy => self.clipboard_copy(),
+            Action::Paste => self.clipboard_paste(ctx),
+            Action::ApplyCrop => self.apply_crop(ctx),
+            Action::Undo => self.undo(ctx),
+            Action::Redo => self.redo(ctx),
+            Action::OriginalSize => self.set_fit(Fit::Original),
+            Action::Grayscale => self.apply_effect(effects::Effect::Grayscale),
+            Action::Resize => self.resize_dialog(),
+            Action::Save => self.save_original(),
+            Action::LosslessCrop => {
+                self.begin_crop(RATIOS[self.settings.ratio.min(RATIOS.len() - 1)].1, true)
             }
-            Key::F => self.feedback.dialog = Some(Dialog::Search(String::new())),
-            Key::W => {
+            Action::NewWindow => self.new_window(),
+            Action::RandomImage => self.random_image(),
+            Action::Search => self.feedback.dialog = Some(Dialog::Search(String::new())),
+            Action::Slideshow => {
                 self.slideshow.active = !self.slideshow.active;
                 self.slideshow.paused = false;
                 self.slideshow.last_advance = Instant::now();
             }
-            Key::Home => self.navigate(-(self.document.index as isize)),
-            Key::End => self.navigate(self.document.files.len() as isize - 1 - self.document.index as isize),
-            Key::PageUp => self.navigate(-1),
-            Key::PageDown => self.navigate(1),
-            Key::Space if self.edits.selection.is_none() => self.navigate(5),
-            Key::Backspace if self.edits.selection.is_none() => self.navigate(-5),
-            Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown => self.arrow(key, m),
-            _ => {}
-        }
-    }
-    /// Shortcuts pressed without Ctrl (or Command).
-    fn plain_shortcut(&mut self, key: Key, m: egui::Modifiers, repeat: bool) {
-        match key {
-            Key::F1 => self.feedback.dialog = Some(Dialog::Help),
-            Key::F2 | Key::F6 => {
-                if let Some(p) = &self.document.path {
-                    self.feedback.dialog = Some(Dialog::Rename(Rename {
-                        name: p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
-                        extension: p.extension().unwrap_or_default().to_string_lossy().into_owned(),
-                        focus: true,
-                    }));
+            Action::FirstImage => self.navigate(-(self.document.index as isize)),
+            Action::LastImage => {
+                self.navigate(self.document.files.len() as isize - 1 - self.document.index as isize)
+            }
+            Action::PreviousImage => self.navigate(-1),
+            Action::NextImage => self.navigate(1),
+            Action::SkipForward => {
+                if self.edits.selection.is_none() {
+                    self.navigate(5);
                 }
             }
-            Key::F5 => {
+            Action::SkipBack => {
+                if self.edits.selection.is_none() {
+                    self.navigate(-5);
+                }
+            }
+            Action::Arrow(key, m) => self.arrow(key, m),
+            Action::Help => self.feedback.dialog = Some(Dialog::Help),
+            Action::Rename => self.rename_dialog(),
+            Action::Reload => {
                 if let Some(p) = self.source_path() {
                     self.open(p);
                 }
             }
-            Key::F7 => self.move_file(false),
-            Key::F8 => self.move_file(true),
-            Key::F11 => self.chrome.hide_cursor = !self.chrome.hide_cursor,
+            Action::MoveFile => self.move_file(false),
+            Action::CopyFile => self.move_file(true),
+            Action::ToggleCursor => self.chrome.hide_cursor = !self.chrome.hide_cursor,
             // F9 pauses on every platform; the Pause key also works on Windows.
-            Key::F9 if !repeat && self.slideshow.active => {
-                self.slideshow.paused = !self.slideshow.paused;
-                self.slideshow.last_advance = Instant::now();
+            Action::PauseSlideshow => {
+                if self.slideshow.active {
+                    self.slideshow.paused = !self.slideshow.paused;
+                    self.slideshow.last_advance = Instant::now();
+                }
             }
-            Key::P => self.feedback.dialog = Some(Dialog::Settings),
-            Key::C if !m.alt && !m.shift && !repeat => self.toggle_zoom_alignment(),
-            Key::R if !m.alt && !m.shift && !repeat && self.document.image.is_some() => {
-                self.rotate_view(Some(true))
+            Action::Preferences => self.feedback.dialog = Some(Dialog::Settings),
+            Action::ToggleZoomAlignment => self.toggle_zoom_alignment(),
+            Action::RotateViewRight => {
+                if self.document.image.is_some() {
+                    self.rotate_view(Some(true));
+                }
             }
-            Key::L if !m.alt && !m.shift && !repeat && self.document.image.is_some() => {
-                self.rotate_view(Some(false))
+            Action::RotateViewLeft => {
+                if self.document.image.is_some() {
+                    self.rotate_view(Some(false));
+                }
             }
-            Key::I => self.show_information(),
-            Key::E => self.export_dialog(Format::Jpeg),
-            Key::W => self.export_dialog(Format::Webp),
-            Key::Q => self.export_dialog(Format::Png),
-            Key::X if !m.alt && !m.shift && !repeat => self.export_dialog(Format::Jxl),
-            Key::Delete => self.confirm_delete(m.shift),
-            Key::Plus | Key::Equals => self.zoom_by(1.25),
-            Key::Minus => self.zoom_by(0.8),
-            Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown => self.arrow(key, m),
-            Key::Space => self.navigate(1),
-            Key::Backspace => self.navigate(-1),
-            Key::PageDown => self.page_scroll(1, m, repeat),
-            Key::PageUp => self.page_scroll(-1, m, repeat),
-            Key::Home => {
+            Action::Information => self.show_information(),
+            Action::ExportJpeg => self.export_dialog(Format::Jpeg),
+            Action::ExportWebp => self.export_dialog(Format::Webp),
+            Action::ExportPng => self.export_dialog(Format::Png),
+            Action::ExportJxl => self.export_dialog(Format::Jxl),
+            Action::Trash => self.confirm_delete(false),
+            Action::DeletePermanently => self.confirm_delete(true),
+            Action::ZoomIn => self.zoom_by(1.25),
+            Action::ZoomOut => self.zoom_by(0.8),
+            Action::ScrollPage(direction, m) => self.page_scroll(direction, m, false),
+            Action::Home => {
                 if self.view.fit == Fit::Custom || self.view.fit == Fit::Original {
                     self.view.pan.x = 0.0;
                 } else {
                     self.navigate(-(self.document.index as isize));
                 }
             }
-            Key::End => self.navigate(self.document.files.len() as isize - 1 - self.document.index as isize),
-            _ => {
-                if let Some(n) = key_number(key) {
-                    if (1..=7).contains(&n) {
-                        self.set_fit(FITS[n - 1].1);
-                    }
-                }
+            Action::Fit(n) => self.set_fit(FITS[n - 1].1),
+        }
+    }
+    /// Esc: stops a running batch, otherwise cancels the selection, leaves fullscreen or closes.
+    fn cancel(&mut self, ctx: &egui::Context) {
+        if let Some(cancel) = &self.background.batch_cancel {
+            cancel.store(true, Ordering::Relaxed);
+            self.toast("Cancelando após a imagem atual");
+            return;
+        }
+        if self.edits.selection.take().is_some() {
+            self.edits.lossless = false;
+        } else if self.chrome.fullscreen {
+            self.toggle_fullscreen(ctx);
+            self.slideshow.active = false;
+        } else {
+            self.close_program(ctx);
+        }
+    }
+    /// Enter: applies the selected crop, or toggles fullscreen without a selection.
+    fn confirm(&mut self, ctx: &egui::Context) {
+        if self.edits.selection.is_some() {
+            if !self.background.busy && self.document.loading.is_none() {
+                self.apply_crop(ctx);
             }
+        } else {
+            self.toggle_fullscreen(ctx);
+        }
+    }
+    fn resize_dialog(&mut self) {
+        let (w, h) = self.dimensions();
+        self.feedback.dialog =
+            Some(Dialog::Resize(Resize { width: w.to_string(), height: h.to_string(), locked: true }));
+    }
+    fn rename_dialog(&mut self) {
+        if let Some(p) = &self.document.path {
+            self.feedback.dialog = Some(Dialog::Rename(Rename {
+                name: p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
+                extension: p.extension().unwrap_or_default().to_string_lossy().into_owned(),
+                focus: true,
+            }));
+        }
+    }
+    /// Opens the current file in a new process.
+    fn new_window(&mut self) {
+        if let Some(p) = &self.document.path {
+            let mut c = std::process::Command::new(std::env::current_exe().unwrap());
+            c.arg(p);
+            if let Err(e) = c.spawn() {
+                self.fail(e.to_string());
+            }
+        }
+    }
+    fn random_image(&mut self) {
+        if !self.document.files.is_empty() {
+            let n = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .subsec_nanos() as usize
+                % self.document.files.len();
+            self.navigate(n as isize - self.document.index as isize);
         }
     }
     fn arrow(&mut self, key: Key, m: egui::Modifiers) {
@@ -892,4 +865,46 @@ impl PaintFrame {
             ((p.y - self.source_shown.top()) / self.scale_y).clamp(0.0, self.size.1 as f32 - 0.001),
         ]
     }
+}
+
+/// Actions that run while a background job is busy.
+fn runs_while_busy(action: Action) -> bool {
+    matches!(action, Action::Cancel | Action::Confirm | Action::ToggleFullscreen | Action::ToggleArtTitle)
+}
+
+/// Actions that run while another file is being decoded: navigation, reload, open, help and the
+/// actions that run while busy.
+fn runs_while_loading(action: Action) -> bool {
+    runs_while_busy(action)
+        || matches!(
+            action,
+            Action::Arrow(..)
+                | Action::NextImage
+                | Action::PreviousImage
+                | Action::SkipForward
+                | Action::SkipBack
+                | Action::ScrollPage(..)
+                | Action::Home
+                | Action::FirstImage
+                | Action::LastImage
+                | Action::Jump(_)
+                | Action::Fit(_)
+                | Action::Reload
+                | Action::Open
+                | Action::Help
+        )
+}
+
+/// Whether a held key repeats `action`; the others run once per press.
+fn repeats(action: Action) -> bool {
+    !matches!(
+        action,
+        Action::Confirm
+            | Action::ToggleArtTitle
+            | Action::PauseSlideshow
+            | Action::ToggleZoomAlignment
+            | Action::RotateViewRight
+            | Action::RotateViewLeft
+            | Action::ExportJxl
+    )
 }

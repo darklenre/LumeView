@@ -1,7 +1,7 @@
 //! Small widgets shared by dialogs, menus, the toolbar and the status bar.
 
-use crate::{i18n::t, icons, shortcuts};
-use eframe::egui::{self, Color32, Key, Sense, Stroke, Vec2};
+use crate::{i18n::t, icons};
+use eframe::egui::{self, Color32, Sense, Stroke, Vec2};
 
 pub(crate) fn dialog_header(ui: &mut egui::Ui, title: &str) -> bool {
     let mut close = false;
@@ -63,24 +63,9 @@ pub(crate) fn dialog_file(ui: &mut egui::Ui, path: &std::path::Path) {
     });
 }
 
-pub(crate) fn key_number(k: Key) -> Option<usize> {
-    match k {
-        Key::Num0 => Some(0),
-        Key::Num1 => Some(1),
-        Key::Num2 => Some(2),
-        Key::Num3 => Some(3),
-        Key::Num4 => Some(4),
-        Key::Num5 => Some(5),
-        Key::Num6 => Some(6),
-        Key::Num7 => Some(7),
-        Key::Num8 => Some(8),
-        Key::Num9 => Some(9),
-        _ => None,
-    }
-}
+/// A menu entry with `shortcut` as its key label; closes the menu when clicked.
 pub(crate) fn item(ui: &mut egui::Ui, label: &str, shortcut: &str) -> bool {
-    let clicked =
-        ui.add(egui::Button::new(t(label)).shortcut_text(shortcuts::current_label(shortcut))).clicked();
+    let clicked = ui.add(egui::Button::new(t(label)).shortcut_text(shortcut)).clicked();
     if clicked {
         ui.close_menu();
     }

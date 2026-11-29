@@ -10,6 +10,7 @@ use crate::{
     i18n::{self, t},
     model::{self, Crop, Fit},
     paint,
+    shortcuts::{self, Action},
 };
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use image::RgbaImage;
@@ -489,7 +490,7 @@ impl App {
             if item(
                 ui,
                 if self.slideshow.active { "Parar apresentação" } else { "Iniciar apresentação" },
-                "Ctrl+W",
+                &shortcuts::label(Action::Slideshow),
             ) {
                 self.slideshow.active = !self.slideshow.active;
                 self.slideshow.last_advance = Instant::now();
@@ -523,10 +524,10 @@ impl App {
         {
             self.invert_crop_ratio();
         }
-        if item(ui, "Aplicar recorte", "Enter / Ctrl+Y") {
+        if item(ui, "Aplicar recorte", &shortcuts::labels(&[Action::Confirm, Action::ApplyCrop])) {
             self.apply_crop(ctx);
         }
-        if item(ui, "Copiar", "Ctrl+C") {
+        if item(ui, "Copiar", &shortcuts::label(Action::Copy)) {
             self.clipboard_copy();
         }
         ui.separator();
