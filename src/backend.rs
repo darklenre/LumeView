@@ -52,6 +52,31 @@ pub fn tool(name: &str) -> PathBuf {
     filename.into()
 }
 
+/// tempfile stages files with mode 0600 on Unix. Read before publishing a staged file:
+/// the permissions of the file it will replace, if any.
+pub(crate) fn replaced_permissions(dest: &Path) -> Option<std::fs::Permissions> {
+    std::fs::metadata(dest).ok().map(|m| m.permissions())
+}
+
+/// After publishing a staged file, restore the permissions of the file it replaced, or give a
+/// new file what direct creation would (0666 minus umask). Best effort: a filesystem without
+/// Unix modes must not turn a completed save into an error.
+pub(crate) fn publish_permissions(dest: &Path, replaced: Option<std::fs::Permissions>) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let umask = std::fs::read_to_string("/proc/self/status")
+            .ok()
+            .and_then(|s| s.lines().find_map(|l| l.strip_prefix("Umask:").map(|v| v.trim().to_owned())))
+            .and_then(|v| u32::from_str_radix(&v, 8).ok())
+            .unwrap_or(0o022);
+        let permissions = replaced.unwrap_or_else(|| std::fs::Permissions::from_mode(0o666 & !umask));
+        let _ = std::fs::set_permissions(dest, permissions);
+    }
+    #[cfg(not(unix))]
+    let _ = (dest, replaced);
+}
+
 pub(crate) fn command(name: &str) -> Command {
     #[cfg_attr(not(windows), allow(unused_mut))]
     let mut c = Command::new(tool(name));
@@ -271,6 +296,7 @@ fn export_impl(
     temp.as_file()
         .sync_all()
         .map_err(|e| format!("Sincronizar saída: {e}"))?;
+    let replaced = replaced_permissions(dest);
     if overwrite {
         temp.persist(dest)
             .map_err(|e| format!("Substituir destino: {}", e.error))?;
@@ -278,6 +304,7 @@ fn export_impl(
         temp.persist_noclobber(dest)
             .map_err(|e| format!("Salvar destino: {}", e.error))?;
     }
+    publish_permissions(dest, replaced);
     Ok(())
 }
 
@@ -477,7 +504,10 @@ pub fn save_lossless_rotation(path: &Path, degrees: u16) -> Result<PathBuf> {
         };
         let dest = parent.join(format!("{stem}_rotate{suffix}.{ext}"));
         match working.persist_noclobber(&dest) {
-            Ok(_) => return Ok(dest),
+            Ok(_) => {
+                publish_permissions(&dest, None);
+                return Ok(dest);
+            }
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => working = e.file,
             Err(e) => return Err(e.error.to_string()),
         }
@@ -516,7 +546,10 @@ pub fn save_lossless_crop(path: &Path, crop: Crop) -> Result<PathBuf> {
         };
         let dest = parent.join(format!("{stem}_crop{suffix}.{extension}"));
         match working.persist_noclobber(&dest) {
-            Ok(_) => return Ok(dest),
+            Ok(_) => {
+                publish_permissions(&dest, None);
+                return Ok(dest);
+            }
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => working = e.file,
             Err(e) => return Err(e.error.to_string()),
         }
@@ -527,6 +560,28 @@ pub fn save_lossless_crop(path: &Path, crop: Crop) -> Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn published_files_do_not_keep_the_private_tempfile_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        // New file: what direct creation would give, never tempfile's 0600.
+        let fresh = dir.path().join("new.png");
+        let replaced = replaced_permissions(&fresh);
+        tempfile::NamedTempFile::new_in(dir.path()).unwrap().persist(&fresh).unwrap();
+        publish_permissions(&fresh, replaced);
+        assert_ne!(mode(&fresh), 0o600);
+        assert_eq!(mode(&fresh) & 0o600, 0o600);
+        // Overwrite: the replaced file keeps its own permissions.
+        let existing = dir.path().join("old.png");
+        std::fs::write(&existing, b"x").unwrap();
+        std::fs::set_permissions(&existing, std::fs::Permissions::from_mode(0o640)).unwrap();
+        let replaced = replaced_permissions(&existing);
+        tempfile::NamedTempFile::new_in(dir.path()).unwrap().persist(&existing).unwrap();
+        publish_permissions(&existing, replaced);
+        assert_eq!(mode(&existing), 0o640);
+    }
     #[test]
     fn lossless_webp_and_jpeg_xl_preserve_exported_rgba() {
         let dir = tempfile::tempdir().unwrap();

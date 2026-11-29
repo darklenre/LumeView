@@ -101,8 +101,10 @@ pub fn export(pixels: &image::RgbaImage,dest: &Path,text: &str,format: Format,qu
     };
     let mut output=tempfile::NamedTempFile::new_in(parent).map_err(|e|e.to_string())?;
     output.write_all(&bytes).map_err(|e|e.to_string())?;output.as_file().sync_all().map_err(|e|e.to_string())?;
+    let replaced=crate::backend::replaced_permissions(dest);
     if overwrite {output.persist(dest).map_err(|e|e.to_string())?;}
     else {output.persist_noclobber(dest).map_err(|e|e.to_string())?;}
+    crate::backend::publish_permissions(dest,replaced);
     Ok(())
 }
 

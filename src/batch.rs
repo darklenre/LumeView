@@ -46,7 +46,9 @@ pub fn rename_file(source: &Path,name: &str) -> backend::Result<PathBuf> {
     let temporary=tempfile::NamedTempFile::new_in(source.parent().unwrap_or(Path::new("."))).map_err(|e|e.to_string())?;
     std::fs::copy(source,temporary.path()).map_err(|e|e.to_string())?;
     temporary.as_file().sync_all().map_err(|e|e.to_string())?;
+    let permissions=backend::replaced_permissions(source);
     temporary.persist_noclobber(&target).map_err(|e|e.error.to_string())?;
+    backend::publish_permissions(&target,permissions);
     std::fs::remove_file(source).map_err(|e|e.to_string())?;
     Ok(target)
     }
@@ -57,6 +59,7 @@ pub fn export_resized_original(pixels: &image::RgbaImage,source: &Path,target: &
     // Inspect the original signature and reject animation/multipage flattening.
     crate::image_details::save_original(pixels,&temporary,quality)?;
     temporary.persist_noclobber(target).map_err(|e|e.error.to_string())?;
+    backend::publish_permissions(target,None);
     Ok(())
 }
 /// Conversion never overwrites another file, including when preserving EXIF.

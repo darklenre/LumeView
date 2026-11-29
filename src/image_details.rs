@@ -129,7 +129,9 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
         return Err("O arquivo foi alterado por outro programa. O original foi preservado.".into());
     }
     temp.as_file().sync_all().map_err(|e| e.to_string())?;
+    let replaced = backend::replaced_permissions(path);
     temp.persist(path).map_err(|e| e.to_string())?;
+    backend::publish_permissions(path, replaced);
     Ok(())
 }
 #[cfg(test)]
