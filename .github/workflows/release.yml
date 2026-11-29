@@ -68,9 +68,10 @@ jobs:
           ## Install
 
           \`\`\`sh
+          cd "\$(mktemp -d)"   # an empty directory: no older package or SHA256SUMS can interfere
           gh release download $TAG -R $GITHUB_REPOSITORY -p '*.pkg.tar.zst' -p SHA256SUMS
           sha256sum -c SHA256SUMS
-          sudo pacman -U $pkg
+          sudo pacman -U ./$pkg
           \`\`\`
 
           Optional: \`xdg-desktop-portal\` (file dialogs and printing), \`libheif\`, \`libraw\`, \`librsvg\`, \`noto-fonts-cjk\`.
