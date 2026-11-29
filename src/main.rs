@@ -4541,4 +4541,20 @@ mod settings_tests {
         let restored: Settings = serde_json::from_str(&saved).unwrap();
         assert!(restored.zoom_top_left);
     }
+
+    #[test]
+    fn current_release_settings_round_trip() {
+        let fixture = include_str!("../tests/fixtures/settings_v0_38_11.json");
+        let settings: Settings = serde_json::from_str(fixture).unwrap();
+        assert!(settings.fit == Fit::Custom);
+        assert!(settings.theme == Theme::Neon);
+        assert!(settings.language == Language::Spanish);
+        assert_eq!(settings.save_format, Some(Format::Webp));
+        assert_eq!(settings.save_quality, 64);
+        assert_eq!(settings.title_size, 17.5);
+        assert_eq!(settings.manual_ratio, [4.5, 3.25]);
+        assert!(settings.toolbar_buttons.save && !settings.toolbar_buttons.open);
+        assert_eq!(settings.shortcuts.get("Ctrl+S").map(String::as_str), Some("Ctrl+Alt+S"));
+        assert_eq!(serde_json::to_string(&settings).unwrap(), fixture);
+    }
 }
