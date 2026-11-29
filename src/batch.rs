@@ -56,13 +56,13 @@ pub fn rename_file(source: &Path, name: &str) -> backend::Result<PathBuf> {
     #[cfg(not(windows))]
     {
         // Publish a byte-identical copy without replacing any existing destination.
-        let temporary = tempfile::NamedTempFile::new_in(source.parent().unwrap_or(Path::new(".")))
-            .map_err(|e| e.to_string())?;
+        let temporary = crate::publish::stage_in(source.parent().unwrap_or(Path::new(".")), "")?;
         std::fs::copy(source, temporary.path()).map_err(|e| e.to_string())?;
-        temporary.as_file().sync_all().map_err(|e| e.to_string())?;
-        let permissions = backend::replaced_permissions(source);
-        temporary.persist_noclobber(&target).map_err(|e| e.error.to_string())?;
-        backend::publish_permissions(&target, permissions);
+        let permissions = std::fs::metadata(source).ok().map(|m| m.permissions());
+        crate::publish::publish(temporary, &target, crate::publish::Collision::Refuse)?;
+        if let Some(permissions) = permissions {
+            let _ = std::fs::set_permissions(&target, permissions);
+        }
         std::fs::remove_file(source).map_err(|e| e.to_string())?;
         Ok(target)
     }
@@ -73,15 +73,11 @@ pub fn export_resized_original(
     target: &Path,
     quality: u8,
 ) -> backend::Result<()> {
-    let temporary = tempfile::NamedTempFile::new_in(target.parent().unwrap_or(Path::new(".")))
-        .map_err(|e| e.to_string())?
-        .into_temp_path();
-    std::fs::copy(source, &temporary).map_err(|e| e.to_string())?;
+    let temporary = crate::publish::stage_in(target.parent().unwrap_or(Path::new(".")), "")?;
+    std::fs::copy(source, temporary.path()).map_err(|e| e.to_string())?;
     // Inspect the original signature and reject animation/multipage flattening.
-    crate::image_details::save_original(pixels, &temporary, quality)?;
-    temporary.persist_noclobber(target).map_err(|e| e.error.to_string())?;
-    backend::publish_permissions(target, None);
-    Ok(())
+    crate::image_details::save_original(pixels, temporary.path(), quality)?;
+    crate::publish::publish(temporary, target, crate::publish::Collision::Refuse)
 }
 /// Conversion never overwrites another file, including when preserving EXIF.
 pub fn export_converted(

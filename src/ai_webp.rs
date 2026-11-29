@@ -1,5 +1,6 @@
 //! Export generation text as Unicode EXIF UserComment in WebP and JPEG XL.
 use crate::backend::{self, Format};
+use crate::publish::Collision;
 use std::{io::Write, path::Path};
 
 pub fn prompt(rows: &[(String, String)]) -> Option<String> {
@@ -166,17 +167,10 @@ pub fn export(
         Format::Jxl => crate::jxl_metadata::attach(&bytes, &exif(text))?,
         _ => return Err("AI metadata export requires WebP or JPEG XL".into()),
     };
-    let mut output = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    let mut output = crate::publish::stage_in(parent, "")?;
     output.write_all(&bytes).map_err(|e| e.to_string())?;
-    output.as_file().sync_all().map_err(|e| e.to_string())?;
-    let replaced = crate::backend::replaced_permissions(dest);
-    if overwrite {
-        output.persist(dest).map_err(|e| e.to_string())?;
-    } else {
-        output.persist_noclobber(dest).map_err(|e| e.to_string())?;
-    }
-    crate::backend::publish_permissions(dest, replaced);
-    Ok(())
+    let collision = if overwrite { Collision::Replace } else { Collision::Refuse };
+    crate::publish::publish(output, dest, collision)
 }
 
 #[cfg(test)]

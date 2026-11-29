@@ -1,4 +1,5 @@
 use crate::model::Crop;
+use crate::publish::{publish, publish_numbered, stage_in, Collision};
 use image::{ImageDecoder, RgbaImage};
 use std::{
     io::Write,
@@ -7,7 +8,7 @@ use std::{
     sync::Arc,
 };
 
-pub type Result<T> = std::result::Result<T, String>;
+pub use crate::error::Result;
 
 pub fn batch_resize(pixels: &RgbaImage, width: u32, height: u32, proportional: bool) -> Result<RgbaImage> {
     if width == 0
@@ -53,31 +54,6 @@ pub fn tool(name: &str) -> PathBuf {
         }
     }
     filename.into()
-}
-
-/// tempfile stages files with mode 0600 on Unix. Read before publishing a staged file:
-/// the permissions of the file it will replace, if any.
-pub(crate) fn replaced_permissions(dest: &Path) -> Option<std::fs::Permissions> {
-    std::fs::metadata(dest).ok().map(|m| m.permissions())
-}
-
-/// After publishing a staged file, restore the permissions of the file it replaced, or give a
-/// new file what direct creation would (0666 minus umask). Best effort: a filesystem without
-/// Unix modes must not turn a completed save into an error.
-pub(crate) fn publish_permissions(dest: &Path, replaced: Option<std::fs::Permissions>) {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let umask = std::fs::read_to_string("/proc/self/status")
-            .ok()
-            .and_then(|s| s.lines().find_map(|l| l.strip_prefix("Umask:").map(|v| v.trim().to_owned())))
-            .and_then(|v| u32::from_str_radix(&v, 8).ok())
-            .unwrap_or(0o022);
-        let permissions = replaced.unwrap_or_else(|| std::fs::Permissions::from_mode(0o666 & !umask));
-        let _ = std::fs::set_permissions(dest, permissions);
-    }
-    #[cfg(not(unix))]
-    let _ = (dest, replaced);
 }
 
 pub(crate) fn command(name: &str) -> Command {
@@ -250,10 +226,7 @@ fn export_impl(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8, ove
     pixels
         .save_with_format(input.path(), image::ImageFormat::Png)
         .map_err(|e| format!("Gravar PNG temporário: {e}"))?;
-    let temp = tempfile::Builder::new()
-        .prefix(".lumeview-")
-        .suffix(".tmp")
-        .tempfile_in(dest.parent().unwrap_or(Path::new(".")))
+    let temp = crate::publish::stage_in(dest.parent().unwrap_or(Path::new(".")), ".tmp")
         .map_err(|e| format!("Criar arquivo de saída: {e}"))?;
     let target = format!("{}:{}", format.coder(), temp.path().to_string_lossy());
     let mut c = command("magick");
@@ -267,14 +240,11 @@ fn export_impl(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8, ove
     }
     checked(c.arg(target))?;
     temp.as_file().sync_all().map_err(|e| format!("Sincronizar saída: {e}"))?;
-    let replaced = replaced_permissions(dest);
     if overwrite {
-        temp.persist(dest).map_err(|e| format!("Substituir destino: {}", e.error))?;
+        publish(temp, dest, Collision::Replace).map_err(|e| format!("Substituir destino: {e}"))
     } else {
-        temp.persist_noclobber(dest).map_err(|e| format!("Salvar destino: {}", e.error))?;
+        publish(temp, dest, Collision::Refuse).map_err(|e| format!("Salvar destino: {e}"))
     }
-    publish_permissions(dest, replaced);
-    Ok(())
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -360,18 +330,9 @@ impl FileUndo {
         if fingerprint(&current) != self.expected {
             return Err("O arquivo foi alterado por outro programa após o crop. A restauração foi cancelada para preservar essas alterações.".into());
         }
-        let temp = tempfile::Builder::new()
-            .prefix(".lumeview-restore-")
-            .tempfile_in(self.path.parent().unwrap_or(Path::new(".")))
-            .map_err(|e| e.to_string())?;
+        let temp = stage_in(self.path.parent().unwrap_or(Path::new(".")), ".tmp")?;
         std::fs::copy(self.backup.path(), temp.path()).map_err(|e| e.to_string())?;
-        std::fs::set_permissions(
-            temp.path(),
-            std::fs::metadata(&self.path).map_err(|e| e.to_string())?.permissions(),
-        )
-        .map_err(|e| e.to_string())?;
-        temp.as_file().sync_all().map_err(|e| e.to_string())?;
-        temp.persist(&self.path).map_err(|e| e.error.to_string())?;
+        publish(temp, &self.path, Collision::Replace)?;
         Ok(self.path)
     }
 }
@@ -385,11 +346,7 @@ pub fn lossless_crop(path: &Path, crop: Crop) -> Result<FileUndo> {
     let crop = crop.aligned(info.width, info.height, info.mcu);
     let mut backup = tempfile::NamedTempFile::new().map_err(|e| e.to_string())?;
     backup.write_all(&original).map_err(|e| e.to_string())?;
-    let temp = tempfile::Builder::new()
-        .prefix(".lumeview-crop-")
-        .suffix(".jpg")
-        .tempfile_in(path.parent().unwrap_or(Path::new(".")))
-        .map_err(|e| e.to_string())?;
+    let temp = stage_in(path.parent().unwrap_or(Path::new(".")), ".jpg")?;
     let geometry = format!("{}x{}+{}+{}", crop.w, crop.h, crop.x, crop.y);
     checked(
         command("jpegtran").args(["-copy", "all", "-crop", &geometry, "-outfile"]).arg(temp.path()).arg(path),
@@ -403,10 +360,7 @@ pub fn lossless_crop(path: &Path, crop: Crop) -> Result<FileUndo> {
     if std::fs::read(path).map_err(|e| e.to_string())? != original {
         return Err("O arquivo foi alterado por outro programa. O recorte foi cancelado.".into());
     }
-    temp.as_file().sync_all().map_err(|e| e.to_string())?;
-    std::fs::set_permissions(temp.path(), std::fs::metadata(path).map_err(|e| e.to_string())?.permissions())
-        .map_err(|e| e.to_string())?;
-    temp.persist(path).map_err(|e| e.error.to_string())?;
+    publish(temp, path, Collision::Replace)?;
     Ok(FileUndo { path: path.to_owned(), backup, expected: fingerprint(&result) })
 }
 
@@ -421,7 +375,7 @@ pub fn save_lossless_rotation(path: &Path, degrees: u16) -> Result<PathBuf> {
         return Err("Este JPEG tem orientação EXIF. Use a rotação comum para esta imagem.".into());
     }
     let parent = path.parent().unwrap_or(Path::new("."));
-    let temp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    let temp = stage_in(parent, "")?;
     checked(
         command("jpegtran")
             .args(["-copy", "all", "-perfect", "-rotate", &degrees.to_string(), "-outfile"])
@@ -441,23 +395,9 @@ pub fn save_lossless_rotation(path: &Path, degrees: u16) -> Result<PathBuf> {
     if std::fs::read(path).map_err(|e| e.to_string())? != original {
         return Err("O arquivo foi alterado por outro programa. Rotação cancelada.".into());
     }
-    temp.as_file().sync_all().map_err(|e| e.to_string())?;
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let ext = path.extension().unwrap_or(std::ffi::OsStr::new("jpg")).to_string_lossy();
-    let mut working = temp;
-    for index in 0u64.. {
-        let suffix = if index == 0 { String::new() } else { index.to_string() };
-        let dest = parent.join(format!("{stem}_rotate{suffix}.{ext}"));
-        match working.persist_noclobber(&dest) {
-            Ok(_) => {
-                publish_permissions(&dest, None);
-                return Ok(dest);
-            }
-            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => working = e.file,
-            Err(e) => return Err(e.error.to_string()),
-        }
-    }
-    unreachable!()
+    publish_numbered(temp, parent, &stem, "rotate", &ext)
 }
 
 /// Save a lossless selection beside its source without changing or overwriting it.
@@ -474,51 +414,15 @@ pub fn save_lossless_crop(path: &Path, crop: Crop) -> Result<PathBuf> {
     drop(undo);
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let extension = path.extension().unwrap_or(std::ffi::OsStr::new("jpg")).to_string_lossy();
-    let mut output = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    let mut output = stage_in(parent, "")?;
     output.write_all(&std::fs::read(&working).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    output.as_file().sync_all().map_err(|e| e.to_string())?;
-    let mut working = output;
-    for index in 0u64.. {
-        let suffix = if index == 0 { String::new() } else { index.to_string() };
-        let dest = parent.join(format!("{stem}_crop{suffix}.{extension}"));
-        match working.persist_noclobber(&dest) {
-            Ok(_) => {
-                publish_permissions(&dest, None);
-                return Ok(dest);
-            }
-            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => working = e.file,
-            Err(e) => return Err(e.error.to_string()),
-        }
-    }
-    unreachable!()
+    publish_numbered(output, parent, &stem, "crop", &extension)
 }
 
 #[cfg(test)]
 #[allow(clippy::items_after_test_module)]
 mod tests {
     use super::*;
-    #[cfg(unix)]
-    #[test]
-    fn published_files_do_not_keep_the_private_tempfile_mode() {
-        use std::os::unix::fs::PermissionsExt;
-        let dir = tempfile::tempdir().unwrap();
-        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
-        // New file: what direct creation would give, never tempfile's 0600.
-        let fresh = dir.path().join("new.png");
-        let replaced = replaced_permissions(&fresh);
-        tempfile::NamedTempFile::new_in(dir.path()).unwrap().persist(&fresh).unwrap();
-        publish_permissions(&fresh, replaced);
-        assert_ne!(mode(&fresh), 0o600);
-        assert_eq!(mode(&fresh) & 0o600, 0o600);
-        // Overwrite: the replaced file keeps its own permissions.
-        let existing = dir.path().join("old.png");
-        std::fs::write(&existing, b"x").unwrap();
-        std::fs::set_permissions(&existing, std::fs::Permissions::from_mode(0o640)).unwrap();
-        let replaced = replaced_permissions(&existing);
-        tempfile::NamedTempFile::new_in(dir.path()).unwrap().persist(&existing).unwrap();
-        publish_permissions(&existing, replaced);
-        assert_eq!(mode(&existing), 0o640);
-    }
     #[test]
     fn lossless_webp_and_jpeg_xl_preserve_exported_rgba() {
         let dir = tempfile::tempdir().unwrap();

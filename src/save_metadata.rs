@@ -40,13 +40,9 @@ pub fn save(
             pixels.pixels().any(|p| p[3] != 255),
         )?,
     };
-    let mut temporary = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    let mut temporary = crate::publish::stage_in(parent, "")?;
     temporary.write_all(&output).map_err(|e| e.to_string())?;
-    temporary.as_file().sync_all().map_err(|e| e.to_string())?;
-    let replaced = crate::backend::replaced_permissions(destination);
-    temporary.persist(destination).map_err(|e| e.error.to_string())?;
-    crate::backend::publish_permissions(destination, replaced);
-    Ok(())
+    crate::publish::publish(temporary, destination, crate::publish::Collision::Replace)
 }
 
 fn build_exif(

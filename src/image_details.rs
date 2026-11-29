@@ -80,8 +80,7 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
     }
     let input = tempfile::Builder::new().suffix(".png").tempfile().map_err(|e| e.to_string())?;
     pixels.save_with_format(input.path(), image::ImageFormat::Png).map_err(|e| e.to_string())?;
-    let temp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))
-        .map_err(|e| e.to_string())?;
+    let temp = crate::publish::stage_in(path.parent().unwrap_or(Path::new(".")), "")?;
     let mut cmd = backend::command("magick");
     cmd.arg(input.path());
     if coder == "JPEG" {
@@ -96,11 +95,7 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
     if std::fs::read(path).map_err(|e| e.to_string())? != original {
         return Err("O arquivo foi alterado por outro programa. O original foi preservado.".into());
     }
-    temp.as_file().sync_all().map_err(|e| e.to_string())?;
-    let replaced = backend::replaced_permissions(path);
-    temp.persist(path).map_err(|e| e.to_string())?;
-    backend::publish_permissions(path, replaced);
-    Ok(())
+    crate::publish::publish(temp, path, crate::publish::Collision::Replace)
 }
 #[cfg(test)]
 mod tests {

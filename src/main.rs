@@ -7,6 +7,7 @@ mod comic;
 mod dialog_art;
 mod editor;
 mod effects;
+mod error;
 mod generation;
 mod heal_preview;
 mod i18n;
@@ -23,6 +24,7 @@ mod parent_window;
 mod preferences;
 #[cfg(not(windows))]
 mod print;
+mod publish;
 mod remove;
 mod save_dialog;
 mod save_guard;
