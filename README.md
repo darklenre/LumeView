@@ -23,7 +23,7 @@ See the [manual installation instructions](docs/manual-installation.md).
 - Image effects and adjustments, including black and white, sepia, brightness, contrast and saturation.
 - Batch resizing, conversion and renaming; horizontal or vertical panorama creation.
 - AI generation metadata inspection and preservation in WebP EXIF, clipboard images and JPEG/PNG/WebP export.
-- Customizable shortcuts, dark/light/neon themes, and English, Portuguese, Spanish and French interfaces.
+- Customizable shortcuts, dark/light/neon themes, and English, Portuguese, Spanish, French and Italian interfaces.
 
 ![LumeView Paint dialog](docs/screenshot-paint.jpg)
 
@@ -48,12 +48,13 @@ The floppy-disk button beside AI metadata copies the current image to WebP at 80
 | L | Rotate the view 90° counterclockwise |
 | F5 | Reload image and folder |
 | Ctrl+S | Save dialog |
-| Ctrl+P | Windows Print Pictures |
+| Ctrl+P | Print |
 | Q / W / E / X | Export PNG / WebP / JPEG / JPEG XL |
 | Page Down / Page Up | Scroll half the visible height down / up; press again at the boundary to change image |
 | Enter / Ctrl+Y | Apply the crop |
 | Delete / Shift+Delete | Recycle / permanently delete, with confirmation |
 | F1 | All shortcuts |
+| F9 | Pause / resume the slideshow (Ctrl+W starts it) |
 | F12 | Show / hide Paint dialog |
 
 ### Paint dialog controls

@@ -7,6 +7,7 @@ pub enum Language {
     English,
     Spanish,
     French,
+    Italian,
 }
 
 thread_local! { static LANGUAGE: Cell<Language> = const { Cell::new(Language::Portuguese) }; }
@@ -19,6 +20,7 @@ fn language_for_locale(locale: &str) -> Language {
         "pt" => Language::Portuguese,
         "es" => Language::Spanish,
         "fr" => Language::French,
+        "it" => Language::Italian,
         _ => Language::English,
     }
 }
@@ -58,7 +60,8 @@ mod locale_tests {
         assert!(language_for_locale("fr-CA") == Language::French);
         assert!(language_for_locale("en-US") == Language::English);
         assert!(language_for_locale("ja-JP") == Language::English);
-        assert!(language_for_locale("it_IT.UTF-8") == Language::English);
+        assert!(language_for_locale("it_IT.UTF-8") == Language::Italian);
+        assert!(language_for_locale("it-CH") == Language::Italian);
         assert!(language_for_locale("pt_BR.UTF-8") == Language::Portuguese);
         assert!(language_for_locale("fr_FR@euro") == Language::French);
     }
@@ -70,9 +73,10 @@ pub fn t(text: &str) -> String {
     if language == Language::Portuguese { return text.to_owned(); }
     let value = english(text);
     if language == Language::English { return value; }
-    static TRANSLATIONS: std::sync::OnceLock<std::collections::HashMap<String, [String; 2]>> = std::sync::OnceLock::new();
+    static TRANSLATIONS: std::sync::OnceLock<std::collections::HashMap<String, [String; 3]>> = std::sync::OnceLock::new();
     let translations = TRANSLATIONS.get_or_init(|| serde_json::from_str(include_str!("translations.json")).expect("Valid translations"));
-    let index = if language == Language::Spanish { 0 } else { 1 };
+    // translations.json maps each English text to [Spanish, French, Italian].
+    let index = match language { Language::Spanish => 0, Language::French => 1, _ => 2 };
     let translate = |key: &str| translations.get(key).map(|v| v[index].as_str());
     if let Some(translated) = translate(&value) { return translated.to_owned(); }
     if let Some(rest) = value.strip_prefix("Export ") {
@@ -84,7 +88,11 @@ pub fn t(text: &str) -> String {
     if let Some(rest) = value.strip_prefix("Manual zoom") {
         return format!("{}{rest}", translate("Manual zoom").unwrap());
     }
-    value.replace(" · lossless JPEG · aspect ratio ", if language == Language::Spanish { " · JPEG sin pérdidas · proporción " } else { " · JPEG sans perte · rapport " })
+    value.replace(" · lossless JPEG · aspect ratio ", match language {
+        Language::Spanish => " · JPEG sin pérdidas · proporción ",
+        Language::French => " · JPEG sans perte · rapport ",
+        _ => " · JPEG senza perdita · proporzioni ",
+    })
 }
 
 fn english(text: &str) -> String {
@@ -417,6 +425,12 @@ fn english(text: &str) -> String {
         ("Abrir imagem", "Open image"),
         ("Renomear", "Rename"),
         ("Renomear arquivo", "Rename file"),
+        ("Alt + setas", "Alt + arrows"),
+        ("Ctrl + setas", "Ctrl + arrows"),
+        ("Shift + setas", "Shift + arrows"),
+        ("Carregando", "Loading"),
+        ("M ou V / C / G / T", "M or V / C / G / T"),
+        ("Pausar / continuar apresentação", "Pause / resume slideshow"),
         ("Imagem enviada para a impressora.", "Image sent to the printer."),
         ("A impressão requer o xdg-desktop-portal.", "Printing requires xdg-desktop-portal."),
         ("Excluir arquivo", "Delete file"),
@@ -566,6 +580,16 @@ mod tests {
         for (source, english) in [("Renomear arquivo", "Rename file"), ("LumeView · Atalhos", "LumeView · Shortcuts")] {
             assert_eq!(t(source), english);
         }
+        set_language(Language::Italian);
+        assert_eq!(t("Arquivo"), "File");
+        assert_eq!(t("Exportar WebP (Qld 80%)"), "Esporta WebP (Qual. 80%)");
+        assert_eq!(t("Recorte salvo: photo_crop.jpg"), "Selezione salvata: photo_crop.jpg");
+        assert_eq!(t("Não há uma imagem na área de transferência."), "Non ci sono immagini negli appunti.");
+        assert_eq!(t("Pausar / continuar apresentação"), "Pausa / riprendi presentazione");
+        assert_eq!(t("Shift + setas"), "Maiusc + frecce");
+        assert_eq!(t("M ou V / C / G / T"), "M o V / C / G / T");
+        let saved = serde_json::to_string(&Language::Italian).unwrap();
+        assert!(serde_json::from_str::<Language>(&saved).unwrap() == Language::Italian);
         set_language(Language::Portuguese);
         assert_eq!(t("Arquivo"), "Arquivo");
     }

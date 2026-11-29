@@ -1715,7 +1715,8 @@ impl App {
                 }
             }
             let Some((key,m))=keymap::remap(key,m,&self.settings.shortcuts) else {continue;};
-            if self.slide && self.paused {
+            // Any key resumes a paused slideshow, except the pause key itself (handled below).
+            if self.slide && self.paused && key != Key::F9 {
                 self.paused = false;
                 self.last_slide = Instant::now();
             }
@@ -1887,6 +1888,11 @@ impl App {
                     Key::F7 => self.move_file(false),
                     Key::F8 => self.move_file(true),
                     Key::F11 => self.hide_cursor = !self.hide_cursor,
+                    // F9 pauses on every platform; the Pause key also works on Windows.
+                    Key::F9 if !repeat && self.slide => {
+                        self.paused = !self.paused;
+                        self.last_slide = Instant::now();
+                    }
                     Key::P => self.dialog = Some(Dialog::Settings),
                     Key::C if !m.alt && !m.shift && !repeat => self.toggle_zoom_alignment(),
                     Key::R if !m.alt && !m.shift && !repeat && self.image.is_some() => self.rotate_view(Some(true)),
@@ -2257,7 +2263,7 @@ impl App {
                                     && item(
                                         ui,
                                         if self.paused { "Continuar" } else { "Pausar" },
-                                        "",
+                                        "F9",
                                     )
                                 {
                                     self.paused = !self.paused;
@@ -3239,6 +3245,7 @@ impl App {
                                         ui.radio_value(&mut self.settings.language,Language::English,"English");
                                         ui.radio_value(&mut self.settings.language,Language::Spanish,"Español");
                                         ui.radio_value(&mut self.settings.language,Language::French,"Français");
+                                        ui.radio_value(&mut self.settings.language,Language::Italian,"Italiano");
                                         ui.radio_value(&mut self.settings.language,Language::Portuguese,"Português");
                                     }
                                 }
@@ -3289,6 +3296,7 @@ impl App {
                             ("Alt + arrastar botão direito","Ajustar tamanho: pincel, carimbo e correção localizada; dureza: somente pincel"),
                             ("Ctrl+H","Tamanho original"),("Ctrl+G","Escala de cinza"),("Ctrl+R","Redimensionar"),("Ctrl+F","Procurar na pasta"),
                             ("Ctrl+M","Imagem aleatória"),("Ctrl+N","Abrir em outra janela"),("Ctrl+W","Iniciar / parar apresentação"),
+                            ("F9","Pausar / continuar apresentação"),
                             ("Pause (Windows)","Pausar apresentação; outra tecla continua"),
                         ].into_iter().filter(|(k,_)|cfg!(windows)||*k!="Pause (Windows)"){
                             ui.horizontal_wrapped(|ui|{icons::shortcut(ui,&keymap::current_label(&t(k)));ui.label(t(v));});

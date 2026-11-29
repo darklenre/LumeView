@@ -11,7 +11,7 @@ pub const ACTIONS: &[(&str,&str)] = &[
     ("Recarregar imagem e pasta","F5"), ("Mover arquivo","F7"), ("Copiar arquivo","F8"),
     ("Tela cheia / janela","F"), ("Desfazer","Ctrl+Z"), ("Refazer","Ctrl+J"),
     ("Aplicar recorte","Ctrl+Y"), ("Redimensionar","Ctrl+R"), ("Escala de cinza","Ctrl+G"),
-    ("Procurar na pasta","Ctrl+F"), ("Imagem aleatória","Ctrl+M"), ("Apresentação","Ctrl+W"),
+    ("Procurar na pasta","Ctrl+F"), ("Imagem aleatória","Ctrl+M"), ("Apresentação","Ctrl+W"), ("Pausar / continuar apresentação","F9"),
     ("Atalhos","F1"), ("Alternar zoom entre centro e canto superior esquerdo","C"),
 ];
 pub fn parse(value: &str) -> Option<(Key,Modifiers)> {
