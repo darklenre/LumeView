@@ -1019,6 +1019,12 @@
     "fr": "La vérification d’intégrité de la page a échoué (CRC). L’archive ZIP/CBZ contient probablement une erreur ou des données corrompues. Testez l’archive avec 7-Zip ou obtenez une nouvelle copie.",
     "it": "Controllo di integrità della pagina non riuscito (CRC). L'archivio ZIP/CBZ probabilmente contiene un errore o dati danneggiati. Verifica l'archivio con 7-Zip o procurati una nuova copia."
   },
+  "Falhas no lote:": {
+    "en": "Batch failures:",
+    "es": "Errores del lote:",
+    "fr": "Échecs du lot :",
+    "it": "Errori dell'elaborazione in blocco:"
+  },
   "Fechar": {
     "en": "Close",
     "es": "Cerrar",

@@ -274,12 +274,12 @@ impl App {
     }
 }
 
-/// The error dialog text for the files a batch could not process: one line per file, its path
-/// and its error in the interface language.
+/// The error dialog text for the files a batch could not process: a header and one line per
+/// file, its path and its error, all in the interface language.
 fn batch_failures(errors: &[(PathBuf, Error)]) -> String {
     let lines: Vec<String> =
         errors.iter().map(|(path, error)| format!("{}: {}", path.display(), error.user_message())).collect();
-    format!("Falhas no lote:\n{}", lines.join("\n"))
+    format!("{}\n{}", t("Falhas no lote:"), lines.join("\n"))
 }
 
 #[cfg(test)]
@@ -301,7 +301,7 @@ mod tests {
         set_language(Language::Italian);
         assert_eq!(
             batch_failures(&errors),
-            "Falhas no lote:\nfotos/a.png: Nome o numerazione non validi.\nfotos/b.jpg: disco cheio"
+            "Errori dell'elaborazione in blocco:\nfotos/a.png: Nome o numerazione non validi.\nfotos/b.jpg: disco cheio"
         );
         set_language(Language::Portuguese);
     }
