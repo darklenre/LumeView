@@ -2,6 +2,17 @@ use crate::error::Error;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+/// Crop ratio presets with their labels; `-1.0` stands for the original image ratio.
+pub const RATIOS: [(&str, Option<f32>); 7] = [
+    ("Livre", None),
+    ("1:1", Some(1.0)),
+    ("16:9", Some(16.0 / 9.0)),
+    ("9:16", Some(9.0 / 16.0)),
+    ("10:16", Some(10.0 / 16.0)),
+    ("8:16", Some(8.0 / 16.0)),
+    ("Original", Some(-1.0)),
+];
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Crop {
     pub x: u32,

@@ -2,14 +2,14 @@
 
 use crate::{
     app::{
-        actions::{FITS, RATIOS},
+        actions::FITS,
         dialogs::{Dialog, Rename, Resize},
         messages::Message,
         App,
     },
     backend::Format,
     effects,
-    model::{self, Fit},
+    model::{self, Fit, RATIOS},
     paint, remove,
     shortcuts::{self, Action},
     text_layer, view_rotation,

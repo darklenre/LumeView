@@ -10,17 +10,6 @@ use eframe::egui::{self, Vec2};
 use image::RgbaImage;
 use std::sync::Arc;
 
-/// Crop ratio presets with their labels; `-1.0` stands for the original image ratio.
-pub(crate) const RATIOS: [(&str, Option<f32>); 7] = [
-    ("Livre", None),
-    ("1:1", Some(1.0)),
-    ("16:9", Some(16.0 / 9.0)),
-    ("9:16", Some(9.0 / 16.0)),
-    ("10:16", Some(10.0 / 16.0)),
-    ("8:16", Some(8.0 / 16.0)),
-    ("Original", Some(-1.0)),
-];
-
 impl App {
     pub(crate) fn rotate_lossless(&mut self, degrees: u16) {
         if self.background.busy

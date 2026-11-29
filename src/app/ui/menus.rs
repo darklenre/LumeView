@@ -2,7 +2,7 @@
 
 use crate::{
     app::{
-        actions::{FITS, RATIOS},
+        actions::FITS,
         dialogs::{Batch, Dialog, ManualRatio, Rename, Resize},
         ui::widgets::item,
         App,
@@ -10,7 +10,7 @@ use crate::{
     backend::Format,
     effects,
     i18n::t,
-    model::Crop,
+    model::{Crop, RATIOS},
     shortcuts::{self, Action},
 };
 use eframe::egui::{self, Color32, Pos2};

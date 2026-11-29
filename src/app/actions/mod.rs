@@ -5,5 +5,4 @@ mod files;
 mod navigation;
 mod view;
 
-pub(crate) use editing::RATIOS;
 pub(crate) use view::FITS;

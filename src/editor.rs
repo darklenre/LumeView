@@ -1,6 +1,6 @@
 use crate::{
-    app::actions::RATIOS,
     i18n::t,
+    model::RATIOS,
     paint::{self, Tool},
     preferences,
 };
