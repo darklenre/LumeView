@@ -1,4 +1,10 @@
 {
+  "+ ou = / −": {
+    "en": "+ or = / −",
+    "es": "+ o = / −",
+    "fr": "+ ou = / −",
+    "it": "+ o = / −"
+  },
   "1  Tamanho original (1:1)": {
     "en": "1  Original size (1:1)",
     "es": "1  Tamaño original (1:1)",
@@ -251,11 +257,29 @@
     "fr": "Fichier",
     "it": "File"
   },
+  "Arquivo copiado.": {
+    "en": "File copied.",
+    "es": "Archivo copiado.",
+    "fr": "Fichier copié.",
+    "it": "File copiato."
+  },
+  "Arquivo movido.": {
+    "en": "File moved.",
+    "es": "Archivo movido.",
+    "fr": "Fichier déplacé.",
+    "it": "File spostato."
+  },
   "Arquivo não encontrado.": {
     "en": "File not found.",
     "es": "Archivo no encontrado.",
     "fr": "Fichier introuvable.",
     "it": "File non trovato."
+  },
+  "Arquivo original restaurado.": {
+    "en": "Original file restored.",
+    "es": "Archivo original restaurado.",
+    "fr": "Fichier original restauré.",
+    "it": "File originale ripristinato."
   },
   "Arquivo renomeado. O conteúdo e o formato não foram convertidos.": {
     "en": "File renamed. Its content and format were not converted.",
@@ -334,6 +358,12 @@
     "es": "Brillo y contraste",
     "fr": "Luminosité et contraste",
     "it": "Luminosità e contrasto"
+  },
+  "Cancelando após a imagem atual": {
+    "en": "Canceling after the current image",
+    "es": "Cancelando después de la imagen actual",
+    "fr": "Annulation après l’image actuelle",
+    "it": "Annullamento dopo l'immagine corrente"
   },
   "Cancelar": {
     "en": "Cancel",
@@ -1084,6 +1114,12 @@
     "es": "Imagen enviada a la impresora.",
     "fr": "Image envoyée à l'imprimante.",
     "it": "Immagine inviata alla stampante."
+  },
+  "Imagem exportada.": {
+    "en": "Image exported.",
+    "es": "Imagen exportada.",
+    "fr": "Image exportée.",
+    "it": "Immagine esportata."
   },
   "Imagem salva.": {
     "en": "Image saved.",

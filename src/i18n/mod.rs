@@ -185,4 +185,163 @@ mod tests {
         }
         assert!(differences.is_empty(), "{}", differences.join("\n"));
     }
+
+    /// Text shown the same in every language: key names of the F1 list and words spelled alike
+    /// in every language. Text without letters and the registry's default keys need no entry.
+    const SAME_IN_EVERY_LANGUAGE: &[&str] = &[
+        "← / →",
+        "↑ / ↓",
+        "Page Down / Page Up",
+        "1–7",
+        "Ctrl + 0–9",
+        "B / H / J / S / I",
+        "U / Shift+U",
+        "Shift+J",
+        "Pause (Windows)",
+        "OK",
+        "Zoom",
+    ];
+
+    /// The string literal at the start of `code`, unescaped, and the bytes it spans.
+    fn string_literal(code: &str) -> Option<(String, usize)> {
+        let mut chars = code.char_indices().peekable();
+        if chars.next()?.1 != '"' {
+            return None;
+        }
+        let mut text = String::new();
+        while let Some((i, c)) = chars.next() {
+            match c {
+                '"' => return Some((text, i + 1)),
+                '\\' => match chars.next()?.1 {
+                    'n' => text.push('\n'),
+                    't' => text.push('\t'),
+                    '\n' => while chars.next_if(|(_, c)| c.is_whitespace()).is_some() {},
+                    'u' => {
+                        let hex: String =
+                            chars.by_ref().map(|(_, c)| c).skip(1).take_while(|c| *c != '}').collect();
+                        text.push(char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?);
+                    }
+                    escaped => text.push(escaped),
+                },
+                c => text.push(c),
+            }
+        }
+        None
+    }
+
+    /// The string literals in `code` up to the parenthesis that closes the call `code` is the
+    /// argument list of.
+    fn call_literals(code: &str) -> Vec<String> {
+        let (mut literals, mut depth, mut i) = (Vec::new(), 1, 0);
+        while let Some(c) = code[i..].chars().next() {
+            match c {
+                '"' => {
+                    let Some((text, len)) = string_literal(&code[i..]) else { break };
+                    literals.push(text);
+                    i += len;
+                    continue;
+                }
+                '(' => depth += 1,
+                ')' if depth == 1 => break,
+                ')' => depth -= 1,
+                _ => {}
+            }
+            i += c.len_utf8();
+        }
+        literals
+    }
+
+    /// The interface text written as a literal where it is shown: the first argument of `t()`
+    /// (both branches of an `if` argument too), of the menu `item()`, of `tool_button()` and
+    /// `dialog_header()`, of the notices `toast()` and the errors `fail()`, and the dialog titles.
+    fn literal_ui_text(code: &str) -> Vec<String> {
+        let mut found = Vec::new();
+        for call in ["t(", "item(ui,", "tool_button(ui,", "dialog_header(ui,", "toast(", "fail("] {
+            for (at, _) in code.match_indices(call) {
+                if code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_') {
+                    continue;
+                }
+                let argument = code[at + call.len()..].trim_start();
+                if let Some((text, _)) = string_literal(argument) {
+                    found.push(text);
+                } else if argument.starts_with("if ") {
+                    found.extend(call_literals(argument));
+                }
+            }
+        }
+        if let Some(start) = code.find("fn title(&self) -> &'static str {") {
+            let body = &code[start..];
+            let body = &body[..body.find("\n    }\n").unwrap()];
+            found.extend(
+                body.split("=> ").skip(1).filter_map(|arm| string_literal(arm).map(|(text, _)| text)),
+            );
+        }
+        found
+    }
+
+    fn rust_files(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                rust_files(&path, files);
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                files.push(path);
+            }
+        }
+    }
+
+    /// Every interface text found in `src/` (this module aside, whose tests pass sample text to
+    /// `t()`), the labels of the remappable shortcuts and the F1 rows are translated into all
+    /// four languages, or listed in [`SAME_IN_EVERY_LANGUAGE`].
+    #[test]
+    fn every_ui_string_has_all_languages() {
+        for (source, entry) in table() {
+            for text in [&entry.en, &entry.es, &entry.fr, &entry.it] {
+                assert!(!text.is_empty(), "{source:?} has an empty translation");
+            }
+        }
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files = Vec::new();
+        rust_files(&src, &mut files);
+        let mut texts = std::collections::BTreeSet::new();
+        for file in files.iter().filter(|file| !file.starts_with(src.join("i18n"))) {
+            texts.extend(literal_ui_text(&std::fs::read_to_string(file).unwrap()));
+        }
+        let literal_count = texts.len();
+        assert!(literal_count > 200, "the scan found only {literal_count} texts");
+        texts.extend(
+            crate::shortcuts::SHORTCUTS.iter().filter_map(|shortcut| shortcut.label).map(str::to_owned),
+        );
+        for (keys, description) in crate::shortcuts::help_rows() {
+            texts.insert(keys);
+            texts.insert(description.to_owned());
+        }
+        let default_keys = |text: &str| {
+            text.split(" / ")
+                .all(|key| crate::shortcuts::SHORTCUTS.iter().any(|shortcut| shortcut.default == key))
+        };
+        let mut untranslated = Vec::new();
+        for text in &texts {
+            if SAME_IN_EVERY_LANGUAGE.contains(&text.as_str())
+                || !text.chars().any(char::is_alphabetic)
+                || default_keys(text)
+            {
+                continue;
+            }
+            let source = text.trim_end_matches("...").trim_end_matches('…');
+            let versions: Vec<_> =
+                [Language::English, Language::Spanish, Language::French, Language::Italian]
+                    .into_iter()
+                    .map(|language| {
+                        set_language(language);
+                        t(text)
+                    })
+                    .collect();
+            if versions.iter().any(String::is_empty) || versions.iter().all(|version| version == source) {
+                untranslated.push(text.as_str());
+            }
+        }
+        set_language(Language::Portuguese);
+        assert!(untranslated.is_empty(), "untranslated interface text: {untranslated:#?}");
+    }
 }
