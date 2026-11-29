@@ -299,8 +299,8 @@ enum Message {
     Panorama(backend::Result<RgbaImage>),
     Book(backend::Result<Arc<comic::Book>>),
     Export(backend::Result<()>),
-    /// Printing finished: Ok(false) when the dialog was cancelled.
-    Printed(backend::Result<bool>),
+    /// Printing reached its end or its last UI-thread step.
+    Printed(backend::Result<platform::PrintProgress>),
     Saved(PathBuf, backend::Result<()>),
     Information(backend::Result<Vec<(String, String)>>),
     Lossless(backend::Result<PathBuf>),
@@ -809,11 +809,18 @@ impl App {
                         Err(e) => self.fail(e),
                     }
                 }
-                Message::Printed(result) => match result {
-                    Ok(true) => self.toast(t("Imagem enviada para a impressora.")),
-                    Ok(false) => {}
-                    Err(e) => self.fail(e),
-                },
+                Message::Printed(result) => {
+                    let result = match result {
+                        Ok(platform::PrintProgress::Finished { confirm }) => Ok(confirm),
+                        Ok(platform::PrintProgress::FinishOnUiThread(step)) => step(),
+                        Err(e) => Err(e),
+                    };
+                    match result {
+                        Ok(true) => self.toast(t("Imagem enviada para a impressora.")),
+                        Ok(false) => {}
+                        Err(e) => self.fail(e),
+                    }
+                }
                 Message::Export(r) => {
                     self.busy = false;
                     match r {

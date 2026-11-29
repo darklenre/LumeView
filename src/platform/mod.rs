@@ -13,6 +13,17 @@ mod unix;
 #[cfg(windows)]
 mod windows;
 
+/// How far printing has got when [`print`] reports back.
+pub enum PrintProgress {
+    /// Nothing more to do. `confirm` is true when the image was sent to the printer and the user
+    /// should be told, false when the dialog or the job was cancelled.
+    Finished { confirm: bool },
+    /// The last step must run on the UI thread. It returns like `Finished`'s `confirm`: whether
+    /// to tell the user the image was sent.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    FinishOnUiThread(Box<dyn FnOnce() -> crate::error::Result<bool> + Send>),
+}
+
 #[cfg(windows)]
 pub use self::windows::*;
 #[cfg(not(windows))]

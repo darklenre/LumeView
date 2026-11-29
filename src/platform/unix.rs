@@ -1,6 +1,6 @@
 //! Linux and other Unix desktops: fontconfig, POSIX locale variables, X11 and Wayland windows.
 pub use super::parent_window::{file_dialog, remember_parent};
-use super::{fontconfig, print_portal};
+use super::{fontconfig, print_portal, PrintProgress};
 use crate::{backend::Format, save_dialog::Choice};
 use image::RgbaImage;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -126,17 +126,22 @@ pub fn pause_key_down() -> bool {
 
 /// Prints the image through the XDG Print portal. The portal's dialog opens on the calling (UI)
 /// thread, attached to the main window; the PDF is then built and sent on a worker thread.
-/// `done` receives `Ok(false)` when the dialog or the job was cancelled.
+/// `done` receives `Finished`, with `confirm` false when the dialog or the job was cancelled.
 pub fn print(
     image: Arc<RgbaImage>,
     title: String,
-    done: impl FnOnce(crate::error::Result<bool>) + Send + 'static,
+    done: impl FnOnce(crate::error::Result<PrintProgress>) + Send + 'static,
 ) {
     match print_portal::prepare(&title) {
         Ok(Some(prepared)) => {
-            std::thread::spawn(move || done(print_portal::submit(&image, &title, prepared)));
+            std::thread::spawn(move || {
+                done(
+                    print_portal::submit(&image, &title, prepared)
+                        .map(|confirm| PrintProgress::Finished { confirm }),
+                )
+            });
         }
-        Ok(None) => done(Ok(false)),
+        Ok(None) => done(Ok(PrintProgress::Finished { confirm: false })),
         Err(e) => done(Err(e)),
     }
 }
