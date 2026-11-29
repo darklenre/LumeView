@@ -1,33 +1,33 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-mod backend;
-mod text_layer;
-mod save_dialog;
-mod save_metadata;
-mod paint;
-mod parent_window;
-#[cfg(not(windows))]
-mod print;
-mod effects;
-mod editor;
-mod dialog_art;
-mod batch;
+mod ai_webp;
 mod animation;
-mod keymap;
+mod backend;
+mod batch;
 mod comic;
+mod dialog_art;
+mod editor;
+mod effects;
 mod generation;
 mod heal_preview;
-mod remove;
 mod i18n;
 mod icons;
 mod image_details;
 mod information_panel;
-mod ai_webp;
 mod jxl_metadata;
-mod save_guard;
+mod keymap;
 mod loader;
 mod model;
+mod paint;
 mod panorama;
+mod parent_window;
 mod preferences;
+#[cfg(not(windows))]
+mod print;
+mod remove;
+mod save_dialog;
+mod save_guard;
+mod save_metadata;
+mod text_layer;
 mod tiles;
 mod ui_fonts;
 mod view_rotation;
@@ -166,7 +166,7 @@ struct Settings {
     menu_transparency: u8,
     manual_ratio: [f32; 2],
     neon_color: [u8; 3],
-    shortcuts: std::collections::BTreeMap<String,String>,
+    shortcuts: std::collections::BTreeMap<String, String>,
 }
 impl Settings {
     fn export_quality(&self, format: Format) -> u8 {
@@ -232,10 +232,17 @@ enum PendingAction {
 }
 
 enum Dialog {
-    Saving { close_selected: bool },
+    Saving {
+        close_selected: bool,
+    },
     Effect(effects::Adjustment),
-    GoTo(String,bool),
-    Panorama { files: Vec<panorama::Input>, vertical: bool, gap: String, color: [u8;3] },
+    GoTo(String, bool),
+    Panorama {
+        files: Vec<panorama::Input>,
+        vertical: bool,
+        gap: String,
+        color: [u8; 3],
+    },
     ManualRatio {
         width: String,
         height: String,
@@ -286,8 +293,8 @@ enum Dialog {
     },
 }
 enum Message {
-    Painted(Arc<RgbaImage>,backend::Result<RgbaImage>),
-    Animation(u64, Result<animation::Animation,String>),
+    Painted(Arc<RgbaImage>, backend::Result<RgbaImage>),
+    Animation(u64, Result<animation::Animation, String>),
     Panorama(backend::Result<RgbaImage>),
     Book(backend::Result<Arc<comic::Book>>),
     Export(backend::Result<()>),
@@ -302,7 +309,7 @@ enum Message {
     Restore(backend::Result<(PathBuf, Loaded)>),
     BatchProgress(usize, usize),
     BatchDone(Vec<String>),
-    BatchRenamed(PathBuf,PathBuf),
+    BatchRenamed(PathBuf, PathBuf),
 }
 
 struct App {
@@ -389,8 +396,10 @@ impl App {
         i18n::set_language(settings.language);
         keymap::migrate_jpeg_shortcut(&mut settings.shortcuts);
         keymap::preserve_existing_x_shortcut(&mut settings.shortcuts);
-        if let Some(binding)=settings.shortcuts.remove("Ctrl+Shift+S") {
-            if binding!="Ctrl+Shift+S" {settings.shortcuts.entry("W".into()).or_insert(binding);}
+        if let Some(binding) = settings.shortcuts.remove("Ctrl+Shift+S") {
+            if binding != "Ctrl+Shift+S" {
+                settings.shortcuts.entry("W".into()).or_insert(binding);
+            }
         }
         ui_fonts::install(&cc.egui_ctx);
         parent_window::remember(cc);
@@ -459,9 +468,7 @@ impl App {
             pan: Vec2::ZERO,
             canvas: Rect::NOTHING,
             shown: Rect::NOTHING,
-            fullscreen: cc
-                .egui_ctx
-                .input(|i| i.viewport().fullscreen.unwrap_or(false)),
+            fullscreen: cc.egui_ctx.input(|i| i.viewport().fullscreen.unwrap_or(false)),
             hide_cursor: false,
             fullscreen_chrome_last: None,
             fullscreen_chrome_opacity: 0.0,
@@ -496,10 +503,7 @@ impl App {
         app
     }
     fn source_path(&self) -> Option<PathBuf> {
-        self.book
-            .as_ref()
-            .map(|b| b.source.clone())
-            .or_else(|| self.path.clone())
+        self.book.as_ref().map(|b| b.source.clone()).or_else(|| self.path.clone())
     }
     fn display_name(&self) -> String {
         if let Some(b) = &self.book {
@@ -526,17 +530,17 @@ impl App {
             return false;
         }
         self.slide = false;
-        self.dialog = Some(Dialog::Unsaved {
-            action: Some(action),
-            cancel_selected: true,
-        });
+        self.dialog = Some(Dialog::Unsaved { action: Some(action), cancel_selected: true });
         true
     }
     fn close_program(&mut self, ctx: &egui::Context) {
-        if self.force_close {ctx.send_viewport_cmd(egui::ViewportCommand::Close);return;}
+        if self.force_close {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            return;
+        }
         if self.saves.active() {
-            if !matches!(self.dialog,Some(Dialog::Saving { .. })) {
-                self.dialog=Some(Dialog::Saving {close_selected:false});
+            if !matches!(self.dialog, Some(Dialog::Saving { .. })) {
+                self.dialog = Some(Dialog::Saving { close_selected: false });
             }
             return;
         }
@@ -580,17 +584,14 @@ impl App {
         self.request_load(p);
     }
     fn request_load(&mut self, p: PathBuf) {
-        if self.book.is_none() && p.extension().is_some_and(|e|e.eq_ignore_ascii_case("ico")) && p.is_file() {
+        if self.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ico")) && p.is_file()
+        {
             self.open(p);
             return;
         }
         if self.confirm_abandon(PendingAction::Load(p.clone())) {
             if let Some(path) = &self.path {
-                self.index = self
-                    .files
-                    .iter()
-                    .position(|f| f == path)
-                    .unwrap_or(self.index);
+                self.index = self.files.iter().position(|f| f == path).unwrap_or(self.index);
             }
             return;
         }
@@ -630,23 +631,21 @@ impl App {
         self.animation = None;
         self.animation_generation = self.animation_generation.wrapping_add(1);
         if self.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif")) {
-            let (tx,ctx,path,generation) = (self.tx.clone(),ctx.clone(),p.clone(),self.animation_generation);
-            std::thread::spawn(move || { let _=tx.send(Message::Animation(generation,animation::load(&path)));ctx.request_repaint(); });
+            let (tx, ctx, path, generation) =
+                (self.tx.clone(), ctx.clone(), p.clone(), self.animation_generation);
+            std::thread::spawn(move || {
+                let _ = tx.send(Message::Animation(generation, animation::load(&path)));
+                ctx.request_repaint();
+            });
         }
         self.loading = None;
         self.tiles.clear();
         self.path = if self.book.is_none() { Some(p) } else { None };
-        self.jpeg = if self.book.is_none() {
-            im.loaded.jpeg
-        } else {
-            None
-        };
+        self.jpeg = if self.book.is_none() { im.loaded.jpeg } else { None };
         self.has_alpha = im.has_alpha;
         self.file_bytes = im.file_bytes;
         self.created = im.created.map(|time| {
-            chrono::DateTime::<chrono::Local>::from(time)
-                .format("%Y-%m-%d %H:%M:%S")
-                .to_string()
+            chrono::DateTime::<chrono::Local>::from(time).format("%Y-%m-%d %H:%M:%S").to_string()
         });
         self.image = Some(im.loaded.pixels.clone());
         self.dirty = false;
@@ -656,11 +655,7 @@ impl App {
         self.pan = Vec2::ZERO;
         self.align_view = true;
 
-        if let Some((_, texture)) = self
-            .texture_cache
-            .iter()
-            .find(|(serial, _)| *serial == im.serial)
-        {
+        if let Some((_, texture)) = self.texture_cache.iter().find(|(serial, _)| *serial == im.serial) {
             self.texture = Some(texture.clone());
         } else {
             let texture = ctx.load_texture(
@@ -717,33 +712,45 @@ impl App {
             }
         }
         while let Ok(m) = self.rx.try_recv() {
-            let save_result=match &m {
-                Message::Saved(_,result)|Message::Export(result)=>Some(result.is_ok()),
-                Message::Lossless(result)=>Some(result.is_ok()),
-                Message::Restore(result)=>Some(result.is_ok()),
-                Message::BatchDone(errors)=>Some(errors.is_empty()),
-                _=>None,
+            let save_result = match &m {
+                Message::Saved(_, result) | Message::Export(result) => Some(result.is_ok()),
+                Message::Lossless(result) => Some(result.is_ok()),
+                Message::Restore(result) => Some(result.is_ok()),
+                Message::BatchDone(errors) => Some(errors.is_empty()),
+                _ => None,
             };
-            let close_after_save=save_result.is_some_and(|success|self.saves.finish(success));
-            if !self.saves.active() && matches!(self.dialog,Some(Dialog::Saving { .. })) {self.dialog=None;}
+            let close_after_save = save_result.is_some_and(|success| self.saves.finish(success));
+            if !self.saves.active() && matches!(self.dialog, Some(Dialog::Saving { .. })) {
+                self.dialog = None;
+            }
             match m {
-                Message::BatchRenamed(old,new) => {
-                    for path in &mut self.files {if *path==old {*path=new.clone();}}
-                    if self.path.as_ref()==Some(&old) {self.path=Some(new.clone());}
-                    if let Some(undo)=&mut self.file_undo {if undo.path==old {undo.path=new;}}
+                Message::BatchRenamed(old, new) => {
+                    for path in &mut self.files {
+                        if *path == old {
+                            *path = new.clone();
+                        }
+                    }
+                    if self.path.as_ref() == Some(&old) {
+                        self.path = Some(new.clone());
+                    }
+                    if let Some(undo) = &mut self.file_undo {
+                        if undo.path == old {
+                            undo.path = new;
+                        }
+                    }
                     self.loader.invalidate();
                 }
-                Message::Animation(generation,result) => {
+                Message::Animation(generation, result) => {
                     if generation == self.animation_generation && self.path.is_some() {
                         match result {
                             Ok(animation) if animation.frames.len() > 1 => {
-                                self.animation_index=0;
-                                self.animation_loops=0;
-                                self.animation_paused=false;
-                                self.animation_deadline=Instant::now()+animation.frames[0].1;
-                                self.animation=Some(animation);
+                                self.animation_index = 0;
+                                self.animation_loops = 0;
+                                self.animation_paused = false;
+                                self.animation_deadline = Instant::now() + animation.frames[0].1;
+                                self.animation = Some(animation);
                             }
-                            Ok(_) => {},
+                            Ok(_) => {}
                             Err(e) => self.fail(t(&e)),
                         }
                     }
@@ -769,9 +776,14 @@ impl App {
                         Err(e) => self.fail(e),
                     }
                 }
-                Message::Painted(source,result) => {
-                    self.busy=false;
-                    if self.image.as_ref().is_some_and(|current|Arc::ptr_eq(current,&source)) {match result {Ok(pixels)=>self.commit_paint(ctx,pixels),Err(error)=>self.fail(t(&error))}}
+                Message::Painted(source, result) => {
+                    self.busy = false;
+                    if self.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
+                        match result {
+                            Ok(pixels) => self.commit_paint(ctx, pixels),
+                            Err(error) => self.fail(t(&error)),
+                        }
+                    }
                 }
                 Message::Panorama(result) => {
                     self.busy = false;
@@ -842,8 +854,7 @@ impl App {
                             self.lossless = false;
                             if let Some(source) = self.path.clone() {
                                 self.files = model::folder_files(&source);
-                                self.index =
-                                    self.files.iter().position(|p| p == &source).unwrap_or(0);
+                                self.index = self.files.iter().position(|p| p == &source).unwrap_or(0);
                             }
                             self.toast(format!(
                                 "Imagem salva: {}",
@@ -867,11 +878,8 @@ impl App {
                 Message::BatchDone(errors) => {
                     self.busy = false;
                     self.batch_progress = None;
-                    let cancelled = self
-                        .batch_cancel
-                        .take()
-                        .map(|c| c.load(Ordering::Relaxed))
-                        .unwrap_or(false);
+                    let cancelled =
+                        self.batch_cancel.take().map(|c| c.load(Ordering::Relaxed)).unwrap_or(false);
                     if errors.is_empty() {
                         self.toast(if cancelled {
                             "Lote cancelado. Arquivos concluídos foram mantidos."
@@ -883,8 +891,12 @@ impl App {
                     }
                 }
             }
-            if self.saves.active() {self.busy=true;}
-            if close_after_save {self.close_program(ctx);}
+            if self.saves.active() {
+                self.busy = true;
+            }
+            if close_after_save {
+                self.close_program(ctx);
+            }
         }
     }
     fn navigate(&mut self, delta: isize) {
@@ -945,42 +957,51 @@ impl App {
             .add_filter(
                 t("Imagens"),
                 &[
-                    "jpg", "jpeg", "png", "webp", "jxl", "avif", "gif", "bmp", "tif", "tiff", "heic",
-                    "ico", "svg", "svgz", "cbz",
+                    "jpg", "jpeg", "png", "webp", "jxl", "avif", "gif", "bmp", "tif", "tiff", "heic", "ico",
+                    "svg", "svgz", "cbz",
                 ],
             )
-            .add_filter(t("Formatos adicionais (ImageMagick)"),model::EXTRA_EXTENSIONS)
+            .add_filter(t("Formatos adicionais (ImageMagick)"), model::EXTRA_EXTENSIONS)
             .pick_file()
         {
             self.open(p);
         }
     }
     fn panorama_dialog(&mut self) {
-        if self.confirm_abandon(PendingAction::Panorama) { return; }
-        self.dialog = Some(Dialog::Panorama { files: Vec::new(), vertical: false, gap: "0".into(), color: [0,0,0] });
+        if self.confirm_abandon(PendingAction::Panorama) {
+            return;
+        }
+        self.dialog =
+            Some(Dialog::Panorama { files: Vec::new(), vertical: false, gap: "0".into(), color: [0, 0, 0] });
     }
     fn dimensions(&self) -> (u32, u32) {
-        self.image
-            .as_ref()
-            .map(|i| i.dimensions())
-            .unwrap_or((1, 1))
+        self.image.as_ref().map(|i| i.dimensions()).unwrap_or((1, 1))
     }
-    fn view_dimensions(&self) -> (u32,u32) {
+    fn view_dimensions(&self) -> (u32, u32) {
         self.view_rotation.dimensions(self.dimensions())
     }
     fn rotate_view(&mut self, clockwise: Option<bool>) {
-        if let Some(clockwise)=clockwise {self.view_rotation.turn(clockwise);}
-        else {self.view_rotation=view_rotation::Rotation::default();}
-        self.pan=Vec2::ZERO;
-        self.align_view=true;
-        self.drag_start=None;
+        if let Some(clockwise) = clockwise {
+            self.view_rotation.turn(clockwise);
+        } else {
+            self.view_rotation = view_rotation::Rotation::default();
+        }
+        self.pan = Vec2::ZERO;
+        self.align_view = true;
+        self.drag_start = None;
     }
     fn view_rotation_menu(&mut self, ui: &mut egui::Ui) {
-        ui.menu_button(t("Girar exibição"),|ui| {
-            if item(ui,"Girar exibição 90° à direita","R") {self.rotate_view(Some(true));}
-            if item(ui,"Girar exibição 90° à esquerda","L") {self.rotate_view(Some(false));}
-            ui.add_enabled_ui(!self.view_rotation.is_default(),|ui| {
-                if item(ui,"Restaurar orientação da exibição","") {self.rotate_view(None);}
+        ui.menu_button(t("Girar exibição"), |ui| {
+            if item(ui, "Girar exibição 90° à direita", "R") {
+                self.rotate_view(Some(true));
+            }
+            if item(ui, "Girar exibição 90° à esquerda", "L") {
+                self.rotate_view(Some(false));
+            }
+            ui.add_enabled_ui(!self.view_rotation.is_default(), |ui| {
+                if item(ui, "Restaurar orientação da exibição", "") {
+                    self.rotate_view(None);
+                }
             });
         });
     }
@@ -991,12 +1012,11 @@ impl App {
         let Some(path) = self.path.clone() else {
             return;
         };
-        self.busy = true;self.saves.begin();
+        self.busy = true;
+        self.saves.begin();
         let tx = self.tx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(Message::Lossless(backend::save_lossless_rotation(
-                &path, degrees,
-            )));
+            let _ = tx.send(Message::Lossless(backend::save_lossless_rotation(&path, degrees)));
         });
     }
     fn crop_choices(&mut self, ui: &mut egui::Ui, lossless: bool) {
@@ -1067,9 +1087,7 @@ impl App {
         let (w, h) = self.dimensions();
         if let Some(c) = self.selection {
             self.selection = Some(if self.lossless {
-                self.jpeg
-                    .map(|j| c.aligned(w, h, j.mcu))
-                    .unwrap_or(c.bounded(w, h))
+                self.jpeg.map(|j| c.aligned(w, h, j.mcu)).unwrap_or(c.bounded(w, h))
             } else {
                 c.bounded(w, h)
             });
@@ -1081,8 +1099,12 @@ impl App {
         self.selection = if self.selection == Some(entire) { None } else { Some(entire) };
     }
     fn apply_effect(&mut self, ctx: &egui::Context, effect: effects::Effect) {
-        if self.busy { return; }
-        let Some(source) = self.image.clone() else { return; };
+        if self.busy {
+            return;
+        }
+        let Some(source) = self.image.clone() else {
+            return;
+        };
         self.busy = true;
         let tx = self.tx.clone();
         let context = ctx.clone();
@@ -1093,8 +1115,8 @@ impl App {
         });
     }
     fn edit(&mut self, ctx: &egui::Context, f: impl FnOnce(&RgbaImage) -> RgbaImage) {
-        self.animation=None;
-        self.animation_generation=self.animation_generation.wrapping_add(1);
+        self.animation = None;
+        self.animation_generation = self.animation_generation.wrapping_add(1);
         if self.busy {
             return;
         }
@@ -1103,11 +1125,7 @@ impl App {
             self.history.push((im, self.dirty));
             while self.history.len() > 1
                 && (self.history.len() > 8
-                    || self
-                        .history
-                        .iter()
-                        .map(|(im, _)| im.as_raw().len())
-                        .sum::<usize>()
+                    || self.history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>()
                         > 256 * 1024 * 1024)
             {
                 self.history.remove(0);
@@ -1120,13 +1138,22 @@ impl App {
             self.update_texture(ctx);
         }
     }
-    fn commit_paint(&mut self, ctx: &egui::Context, pixels:RgbaImage) {
-        if let Some(old)=self.image.replace(Arc::new(pixels)) {
-            self.history.push((old,self.dirty));
-            while self.history.len()>1 && (self.history.len()>8 || self.history.iter().map(|(im,_)|im.as_raw().len()).sum::<usize>()>256*1024*1024) {self.history.remove(0);}
+    fn commit_paint(&mut self, ctx: &egui::Context, pixels: RgbaImage) {
+        if let Some(old) = self.image.replace(Arc::new(pixels)) {
+            self.history.push((old, self.dirty));
+            while self.history.len() > 1
+                && (self.history.len() > 8
+                    || self.history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>()
+                        > 256 * 1024 * 1024)
+            {
+                self.history.remove(0);
+            }
         }
-        self.redo.clear();self.dirty=true;self.selection=None;
-        self.animation=None;self.animation_generation=self.animation_generation.wrapping_add(1);
+        self.redo.clear();
+        self.dirty = true;
+        self.selection = None;
+        self.animation = None;
+        self.animation_generation = self.animation_generation.wrapping_add(1);
         self.update_texture(ctx);
     }
     fn apply_crop(&mut self, ctx: &egui::Context) {
@@ -1143,16 +1170,15 @@ impl App {
             let Some(p) = self.path.clone() else {
                 return;
             };
-            self.busy = true;self.saves.begin();
+            self.busy = true;
+            self.saves.begin();
             let tx = self.tx.clone();
             std::thread::spawn(move || {
                 let r = backend::save_lossless_crop(&p, c);
                 let _ = tx.send(Message::Lossless(r));
             });
         } else {
-            self.edit(ctx, |im| {
-                image::imageops::crop_imm(im, c.x, c.y, c.w, c.h).to_image()
-            });
+            self.edit(ctx, |im| image::imageops::crop_imm(im, c.x, c.y, c.w, c.h).to_image());
         }
     }
     fn undo(&mut self, ctx: &egui::Context) {
@@ -1166,19 +1192,13 @@ impl App {
             self.dirty = dirty;
             self.selection = None;
             self.update_texture(ctx);
-        } else if self
-            .file_undo
-            .as_ref()
-            .map(|u| Some(&u.path) == self.path.as_ref())
-            .unwrap_or(false)
-        {
+        } else if self.file_undo.as_ref().map(|u| Some(&u.path) == self.path.as_ref()).unwrap_or(false) {
             let undo = self.file_undo.take().unwrap();
-            self.busy = true;self.saves.begin();
+            self.busy = true;
+            self.saves.begin();
             let tx = self.tx.clone();
             std::thread::spawn(move || {
-                let r = undo
-                    .restore()
-                    .and_then(|p| backend::load(&p).map(|im| (p, im)));
+                let r = undo.restore().and_then(|p| backend::load(&p).map(|im| (p, im)));
                 let _ = tx.send(Message::Restore(r));
             });
         }
@@ -1197,35 +1217,46 @@ impl App {
         let Some(pixels) = self.image.clone() else {
             return;
         };
-        let path = self.path.clone().or_else(|| {
-            self.book
-                .as_ref()
-                .and_then(|b| b.pages.get(self.index).cloned())
-        });
+        let path =
+            self.path.clone().or_else(|| self.book.as_ref().and_then(|b| b.pages.get(self.index).cloned()));
         let tx = self.tx.clone();
         let ctx = self.loader.context();
         self.busy = true;
         std::thread::spawn(move || {
-            let _ = tx.send(Message::Information(image_details::information(
-                path.as_deref(),
-                &pixels,
-            )));
+            let _ = tx.send(Message::Information(image_details::information(path.as_deref(), &pixels)));
             ctx.request_repaint();
         });
     }
     fn export_ai_webp(&mut self) {
-        if self.busy {return;}
-        let Some(pixels)=self.image.clone() else {return;};
-        let Some(prompt)=ai_webp::prompt(&self.image_info) else {return;};
-        let source=self.source_path();
-        let stem=source.as_deref().and_then(|p|p.file_stem()).unwrap_or_default().to_string_lossy();
-        let mut dialog=parent_window::file_dialog().set_title(t("Salvar WebP com parâmetros de IA (80%)")).set_file_name(format!("{stem}-ai.webp")).add_filter("WebP", &["webp"]);
-        if let Some(parent)=source.as_deref().and_then(|p|p.parent()) {dialog=dialog.set_directory(parent);}
-        let Some(path)=dialog.save_file() else {return;};
-        let tx=self.tx.clone();let context=self.loader.context();self.busy=true;self.saves.begin();
+        if self.busy {
+            return;
+        }
+        let Some(pixels) = self.image.clone() else {
+            return;
+        };
+        let Some(prompt) = ai_webp::prompt(&self.image_info) else {
+            return;
+        };
+        let source = self.source_path();
+        let stem = source.as_deref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
+        let mut dialog = parent_window::file_dialog()
+            .set_title(t("Salvar WebP com parâmetros de IA (80%)"))
+            .set_file_name(format!("{stem}-ai.webp"))
+            .add_filter("WebP", &["webp"]);
+        if let Some(parent) = source.as_deref().and_then(|p| p.parent()) {
+            dialog = dialog.set_directory(parent);
+        }
+        let Some(path) = dialog.save_file() else {
+            return;
+        };
+        let tx = self.tx.clone();
+        let context = self.loader.context();
+        self.busy = true;
+        self.saves.begin();
         std::thread::spawn(move || {
-            let result=ai_webp::export(&pixels,&path,&prompt,Format::Webp,80,true);
-            let _=tx.send(Message::Export(result));context.request_repaint();
+            let result = ai_webp::export(&pixels, &path, &prompt, Format::Webp, 80, true);
+            let _ = tx.send(Message::Export(result));
+            context.request_repaint();
         });
     }
     fn save_original(&mut self) {
@@ -1246,9 +1277,10 @@ impl App {
             _ => Format::Png,
         };
         let format = self.settings.save_format.unwrap_or(format);
-        let source = self.path.clone().or_else(|| {
-            self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned())
-        });
+        let source = self
+            .path
+            .clone()
+            .or_else(|| self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned()));
         let last_quality = if save_dialog::QUALITY_PRESETS.contains(&self.settings.save_quality) {
             self.settings.save_quality
         } else {
@@ -1258,7 +1290,11 @@ impl App {
             match save_dialog::choose(source.as_deref(), format, last_quality) {
                 Ok(Some(choice)) => {
                     self.settings.remember_save(choice.format, choice.quality);
-                    let quality = if choice.format == Format::Png { 100 } else { choice.quality.unwrap_or(last_quality) };
+                    let quality = if choice.format == Format::Png {
+                        100
+                    } else {
+                        choice.quality.unwrap_or(last_quality)
+                    };
                     let pixels = self.image.clone().unwrap();
                     let tx = self.tx.clone();
                     let context = self.loader.context();
@@ -1266,7 +1302,9 @@ impl App {
                     self.saves.begin();
                     std::thread::spawn(move || {
                         let result = match source.as_deref().filter(|_| choice.preserve_metadata) {
-                            Some(source) => save_metadata::save(&pixels, source, &choice.path, choice.format, quality),
+                            Some(source) => {
+                                save_metadata::save(&pixels, source, &choice.path, choice.format, quality)
+                            }
                             None => backend::export(&pixels, &choice.path, choice.format, quality),
                         };
                         let _ = tx.send(Message::Saved(choice.path, result));
@@ -1285,16 +1323,16 @@ impl App {
         self.export_dialog_with_metadata(format, false, None);
     }
 
-    fn export_dialog_with_metadata(&mut self, format: Format, preserve_metadata: bool, quality: Option<u8>) -> bool {
+    fn export_dialog_with_metadata(
+        &mut self,
+        format: Format,
+        preserve_metadata: bool,
+        quality: Option<u8>,
+    ) -> bool {
         if self.image.is_none() || self.busy {
             return false;
         }
-        let stem = self
-            .path
-            .as_ref()
-            .and_then(|p| p.file_stem())
-            .unwrap_or_default()
-            .to_string_lossy();
+        let stem = self.path.as_ref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
         let mut d = parent_window::file_dialog()
             .set_file_name(format!("{stem}-export.{}", format.ext()))
             .add_filter(format.coder(), &[format.ext()]);
@@ -1314,12 +1352,17 @@ impl App {
         let Some(im) = self.image.clone() else {
             return;
         };
-        self.busy = true;self.saves.begin();
+        self.busy = true;
+        self.saves.begin();
         let tx = self.tx.clone();
         let q = quality.unwrap_or_else(|| self.settings.export_quality(format));
-        let source = preserve_metadata.then(|| self.path.clone().or_else(|| {
-            self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned())
-        })).flatten();
+        let source = preserve_metadata
+            .then(|| {
+                self.path
+                    .clone()
+                    .or_else(|| self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned()))
+            })
+            .flatten();
         let context = self.loader.context();
         std::thread::spawn(move || {
             let result = match source.as_deref() {
@@ -1341,7 +1384,9 @@ impl App {
             self.align_view = true;
         }
         ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.fullscreen));
-        if !self.fullscreen {ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(self.settings.show_title_bar));}
+        if !self.fullscreen {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(self.settings.show_title_bar));
+        }
     }
     fn zoom_by(&mut self, f: f32) {
         let (w, h) = self.view_dimensions();
@@ -1365,26 +1410,35 @@ impl App {
     }
     fn zoom_at_pointer(&mut self, factor: f32, pointer: Pos2) {
         let old = self.shown;
-        if old.width() <= 0.0 || old.height() <= 0.0 { return; }
+        if old.width() <= 0.0 || old.height() <= 0.0 {
+            return;
+        }
         self.zoom_by(factor);
-        let (w,h) = self.view_dimensions();
-        let (sx,sy) = model::display_scale(self.fit,(w,h),(self.canvas.width(),self.canvas.height()),self.zoom,self.pixel_ratio);
-        let (x,y) = model::anchored_zoom_pan(
-            (pointer.x,pointer.y),(old.left(),old.top()),(old.width(),old.height()),
-            (w as f32*sx,h as f32*sy),
-            (self.canvas.center().x,self.canvas.center().y),(self.canvas.width(),self.canvas.height()));
-        self.pan = Vec2::new(x,y);
+        let (w, h) = self.view_dimensions();
+        let (sx, sy) = model::display_scale(
+            self.fit,
+            (w, h),
+            (self.canvas.width(), self.canvas.height()),
+            self.zoom,
+            self.pixel_ratio,
+        );
+        let (x, y) = model::anchored_zoom_pan(
+            (pointer.x, pointer.y),
+            (old.left(), old.top()),
+            (old.width(), old.height()),
+            (w as f32 * sx, h as f32 * sy),
+            (self.canvas.center().x, self.canvas.center().y),
+            (self.canvas.width(), self.canvas.height()),
+        );
+        self.pan = Vec2::new(x, y);
         self.align_view = false;
     }
     fn toggle_zoom_alignment(&mut self) {
         self.settings.zoom_top_left = !self.settings.zoom_top_left;
         self.pan = Vec2::ZERO;
         self.align_view = true;
-        let label = if self.settings.zoom_top_left {
-            "Zoom: canto superior esquerdo"
-        } else {
-            "Zoom: centro"
-        };
+        let label =
+            if self.settings.zoom_top_left { "Zoom: canto superior esquerdo" } else { "Zoom: centro" };
         self.zoom_notice = Some((t(label), Instant::now()));
     }
     fn set_fit(&mut self, fit: Fit) {
@@ -1437,22 +1491,18 @@ impl App {
     }
     fn clipboard_copy(&mut self) {
         if let Some(im) = &self.image {
-            let selected = self
-                .selection
-                .map(|c| image::imageops::crop_imm(&**im, c.x, c.y, c.w, c.h).to_image());
+            let selected =
+                self.selection.map(|c| image::imageops::crop_imm(&**im, c.x, c.y, c.w, c.h).to_image());
             let im = selected.as_ref().unwrap_or(im);
             let r = (|| {
                 if self.clipboard.is_none() {
                     self.clipboard = Some(arboard::Clipboard::new()?);
                 }
-                self.clipboard
-                    .as_mut()
-                    .unwrap()
-                    .set_image(arboard::ImageData {
-                        width: im.width() as usize,
-                        height: im.height() as usize,
-                        bytes: std::borrow::Cow::Borrowed(im.as_raw()),
-                    })
+                self.clipboard.as_mut().unwrap().set_image(arboard::ImageData {
+                    width: im.width() as usize,
+                    height: im.height() as usize,
+                    bytes: std::borrow::Cow::Borrowed(im.as_raw()),
+                })
             })();
             match r {
                 Ok(()) => self.toast("Imagem copiada."),
@@ -1502,11 +1552,7 @@ impl App {
             return;
         };
         if let Some(dir) = parent_window::file_dialog()
-            .set_title(if copy {
-                "Copiar para pasta"
-            } else {
-                "Mover para pasta"
-            })
+            .set_title(if copy { "Copiar para pasta" } else { "Mover para pasta" })
             .pick_folder()
         {
             let dest = dir.join(p.file_name().unwrap_or_default());
@@ -1517,10 +1563,7 @@ impl App {
             let result = (|| -> std::io::Result<()> {
                 // create_new prevents clobbering a destination created after the check.
                 let mut input = std::fs::File::open(&p)?;
-                let mut output = std::fs::OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .open(&dest)?;
+                let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(&dest)?;
                 std::io::copy(&mut input, &mut output)?;
                 output.sync_all()?;
                 if !copy {
@@ -1538,11 +1581,7 @@ impl App {
                         }
                         self.open(dest);
                     }
-                    self.toast(if copy {
-                        "Arquivo copiado."
-                    } else {
-                        "Arquivo movido."
-                    });
+                    self.toast(if copy { "Arquivo copiado." } else { "Arquivo movido." });
                 }
                 Err(e) => self.fail(e.to_string()),
             }
@@ -1550,10 +1589,7 @@ impl App {
     }
     fn confirm_delete(&mut self, permanent: bool) {
         if self.path.is_some() {
-            self.dialog = Some(Dialog::Delete {
-                permanent,
-                cancel_selected: false,
-            });
+            self.dialog = Some(Dialog::Delete { permanent, cancel_selected: false });
         }
     }
     fn delete(&mut self, permanent: bool) {
@@ -1586,11 +1622,22 @@ impl App {
         }
     }
     #[allow(clippy::too_many_arguments)]
-    fn start_batch(&mut self, files: Vec<PathBuf>, dest: PathBuf, format: Format, quality: u8, resize: Option<batch::Resize>, naming: Option<batch::Naming>, convert: bool, preserve_ai: bool) {
+    fn start_batch(
+        &mut self,
+        files: Vec<PathBuf>,
+        dest: PathBuf,
+        format: Format,
+        quality: u8,
+        resize: Option<batch::Resize>,
+        naming: Option<batch::Naming>,
+        convert: bool,
+        preserve_ai: bool,
+    ) {
         if files.is_empty() {
             return;
         }
-        self.busy = true;self.saves.begin();
+        self.busy = true;
+        self.saves.begin();
         self.batch_progress = Some((0, files.len()));
         let tx = self.tx.clone();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -1604,28 +1651,49 @@ impl App {
                 }
                 let r = (|| {
                     if !convert && resize.is_none() {
-                        let naming=naming.as_ref().ok_or("Nome ou numeração inválidos.")?;
-                        let extension=p.extension().unwrap_or_default().to_string_lossy();
-                        let name=naming.filename(n,&extension)?;
-                        let new=batch::rename_file(p,&name)?;
-                        let _=tx.send(Message::BatchRenamed(p.clone(),new));
+                        let naming = naming.as_ref().ok_or("Nome ou numeração inválidos.")?;
+                        let extension = p.extension().unwrap_or_default().to_string_lossy();
+                        let name = naming.filename(n, &extension)?;
+                        let new = batch::rename_file(p, &name)?;
+                        let _ = tx.send(Message::BatchRenamed(p.clone(), new));
                         return Ok(());
                     }
-                    let source_extension=p.extension().unwrap_or_default().to_string_lossy();
-                    let extension=if convert {format.ext()}else{source_extension.as_ref()};
-                    let filename=if let Some(naming)=&naming {naming.filename(n,extension)?}
-                        else {format!("{}.{}",p.file_stem().unwrap_or_default().to_string_lossy(),extension)};
-                    let mut target=dest.join(&filename);
-                    let mut count=1;
+                    let source_extension = p.extension().unwrap_or_default().to_string_lossy();
+                    let extension = if convert { format.ext() } else { source_extension.as_ref() };
+                    let filename = if let Some(naming) = &naming {
+                        naming.filename(n, extension)?
+                    } else {
+                        format!("{}.{}", p.file_stem().unwrap_or_default().to_string_lossy(), extension)
+                    };
+                    let mut target = dest.join(&filename);
+                    let mut count = 1;
                     while target.exists() {
-                        if naming.is_some() {return Err("O destino já existe. Nenhum arquivo foi substituído.".into());}
-                        let stem=Path::new(&filename).file_stem().unwrap_or_default().to_string_lossy();
-                        target=dest.join(format!("{stem}-{count}.{extension}"));count+=1;
+                        if naming.is_some() {
+                            return Err("O destino já existe. Nenhum arquivo foi substituído.".into());
+                        }
+                        let stem = Path::new(&filename).file_stem().unwrap_or_default().to_string_lossy();
+                        target = dest.join(format!("{stem}-{count}.{extension}"));
+                        count += 1;
                     }
-                    let im=backend::load(p)?;
-                    let resized=resize.map(|r|batch::resized(&im.pixels,r)).transpose()?;
-                    if convert {batch::export_converted(resized.as_ref().unwrap_or(&im.pixels),p,&target,format,quality,preserve_ai)}
-                    else {batch::export_resized_original(resized.as_ref().unwrap_or(&im.pixels),p,&target,quality)}
+                    let im = backend::load(p)?;
+                    let resized = resize.map(|r| batch::resized(&im.pixels, r)).transpose()?;
+                    if convert {
+                        batch::export_converted(
+                            resized.as_ref().unwrap_or(&im.pixels),
+                            p,
+                            &target,
+                            format,
+                            quality,
+                            preserve_ai,
+                        )
+                    } else {
+                        batch::export_resized_original(
+                            resized.as_ref().unwrap_or(&im.pixels),
+                            p,
+                            &target,
+                            quality,
+                        )
+                    }
                 })();
                 if let Err(e) = r {
                     errors.push(format!("{}: {e}", p.display()));
@@ -1642,28 +1710,17 @@ impl App {
         // the clipboard only holds an image. Its release still carries modifiers.
         let paste = events.iter().any(|e| match e {
             egui::Event::Paste(_) => true,
-            egui::Event::Key {
-                key: Key::V,
-                pressed: false,
-                modifiers,
-                ..
-            } => modifiers.command || modifiers.ctrl,
+            egui::Event::Key { key: Key::V, pressed: false, modifiers, .. } => {
+                modifiers.command || modifiers.ctrl
+            }
             _ => false,
         });
-        if paste
-            && self.dialog.is_none()
-            && self.error.is_none()
-            && !self.busy
-            && !ctx.wants_keyboard_input()
+        if paste && self.dialog.is_none() && self.error.is_none() && !self.busy && !ctx.wants_keyboard_input()
         {
             self.clipboard_paste(ctx);
         }
         for e in events {
-            if self.dialog.is_none()
-                && self.error.is_none()
-                && !self.busy
-                && !ctx.wants_keyboard_input()
-            {
+            if self.dialog.is_none() && self.error.is_none() && !self.busy && !ctx.wants_keyboard_input() {
                 match &e {
                     egui::Event::Copy => {
                         self.clipboard_copy();
@@ -1687,14 +1744,7 @@ impl App {
                     _ => {}
                 }
             }
-            let egui::Event::Key {
-                key,
-                pressed: true,
-                modifiers: m,
-                repeat,
-                ..
-            } = e
-            else {
+            let egui::Event::Key { key, pressed: true, modifiers: m, repeat, .. } = e else {
                 continue;
             };
             if self.error.is_some() {
@@ -1705,27 +1755,38 @@ impl App {
             }
             if self.dialog.is_some() {
                 if key == Key::Escape {
-                    if matches!(self.dialog,Some(Dialog::Saving { .. })) {self.saves.cancel_wait();}
+                    if matches!(self.dialog, Some(Dialog::Saving { .. })) {
+                        self.saves.cancel_wait();
+                    }
                     self.dialog = None;
                 }
                 continue;
             }
-            if key==Key::F12 && !m.ctrl && !m.alt && !m.shift && !repeat {
-                if !self.busy && self.editor.start.is_none(){self.editor.enabled = !self.editor.enabled;}
+            if key == Key::F12 && !m.ctrl && !m.alt && !m.shift && !repeat {
+                if !self.busy && self.editor.start.is_none() {
+                    self.editor.enabled = !self.editor.enabled;
+                }
                 continue;
             }
             if ctx.wants_keyboard_input() {
                 continue;
             }
             if self.editor.enabled && !self.fullscreen {
-                if let Some(tool) = self.editor.shortcut_tool(key,m) {
-                    if !repeat && !self.busy && self.loading.is_none() && self.editor.start.is_none() && !self.editor.pending() {
+                if let Some(tool) = self.editor.shortcut_tool(key, m) {
+                    if !repeat
+                        && !self.busy
+                        && self.loading.is_none()
+                        && self.editor.start.is_none()
+                        && !self.editor.pending()
+                    {
                         self.editor.select_tool(tool);
                     }
                     continue;
                 }
             }
-            let Some((key,m))=keymap::remap(key,m,&self.settings.shortcuts) else {continue;};
+            let Some((key, m)) = keymap::remap(key, m, &self.settings.shortcuts) else {
+                continue;
+            };
             // Any key resumes a paused slideshow, except the pause key itself (handled below).
             if self.slide && self.paused && key != Key::F9 {
                 self.paused = false;
@@ -1749,8 +1810,12 @@ impl App {
             }
             if key == Key::Enter {
                 if self.selection.is_some() {
-                    if !repeat && !self.busy && self.loading.is_none() {self.apply_crop(ctx);}
-                } else if !repeat {self.toggle_fullscreen(ctx);}
+                    if !repeat && !self.busy && self.loading.is_none() {
+                        self.apply_crop(ctx);
+                    }
+                } else if !repeat {
+                    self.toggle_fullscreen(ctx);
+                }
                 continue;
             }
             if key == Key::F && !m.ctrl && !m.alt && !m.command {
@@ -1801,11 +1866,7 @@ impl App {
             if m.ctrl || m.command {
                 if let Some(n) = key_number(key) {
                     let amount = if n == 0 { 10 } else { n };
-                    self.navigate(if m.shift {
-                        -(amount as isize)
-                    } else {
-                        amount as isize
-                    });
+                    self.navigate(if m.shift { -(amount as isize) } else { amount as isize });
                     continue;
                 }
                 match key {
@@ -1838,8 +1899,7 @@ impl App {
                     }
                     Key::N => {
                         if let Some(p) = &self.path {
-                            let mut c =
-                                std::process::Command::new(std::env::current_exe().unwrap());
+                            let mut c = std::process::Command::new(std::env::current_exe().unwrap());
                             c.arg(p);
                             if let Err(e) = c.spawn() {
                                 self.fail(e.to_string());
@@ -1868,9 +1928,7 @@ impl App {
                     Key::PageDown => self.navigate(1),
                     Key::Space if self.selection.is_none() => self.navigate(5),
                     Key::Backspace if self.selection.is_none() => self.navigate(-5),
-                    Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown => {
-                        self.arrow(key, m)
-                    }
+                    Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown => self.arrow(key, m),
                     _ => {}
                 }
             } else {
@@ -1879,14 +1937,8 @@ impl App {
                     Key::F2 | Key::F6 => {
                         if let Some(p) = &self.path {
                             self.dialog = Some(Dialog::Rename(
-                                p.file_stem()
-                                    .unwrap_or_default()
-                                    .to_string_lossy()
-                                    .into_owned(),
-                                p.extension()
-                                    .unwrap_or_default()
-                                    .to_string_lossy()
-                                    .into_owned(),
+                                p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
+                                p.extension().unwrap_or_default().to_string_lossy().into_owned(),
                                 true,
                             ));
                         }
@@ -1906,8 +1958,12 @@ impl App {
                     }
                     Key::P => self.dialog = Some(Dialog::Settings),
                     Key::C if !m.alt && !m.shift && !repeat => self.toggle_zoom_alignment(),
-                    Key::R if !m.alt && !m.shift && !repeat && self.image.is_some() => self.rotate_view(Some(true)),
-                    Key::L if !m.alt && !m.shift && !repeat && self.image.is_some() => self.rotate_view(Some(false)),
+                    Key::R if !m.alt && !m.shift && !repeat && self.image.is_some() => {
+                        self.rotate_view(Some(true))
+                    }
+                    Key::L if !m.alt && !m.shift && !repeat && self.image.is_some() => {
+                        self.rotate_view(Some(false))
+                    }
                     Key::I => self.show_information(),
                     Key::E => self.export_dialog(Format::Jpeg),
                     Key::W => self.export_dialog(Format::Webp),
@@ -1916,13 +1972,11 @@ impl App {
                     Key::Delete => self.confirm_delete(m.shift),
                     Key::Plus | Key::Equals => self.zoom_by(1.25),
                     Key::Minus => self.zoom_by(0.8),
-                    Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown => {
-                        self.arrow(key, m)
-                    }
+                    Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown => self.arrow(key, m),
                     Key::Space => self.navigate(1),
                     Key::Backspace => self.navigate(-1),
-                    Key::PageDown => self.page_scroll(1,m,repeat),
-                    Key::PageUp => self.page_scroll(-1,m,repeat),
+                    Key::PageDown => self.page_scroll(1, m, repeat),
+                    Key::PageUp => self.page_scroll(-1, m, repeat),
                     Key::Home => {
                         if self.fit == Fit::Custom || self.fit == Fit::Original {
                             self.pan.x = 0.0;
@@ -1950,8 +2004,8 @@ impl App {
             _ => (0, 1),
         };
         if let Some(mut c) = self.selection {
-            let delta=self.view_rotation.inverse().vector(Vec2::new(dx as f32,dy as f32));
-            let (dx,dy)=(delta.x as i32,delta.y as i32);
+            let delta = self.view_rotation.inverse().vector(Vec2::new(dx as f32, dy as f32));
+            let (dx, dy) = (delta.x as i32, delta.y as i32);
             let (w, h) = self.dimensions();
             let amount = if m.shift { 10 } else { 1 };
             let (dx, dy) = (dx * amount, dy * amount);
@@ -1974,9 +2028,7 @@ impl App {
                 self.ratio = None;
             } else {
                 let step = if self.lossless {
-                    self.jpeg
-                        .map(|j| if dx != 0 { j.mcu.0 } else { j.mcu.1 })
-                        .unwrap_or(1) as i64
+                    self.jpeg.map(|j| if dx != 0 { j.mcu.0 } else { j.mcu.1 }).unwrap_or(1) as i64
                 } else {
                     1
                 };
@@ -1993,16 +2045,29 @@ impl App {
     }
     fn page_scroll(&mut self, direction: i32, modifiers: egui::Modifiers, repeat: bool) {
         if self.selection.is_some() {
-            self.arrow(if direction>0 {Key::ArrowDown}else{Key::ArrowUp},modifiers);
+            self.arrow(if direction > 0 { Key::ArrowDown } else { Key::ArrowUp }, modifiers);
             return;
         }
-        if self.loading.is_some() {if !repeat {self.navigate(direction as isize);} return;}
-        let (w,h)=self.view_dimensions();
-        let (_,sy)=model::display_scale(self.fit,(w,h),(self.canvas.width(),self.canvas.height()),self.zoom,self.pixel_ratio);
-        let limit=((h as f32*sy-self.canvas.height())/2.0).max(0.0);
-        let (pan,next)=model::page_step(self.pan.y,limit,self.canvas.height(),direction,repeat);
-        self.pan.y=pan;
-        if next {self.navigate(direction as isize);}
+        if self.loading.is_some() {
+            if !repeat {
+                self.navigate(direction as isize);
+            }
+            return;
+        }
+        let (w, h) = self.view_dimensions();
+        let (_, sy) = model::display_scale(
+            self.fit,
+            (w, h),
+            (self.canvas.width(), self.canvas.height()),
+            self.zoom,
+            self.pixel_ratio,
+        );
+        let limit = ((h as f32 * sy - self.canvas.height()) / 2.0).max(0.0);
+        let (pan, next) = model::page_step(self.pan.y, limit, self.canvas.height(), direction, repeat);
+        self.pan.y = pan;
+        if next {
+            self.navigate(direction as isize);
+        }
     }
 
     fn menus(&mut self, ctx: &egui::Context) {
@@ -2011,14 +2076,13 @@ impl App {
             .fixed_pos(Pos2::ZERO)
             .show(ctx, |ui| {
                 let font = egui::TextStyle::Button.resolve(ui.style());
-                if self.fullscreen {ui.set_opacity(self.fullscreen_chrome_opacity);}
+                if self.fullscreen {
+                    ui.set_opacity(self.fullscreen_chrome_opacity);
+                }
                 let menu_width = ["Arquivo", "Editar", "Imagem", "Exibir", "Ajuda"]
                     .iter()
                     .map(|label| {
-                        ui.painter()
-                            .layout_no_wrap(t(label), font.clone(), Color32::WHITE)
-                            .size()
-                            .x
+                        ui.painter().layout_no_wrap(t(label), font.clone(), Color32::WHITE).size().x
                             + 2.0 * ui.spacing().button_padding.x
                             + ui.spacing().item_spacing.x
                     })
@@ -2049,12 +2113,12 @@ impl App {
                                     self.save_original();
                                 }
                                 if ui
-                                        .add_enabled(
-                                            self.image.is_some(),
-                                            egui::Button::new(t("Imprimir"))
-                                                .shortcut_text(keymap::current_label("Ctrl+P")),
-                                        )
-                                        .clicked()
+                                    .add_enabled(
+                                        self.image.is_some(),
+                                        egui::Button::new(t("Imprimir"))
+                                            .shortcut_text(keymap::current_label("Ctrl+P")),
+                                    )
+                                    .clicked()
                                 {
                                     ui.close_menu();
                                     self.print_image(ctx);
@@ -2062,14 +2126,8 @@ impl App {
                                 if item(ui, "Renomear", "F2") {
                                     if let Some(p) = &self.path {
                                         self.dialog = Some(Dialog::Rename(
-                                            p.file_stem()
-                                                .unwrap_or_default()
-                                                .to_string_lossy()
-                                                .into(),
-                                            p.extension()
-                                                .unwrap_or_default()
-                                                .to_string_lossy()
-                                                .into_owned(),
+                                            p.file_stem().unwrap_or_default().to_string_lossy().into(),
+                                            p.extension().unwrap_or_default().to_string_lossy().into_owned(),
                                             true,
                                         ));
                                     }
@@ -2078,11 +2136,25 @@ impl App {
                                 ui.menu_button(t("Exportar"), |ui| {
                                     for (format, label, shortcut) in [
                                         (Format::Png, "Exportar PNG (sem perdas)".to_owned(), "Q"),
-                                        (Format::Webp, format!("Exportar WebP (Qld {}%)", self.settings.webp_quality), "W"),
-                                        (Format::Jpeg, format!("Exportar JPEG (Qld {}%)", self.settings.jpeg_quality), "E"),
-                                        (Format::Jxl, format!("Exportar JPEG XL (Qld {}%)", self.settings.jxl_quality), "X"),
+                                        (
+                                            Format::Webp,
+                                            format!("Exportar WebP (Qld {}%)", self.settings.webp_quality),
+                                            "W",
+                                        ),
+                                        (
+                                            Format::Jpeg,
+                                            format!("Exportar JPEG (Qld {}%)", self.settings.jpeg_quality),
+                                            "E",
+                                        ),
+                                        (
+                                            Format::Jxl,
+                                            format!("Exportar JPEG XL (Qld {}%)", self.settings.jxl_quality),
+                                            "X",
+                                        ),
                                     ] {
-                                        if item(ui, &label, shortcut) { self.export_dialog(format); }
+                                        if item(ui, &label, shortcut) {
+                                            self.export_dialog(format);
+                                        }
                                     }
                                 });
                                 if item(ui, "Converter em lote", "") {
@@ -2159,7 +2231,9 @@ impl App {
                                 }
                             });
                             ui.menu_button(t("Imagem"), |ui| {
-                                if item(ui, "Criar panorama", "") { self.panorama_dialog(); }
+                                if item(ui, "Criar panorama", "") {
+                                    self.panorama_dialog();
+                                }
                                 ui.separator();
                                 if item(ui, "Informações da imagem", "I") {
                                     self.show_information();
@@ -2184,34 +2258,34 @@ impl App {
                                 });
                                 ui.separator();
                                 ui.menu_button(t("Transformar"), |ui| {
-                                ui.add_enabled_ui(self.jpeg.is_some() && !self.dirty, |ui| {
-                                    ui.menu_button(t("Rotação JPEG sem perdas"), |ui| {
-                                        for (label, degrees) in [
-                                            ("Girar 90° à direita", 90),
-                                            ("Girar 90° à esquerda", 270),
-                                            ("Girar 180°", 180),
-                                        ] {
-                                            if item(ui, label, "") {
-                                                self.rotate_lossless(degrees);
+                                    ui.add_enabled_ui(self.jpeg.is_some() && !self.dirty, |ui| {
+                                        ui.menu_button(t("Rotação JPEG sem perdas"), |ui| {
+                                            for (label, degrees) in [
+                                                ("Girar 90° à direita", 90),
+                                                ("Girar 90° à esquerda", 270),
+                                                ("Girar 180°", 180),
+                                            ] {
+                                                if item(ui, label, "") {
+                                                    self.rotate_lossless(degrees);
+                                                }
                                             }
-                                        }
+                                        });
                                     });
-                                });
-                                if item(ui, "Girar 90° à direita", "") {
-                                    self.edit(ctx, image::imageops::rotate90);
-                                }
-                                if item(ui, "Girar 180°", "") {
-                                    self.edit(ctx, image::imageops::rotate180);
-                                }
-                                if item(ui, "Girar 90° à esquerda", "") {
-                                    self.edit(ctx, image::imageops::rotate270);
-                                }
-                                if item(ui, "Espelhar horizontalmente", "") {
-                                    self.edit(ctx, image::imageops::flip_horizontal);
-                                }
-                                if item(ui, "Espelhar verticalmente", "") {
-                                    self.edit(ctx, image::imageops::flip_vertical);
-                                }
+                                    if item(ui, "Girar 90° à direita", "") {
+                                        self.edit(ctx, image::imageops::rotate90);
+                                    }
+                                    if item(ui, "Girar 180°", "") {
+                                        self.edit(ctx, image::imageops::rotate180);
+                                    }
+                                    if item(ui, "Girar 90° à esquerda", "") {
+                                        self.edit(ctx, image::imageops::rotate270);
+                                    }
+                                    if item(ui, "Espelhar horizontalmente", "") {
+                                        self.edit(ctx, image::imageops::flip_horizontal);
+                                    }
+                                    if item(ui, "Espelhar verticalmente", "") {
+                                        self.edit(ctx, image::imageops::flip_vertical);
+                                    }
                                 });
                                 ui.menu_button(t("Efeitos"), |ui| {
                                     if item(ui, "Preto e branco", "Ctrl+G") {
@@ -2220,15 +2294,27 @@ impl App {
                                     if item(ui, "Sépia", "") {
                                         self.apply_effect(ctx, effects::Effect::Sepia);
                                     }
-                                    if item(ui, "Negativo", "") { self.apply_effect(ctx, effects::Effect::Negative); }
+                                    if item(ui, "Negativo", "") {
+                                        self.apply_effect(ctx, effects::Effect::Negative);
+                                    }
                                     for (label, effect) in [
-                                        ("Brilho e contraste", effects::Effect::BrightnessContrast { brightness: 0.0, contrast: 0.0 }),
+                                        (
+                                            "Brilho e contraste",
+                                            effects::Effect::BrightnessContrast {
+                                                brightness: 0.0,
+                                                contrast: 0.0,
+                                            },
+                                        ),
                                         ("Saturação", effects::Effect::Saturation(100.0)),
                                         ("Tons quentes ou frios", effects::Effect::Temperature(0.0)),
                                         ("Posterizar", effects::Effect::Posterize(4)),
                                     ] {
                                         if item(ui, label, "") {
-                                            if let Some(image) = &self.image { self.dialog = Some(Dialog::Effect(effects::Adjustment::new(image, effect))); }
+                                            if let Some(image) = &self.image {
+                                                self.dialog = Some(Dialog::Effect(effects::Adjustment::new(
+                                                    image, effect,
+                                                )));
+                                            }
                                         }
                                     }
                                 });
@@ -2238,18 +2324,26 @@ impl App {
                                 }
                             });
                             ui.menu_button(t("Exibir"), |ui| {
-                                if self.animation.is_some() && ui.checkbox(&mut self.animation_paused,t("Pausar animação GIF")).changed() {self.animation_loops=0;}
+                                if self.animation.is_some()
+                                    && ui
+                                        .checkbox(&mut self.animation_paused, t("Pausar animação GIF"))
+                                        .changed()
+                                {
+                                    self.animation_loops = 0;
+                                }
+                                ui.checkbox(&mut self.settings.show_toolbar, t("Barra de ferramentas"));
                                 ui.checkbox(
-                                    &mut self.settings.show_toolbar,
-                                    t("Barra de ferramentas"),
+                                    &mut self.editor.enabled,
+                                    format!("{} (F12)", t("Painel de pintura")),
                                 );
-                                ui.checkbox(&mut self.editor.enabled,format!("{} (F12)",t("Painel de pintura")));
-                                ui.checkbox(
-                                    &mut self.settings.show_status_bar,
-                                    t("Barra de status"),
-                                );
-                                if ui.checkbox(&mut self.settings.show_title_bar, t("Barra de título")).changed() {
-                                    ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(self.settings.show_title_bar));
+                                ui.checkbox(&mut self.settings.show_status_bar, t("Barra de status"));
+                                if ui
+                                    .checkbox(&mut self.settings.show_title_bar, t("Barra de título"))
+                                    .changed()
+                                {
+                                    ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(
+                                        self.settings.show_title_bar,
+                                    ));
                                 }
                                 ui.separator();
                                 self.view_rotation_menu(ui);
@@ -2271,11 +2365,7 @@ impl App {
                                     self.last_slide = Instant::now();
                                 }
                                 if self.slide
-                                    && item(
-                                        ui,
-                                        if self.paused { "Continuar" } else { "Pausar" },
-                                        "F9",
-                                    )
+                                    && item(ui, if self.paused { "Continuar" } else { "Pausar" }, "F9")
                                 {
                                     self.paused = !self.paused;
                                 }
@@ -2301,11 +2391,20 @@ impl App {
                                 });
                             });
                             ui.menu_button(t("Ajuda"), |ui| {
-                                ui.style_mut().wrap_mode=Some(egui::TextWrapMode::Extend);
-                                let font=egui::TextStyle::Button.resolve(ui.style());
-                                let measure=|text:String|ui.painter().layout_no_wrap(text,font.clone(),ui.visuals().text_color()).size().x;
-                                let width=(measure(t("Atalhos"))+measure(keymap::current_label("F1"))+ui.spacing().item_spacing.x)
-                                    .max(measure(t("Sobre")))+2.0*ui.spacing().button_padding.x+4.0;
+                                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                                let font = egui::TextStyle::Button.resolve(ui.style());
+                                let measure = |text: String| {
+                                    ui.painter()
+                                        .layout_no_wrap(text, font.clone(), ui.visuals().text_color())
+                                        .size()
+                                        .x
+                                };
+                                let width = (measure(t("Atalhos"))
+                                    + measure(keymap::current_label("F1"))
+                                    + ui.spacing().item_spacing.x)
+                                    .max(measure(t("Sobre")))
+                                    + 2.0 * ui.spacing().button_padding.x
+                                    + 4.0;
                                 ui.set_width(width);
                                 if item(ui, "Atalhos", "F1") {
                                     self.dialog = Some(Dialog::Help);
@@ -2318,311 +2417,524 @@ impl App {
                     });
             });
         self.menu_bottom = menu.response.rect.bottom();
-        self.chrome_rect=menu.response.rect;
+        self.chrome_rect = menu.response.rect;
     }
 
     fn toolbar(&mut self, ctx: &egui::Context) {
         if !self.settings.show_toolbar {
             return;
         }
-        let toolbar=egui::Area::new(egui::Id::new("compact_toolbar"))
+        let toolbar = egui::Area::new(egui::Id::new("compact_toolbar"))
             .order(egui::Order::Foreground)
             .fixed_pos(Pos2::new(0.0, self.menu_bottom))
             .show(ctx, |ui| {
                 self.menu_visuals(ui);
-                if self.fullscreen {ui.set_opacity(self.fullscreen_chrome_opacity);}
+                if self.fullscreen {
+                    ui.set_opacity(self.fullscreen_chrome_opacity);
+                }
                 ui.set_width(self.settings.toolbar_buttons.width());
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
                 ui.spacing_mut().interact_size.y = TOOLBAR_BUTTON_SIZE;
-                egui::Frame::new()
-                    .fill(ui.visuals().panel_fill)
-                    .show(ui, |ui| {
-                        ui.add_enabled_ui(
-                            !self.busy
-                                && !self.editor.pending()
-                                && self.loading.is_none()
-                                && self.dialog.is_none()
-                                && self.error.is_none(),
-                            |ui| {
-                                ui.horizontal(|ui| {
-                                    let loaded = self.image.is_some();
-                                    if self.settings.toolbar_buttons.open
-                                        && tool_button(ui, "Abrir", true)
-                                    {
-                                        self.choose_open();
-                                    }
-                                    if self.settings.toolbar_buttons.save
-                                        && tool_button(ui, "Salvar", loaded)
-                                    {
-                                        self.save_original();
-                                    }
-                                    if self.settings.toolbar_buttons.previous
-                                        && tool_button(ui, "Anterior", !self.files.is_empty())
-                                    {
-                                        self.navigate(-1);
-                                    }
-                                    if self.settings.toolbar_buttons.next
-                                        && tool_button(ui, "Próxima", !self.files.is_empty())
-                                    {
-                                        self.navigate(1);
-                                    }
-                                    if self.settings.toolbar_buttons.zoom_out
-                                        && tool_button(ui, "−", loaded)
-                                    {
-                                        self.zoom_by(0.8);
-                                    }
-                                    if self.settings.toolbar_buttons.zoom_in
-                                        && tool_button(ui, "+", loaded)
-                                    {
-                                        self.zoom_by(1.25);
-                                    }
-                                    if self.settings.toolbar_buttons.recycle
-                                        && tool_button(ui, "Enviar à lixeira", self.path.is_some())
-                                    {
-                                        self.confirm_delete(false);
-                                    }
-                                    if tool_button(ui, "1:1", loaded) {
-                                        self.set_fit(Fit::Original);
-                                    }
-                                    if tool_button(ui, "Ajustar", loaded) {
-                                        self.set_fit(Fit::All);
-                                    }
+                egui::Frame::new().fill(ui.visuals().panel_fill).show(ui, |ui| {
+                    ui.add_enabled_ui(
+                        !self.busy
+                            && !self.editor.pending()
+                            && self.loading.is_none()
+                            && self.dialog.is_none()
+                            && self.error.is_none(),
+                        |ui| {
+                            ui.horizontal(|ui| {
+                                let loaded = self.image.is_some();
+                                if self.settings.toolbar_buttons.open && tool_button(ui, "Abrir", true) {
+                                    self.choose_open();
+                                }
+                                if self.settings.toolbar_buttons.save && tool_button(ui, "Salvar", loaded) {
+                                    self.save_original();
+                                }
+                                if self.settings.toolbar_buttons.previous
+                                    && tool_button(ui, "Anterior", !self.files.is_empty())
+                                {
+                                    self.navigate(-1);
+                                }
+                                if self.settings.toolbar_buttons.next
+                                    && tool_button(ui, "Próxima", !self.files.is_empty())
+                                {
+                                    self.navigate(1);
+                                }
+                                if self.settings.toolbar_buttons.zoom_out && tool_button(ui, "−", loaded) {
+                                    self.zoom_by(0.8);
+                                }
+                                if self.settings.toolbar_buttons.zoom_in && tool_button(ui, "+", loaded) {
+                                    self.zoom_by(1.25);
+                                }
+                                if self.settings.toolbar_buttons.recycle
+                                    && tool_button(ui, "Enviar à lixeira", self.path.is_some())
+                                {
+                                    self.confirm_delete(false);
+                                }
+                                if tool_button(ui, "1:1", loaded) {
+                                    self.set_fit(Fit::Original);
+                                }
+                                if tool_button(ui, "Ajustar", loaded) {
+                                    self.set_fit(Fit::All);
+                                }
 
-                                    if tool_button(ui, "Tela cheia / janela", true) {
-                                        self.toggle_fullscreen(ctx);
-                                    }
-                                    if tool_button(
-                                        ui,
-                                        if self.slide {
-                                            "Parar apresentação"
-                                        } else {
-                                            "Iniciar apresentação"
-                                        },
-                                        !self.files.is_empty(),
-                                    ) {
-                                        self.slide = !self.slide;
-                                        self.last_slide = Instant::now();
-                                    }
-                                    if self.settings.toolbar_buttons.information
-                                        && tool_button(ui, "Informações da imagem", loaded)
-                                    {
-                                        self.show_information();
-                                    }
-                                });
-                            },
-                        );
-                    });
+                                if tool_button(ui, "Tela cheia / janela", true) {
+                                    self.toggle_fullscreen(ctx);
+                                }
+                                if tool_button(
+                                    ui,
+                                    if self.slide {
+                                        "Parar apresentação"
+                                    } else {
+                                        "Iniciar apresentação"
+                                    },
+                                    !self.files.is_empty(),
+                                ) {
+                                    self.slide = !self.slide;
+                                    self.last_slide = Instant::now();
+                                }
+                                if self.settings.toolbar_buttons.information
+                                    && tool_button(ui, "Informações da imagem", loaded)
+                                {
+                                    self.show_information();
+                                }
+                            });
+                        },
+                    );
+                });
             });
-        self.chrome_rect=self.chrome_rect.union(toolbar.response.rect);
+        self.chrome_rect = self.chrome_rect.union(toolbar.response.rect);
     }
 
     fn status_bar(&self, ctx: &egui::Context) {
-        egui::TopBottomPanel::bottom("status_bar")
-            .exact_height(26.0)
-            .show_animated(ctx, self.settings.show_status_bar, |ui| {
-                egui::ScrollArea::horizontal()
-                    .id_salt("status_scroll")
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            if self.busy || self.loading.is_some() {
-                                ui.spinner();
-                                ui.label(t("Carregando"));
-                            }
-                            if let Some(im) = &self.image {
-                                let (w, h) = im.dimensions();
-                                ui.add_sized(
-                                    [180.0, 18.0],
-                                    egui::Label::new(self.display_name()).truncate(),
-                                )
+        egui::TopBottomPanel::bottom("status_bar").exact_height(26.0).show_animated(
+            ctx,
+            self.settings.show_status_bar,
+            |ui| {
+                egui::ScrollArea::horizontal().id_salt("status_scroll").show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        if self.busy || self.loading.is_some() {
+                            ui.spinner();
+                            ui.label(t("Carregando"));
+                        }
+                        if let Some(im) = &self.image {
+                            let (w, h) = im.dimensions();
+                            ui.add_sized([180.0, 18.0], egui::Label::new(self.display_name()).truncate())
                                 .on_hover_text(self.display_name());
+                            ui.separator();
+                            ui.label(format!("{w} × {h} px"));
+                            ui.separator();
+                            if !self.files.is_empty() {
+                                ui.label(format!("{}/{}", self.index + 1, self.files.len()));
                                 ui.separator();
-                                ui.label(format!("{w} × {h} px"));
-                                ui.separator();
-                                if !self.files.is_empty() {
-                                    ui.label(format!("{}/{}", self.index + 1, self.files.len()));
-                                    ui.separator();
-                                }
-                                // Use this frame's remaining canvas size, including the optional bars.
-                                let rect = self.canvas;
-                                let (sx, sy) = model::display_scale(
-                                    self.fit,
-                                    self.view_dimensions(),
-                                    (rect.width(), rect.height()),
-                                    self.zoom,
-                                    self.pixel_ratio,
-                                );
-                                ui.label(if (sx - sy).abs() < 0.001 {
-                                    format!("{:.1}%", sx * self.pixel_ratio * 100.0)
-                                } else {
-                                    format!(
-                                        "{:.1}% × {:.1}%",
-                                        sx * self.pixel_ratio * 100.0,
-                                        sy * self.pixel_ratio * 100.0
-                                    )
-                                });
-                                ui.separator();
-                                if let Some(bytes) = self.file_bytes {
-                                    ui.label(format!("{}: {}", t("Arquivo"), human_bytes(bytes)));
-                                }
-                                ui.label(format!("RAM: {}", human_bytes(w as u64 * h as u64 * 4)));
-                                ui.separator();
-                                ui.label(format!(
-                                    "{}: {}",
-                                    t("Criado em"),
-                                    self.created.as_deref().unwrap_or("—")
-                                ))
-                                .on_hover_text(t("Data de criação do arquivo no sistema"));
-                                if self.has_alpha {
-                                    ui.label(t("Transparência"));
-                                }
-                                if self.dirty {
-                                    ui.separator();
-                                    ui.label(t("Modificada"));
-                                }
-                            } else {
-                                ui.label(t("Nenhuma imagem aberta"));
                             }
-                        });
+                            // Use this frame's remaining canvas size, including the optional bars.
+                            let rect = self.canvas;
+                            let (sx, sy) = model::display_scale(
+                                self.fit,
+                                self.view_dimensions(),
+                                (rect.width(), rect.height()),
+                                self.zoom,
+                                self.pixel_ratio,
+                            );
+                            ui.label(if (sx - sy).abs() < 0.001 {
+                                format!("{:.1}%", sx * self.pixel_ratio * 100.0)
+                            } else {
+                                format!(
+                                    "{:.1}% × {:.1}%",
+                                    sx * self.pixel_ratio * 100.0,
+                                    sy * self.pixel_ratio * 100.0
+                                )
+                            });
+                            ui.separator();
+                            if let Some(bytes) = self.file_bytes {
+                                ui.label(format!("{}: {}", t("Arquivo"), human_bytes(bytes)));
+                            }
+                            ui.label(format!("RAM: {}", human_bytes(w as u64 * h as u64 * 4)));
+                            ui.separator();
+                            ui.label(format!(
+                                "{}: {}",
+                                t("Criado em"),
+                                self.created.as_deref().unwrap_or("—")
+                            ))
+                            .on_hover_text(t("Data de criação do arquivo no sistema"));
+                            if self.has_alpha {
+                                ui.label(t("Transparência"));
+                            }
+                            if self.dirty {
+                                ui.separator();
+                                ui.label(t("Modificada"));
+                            }
+                        } else {
+                            ui.label(t("Nenhuma imagem aberta"));
+                        }
                     });
-            });
+                });
+            },
+        );
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn paint_input(&mut self,ctx:&egui::Context,ui:&egui::Ui,response:&egui::Response,shown:Rect,source_shown:Rect,sx:f32,sy:f32) {
-        if self.busy || self.loading.is_some() || self.dialog.is_some() || self.error.is_some(){return;}
+    fn paint_input(
+        &mut self,
+        ctx: &egui::Context,
+        ui: &egui::Ui,
+        response: &egui::Response,
+        shown: Rect,
+        source_shown: Rect,
+        sx: f32,
+        sy: f32,
+    ) {
+        if self.busy || self.loading.is_some() || self.dialog.is_some() || self.error.is_some() {
+            return;
+        }
         if self.editor.tool == paint::Tool::Hand {
             if response.hovered() || response.dragged_by(egui::PointerButton::Primary) {
-                ctx.set_cursor_icon(if response.dragged_by(egui::PointerButton::Primary) { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab });
+                ctx.set_cursor_icon(if response.dragged_by(egui::PointerButton::Primary) {
+                    egui::CursorIcon::Grabbing
+                } else {
+                    egui::CursorIcon::Grab
+                });
             }
             return;
         }
-        let Some(im)=self.image.clone() else{return;};
-        let (scale_x,scale_y)=if self.view_rotation.swapped(){(sy,sx)}else{(sx,sy)};
-        let source_point=|p:Pos2| {
-            let p=self.view_rotation.inverse().point(p,shown.center());
-            [((p.x-source_shown.left())/scale_x).clamp(0.0,im.width() as f32-0.001),
-             ((p.y-source_shown.top())/scale_y).clamp(0.0,im.height() as f32-0.001)]
+        let Some(im) = self.image.clone() else {
+            return;
         };
-        let unfocused=ctx.input(|i|i.viewport().focused==Some(false));
-        let fallback=self.editor.last.map(|p|self.view_rotation.point(source_shown.min+Vec2::new(p[0]*scale_x,p[1]*scale_y),shown.center()));
-        let pointer=ctx.input(|i|i.pointer.interact_pos()).or(fallback);
-        let pressed=ctx.input(|i|i.pointer.button_pressed(egui::PointerButton::Primary));
-        let released=unfocused || ctx.input(|i|i.pointer.button_released(egui::PointerButton::Primary));
-        let hovered=response.hovered() && pointer.is_some_and(|p|shown.contains(p));
-        if self.editor.adjust_brush(ctx,ui,hovered,sx.abs().max(0.001),sy.abs().max(0.001)) { return; }
+        let (scale_x, scale_y) = if self.view_rotation.swapped() { (sy, sx) } else { (sx, sy) };
+        let source_point = |p: Pos2| {
+            let p = self.view_rotation.inverse().point(p, shown.center());
+            [
+                ((p.x - source_shown.left()) / scale_x).clamp(0.0, im.width() as f32 - 0.001),
+                ((p.y - source_shown.top()) / scale_y).clamp(0.0, im.height() as f32 - 0.001),
+            ]
+        };
+        let unfocused = ctx.input(|i| i.viewport().focused == Some(false));
+        let fallback = self.editor.last.map(|p| {
+            self.view_rotation
+                .point(source_shown.min + Vec2::new(p[0] * scale_x, p[1] * scale_y), shown.center())
+        });
+        let pointer = ctx.input(|i| i.pointer.interact_pos()).or(fallback);
+        let pressed = ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
+        let released = unfocused || ctx.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+        let hovered = response.hovered() && pointer.is_some_and(|p| shown.contains(p));
+        if self.editor.adjust_brush(ctx, ui, hovered, sx.abs().max(0.001), sy.abs().max(0.001)) {
+            return;
+        }
         if hovered {
-            if let Some(p)=pointer {if !(self.editor.start.is_some() && self.editor.tool==paint::Tool::Brush && ctx.input(|i|i.modifiers.shift)){self.editor.cursor(ui.painter(),p,sx,sy);}}
-            if matches!(self.editor.tool,paint::Tool::Brush|paint::Tool::Heal|paint::Tool::Remove|paint::Tool::Clone){ctx.set_cursor_icon(egui::CursorIcon::None);}
-            else{ctx.set_cursor_icon(egui::CursorIcon::Crosshair);}
-        }
-        if self.editor.tool==paint::Tool::Text {
-            if self.editor.text.is_none() && pressed && hovered {
-                let p=source_point(pointer.unwrap());let mut text=text_layer::TextLayer::new(&im,self.editor.color);text.position=[p[0].round()as i32,p[1].round()as i32];self.editor.text=Some(text);self.slide=false;self.animation_paused=true;ctx.request_repaint();
+            if let Some(p) = pointer {
+                if !(self.editor.start.is_some()
+                    && self.editor.tool == paint::Tool::Brush
+                    && ctx.input(|i| i.modifiers.shift))
+                {
+                    self.editor.cursor(ui.painter(), p, sx, sy);
+                }
             }
-            if self.editor.text.as_ref().is_some_and(|text|!text.image.upgrade().is_some_and(|source|Arc::ptr_eq(&source,&im))){self.editor.text=None;}
-            if let Some(text)=&mut self.editor.text {text.canvas(ctx,ui,response,source_shown,shown,Vec2::new(scale_x,scale_y),self.view_rotation,im.dimensions());}
+            if matches!(
+                self.editor.tool,
+                paint::Tool::Brush | paint::Tool::Heal | paint::Tool::Remove | paint::Tool::Clone
+            ) {
+                ctx.set_cursor_icon(egui::CursorIcon::None);
+            } else {
+                ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+            }
+        }
+        if self.editor.tool == paint::Tool::Text {
+            if self.editor.text.is_none() && pressed && hovered {
+                let p = source_point(pointer.unwrap());
+                let mut text = text_layer::TextLayer::new(&im, self.editor.color);
+                text.position = [p[0].round() as i32, p[1].round() as i32];
+                self.editor.text = Some(text);
+                self.slide = false;
+                self.animation_paused = true;
+                ctx.request_repaint();
+            }
+            if self
+                .editor
+                .text
+                .as_ref()
+                .is_some_and(|text| !text.image.upgrade().is_some_and(|source| Arc::ptr_eq(&source, &im)))
+            {
+                self.editor.text = None;
+            }
+            if let Some(text) = &mut self.editor.text {
+                text.canvas(
+                    ctx,
+                    ui,
+                    response,
+                    source_shown,
+                    shown,
+                    Vec2::new(scale_x, scale_y),
+                    self.view_rotation,
+                    im.dimensions(),
+                );
+            }
             return;
         }
-        if self.editor.tool==paint::Tool::Select {
-            self.selection=None;
-            if pressed && hovered {self.slide=false;self.animation_paused=true;}
-            self.editor.selection_input(ctx,ui,response,&im,shown,source_shown,Vec2::new(scale_x,scale_y),self.view_rotation,&self.checker_texture,Color32::from_rgb(self.settings.screen_color[0],self.settings.screen_color[1],self.settings.screen_color[2]),self.settings.checkerboard);
+        if self.editor.tool == paint::Tool::Select {
+            self.selection = None;
+            if pressed && hovered {
+                self.slide = false;
+                self.animation_paused = true;
+            }
+            self.editor.selection_input(
+                ctx,
+                ui,
+                response,
+                &im,
+                shown,
+                source_shown,
+                Vec2::new(scale_x, scale_y),
+                self.view_rotation,
+                &self.checker_texture,
+                Color32::from_rgb(
+                    self.settings.screen_color[0],
+                    self.settings.screen_color[1],
+                    self.settings.screen_color[2],
+                ),
+                self.settings.checkerboard,
+            );
             return;
         }
-        if self.editor.tool==paint::Tool::Clone {
-            if !self.editor.clone_image.as_ref().and_then(std::sync::Weak::upgrade).is_some_and(|source|Arc::ptr_eq(&source,&im)){self.editor.clone_origin=None;self.editor.clone_image=None;}
-            if let Some(origin)=self.editor.clone_origin {
-                let source=if self.editor.start.is_some(){let last=self.editor.last.unwrap_or(origin);let offset=self.editor.clone_offset.unwrap_or([0.0;2]);[last[0]+offset[0],last[1]+offset[1]]}else{origin};
-                let pos=self.view_rotation.point(source_shown.min+Vec2::new(source[0]*scale_x,source[1]*scale_y),shown.center());
-                for (width,color) in [(3.0_f32,Color32::BLACK),(1.0_f32,Color32::WHITE)]{let stroke=Stroke::new(width,color);ui.painter().line_segment([pos-Vec2::new(6.0,0.0),pos+Vec2::new(6.0,0.0)],stroke);ui.painter().line_segment([pos-Vec2::new(0.0,6.0),pos+Vec2::new(0.0,6.0)],stroke);}
+        if self.editor.tool == paint::Tool::Clone {
+            if !self
+                .editor
+                .clone_image
+                .as_ref()
+                .and_then(std::sync::Weak::upgrade)
+                .is_some_and(|source| Arc::ptr_eq(&source, &im))
+            {
+                self.editor.clone_origin = None;
+                self.editor.clone_image = None;
+            }
+            if let Some(origin) = self.editor.clone_origin {
+                let source = if self.editor.start.is_some() {
+                    let last = self.editor.last.unwrap_or(origin);
+                    let offset = self.editor.clone_offset.unwrap_or([0.0; 2]);
+                    [last[0] + offset[0], last[1] + offset[1]]
+                } else {
+                    origin
+                };
+                let pos = self.view_rotation.point(
+                    source_shown.min + Vec2::new(source[0] * scale_x, source[1] * scale_y),
+                    shown.center(),
+                );
+                for (width, color) in [(3.0_f32, Color32::BLACK), (1.0_f32, Color32::WHITE)] {
+                    let stroke = Stroke::new(width, color);
+                    ui.painter().line_segment([pos - Vec2::new(6.0, 0.0), pos + Vec2::new(6.0, 0.0)], stroke);
+                    ui.painter().line_segment([pos - Vec2::new(0.0, 6.0), pos + Vec2::new(0.0, 6.0)], stroke);
+                }
             }
         }
         if pressed && hovered {
-            let origin=ctx.input(|i|i.events.iter().find_map(|event|match event {egui::Event::PointerButton{pos,button:egui::PointerButton::Primary,pressed:true,..}=>Some(*pos),_=>None}).or_else(||i.pointer.press_origin())).unwrap_or(pointer.unwrap());
-            let point=source_point(origin);
-            if self.editor.tool==paint::Tool::Eyedropper {self.editor.color=paint::sample(&im,point);return;}
-            if self.editor.tool==paint::Tool::Clone {
-                if ctx.input(|i|i.modifiers.alt){self.editor.clone_origin=Some(point);self.editor.clone_image=Some(Arc::downgrade(&im));return;}
-                if !self.editor.clone_image.as_ref().and_then(std::sync::Weak::upgrade).is_some_and(|source|Arc::ptr_eq(&source,&im)){self.editor.clone_origin=None;}
-                let Some(source)=self.editor.clone_origin else{self.toast("Alt+clique define a origem do carimbo.");return;};
-                self.editor.clone_offset=Some([source[0]-point[0],source[1]-point[1]]);
+            let origin = ctx
+                .input(|i| {
+                    i.events
+                        .iter()
+                        .find_map(|event| match event {
+                            egui::Event::PointerButton {
+                                pos,
+                                button: egui::PointerButton::Primary,
+                                pressed: true,
+                                ..
+                            } => Some(*pos),
+                            _ => None,
+                        })
+                        .or_else(|| i.pointer.press_origin())
+                })
+                .unwrap_or(pointer.unwrap());
+            let point = source_point(origin);
+            if self.editor.tool == paint::Tool::Eyedropper {
+                self.editor.color = paint::sample(&im, point);
+                return;
             }
-            self.selection=None;self.drag_start=None;self.slide=false;self.animation_paused=true;
-            self.editor.start=Some(point);self.editor.last=Some(point);self.editor.path=vec![point];
-            if matches!(self.editor.tool,paint::Tool::Brush|paint::Tool::Clone) {self.editor.begin_brush(ctx,&im);self.editor.stroke(&im,point,point);}
+            if self.editor.tool == paint::Tool::Clone {
+                if ctx.input(|i| i.modifiers.alt) {
+                    self.editor.clone_origin = Some(point);
+                    self.editor.clone_image = Some(Arc::downgrade(&im));
+                    return;
+                }
+                if !self
+                    .editor
+                    .clone_image
+                    .as_ref()
+                    .and_then(std::sync::Weak::upgrade)
+                    .is_some_and(|source| Arc::ptr_eq(&source, &im))
+                {
+                    self.editor.clone_origin = None;
+                }
+                let Some(source) = self.editor.clone_origin else {
+                    self.toast("Alt+clique define a origem do carimbo.");
+                    return;
+                };
+                self.editor.clone_offset = Some([source[0] - point[0], source[1] - point[1]]);
+            }
+            self.selection = None;
+            self.drag_start = None;
+            self.slide = false;
+            self.animation_paused = true;
+            self.editor.start = Some(point);
+            self.editor.last = Some(point);
+            self.editor.path = vec![point];
+            if matches!(self.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
+                self.editor.begin_brush(ctx, &im);
+                self.editor.stroke(&im, point, point);
+            }
         }
-        if let (Some(start),Some(p))=(self.editor.start,pointer) {
-            let shift=ctx.input(|i|i.modifiers.shift);
-            let mut screen_point=p;
-            if shift && matches!(self.editor.tool,paint::Tool::Arrow|paint::Tool::Line) {
-                let a=self.view_rotation.point(source_shown.min+Vec2::new(start[0]*scale_x,start[1]*scale_y),shown.center());
-                let snapped=paint::constrain([a.x,a.y],[p.x,p.y],true);screen_point=Pos2::new(snapped[0],snapped[1]);
+        if let (Some(start), Some(p)) = (self.editor.start, pointer) {
+            let shift = ctx.input(|i| i.modifiers.shift);
+            let mut screen_point = p;
+            if shift && matches!(self.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
+                let a = self.view_rotation.point(
+                    source_shown.min + Vec2::new(start[0] * scale_x, start[1] * scale_y),
+                    shown.center(),
+                );
+                let snapped = paint::constrain([a.x, a.y], [p.x, p.y], true);
+                screen_point = Pos2::new(snapped[0], snapped[1]);
             }
-            if shift && self.editor.tool==paint::Tool::Brush {
-                let anchor=*self.editor.constraint_anchor.get_or_insert_with(||{
-                    let last=self.editor.last.unwrap_or(start);
-                    let a=self.view_rotation.point(source_shown.min+Vec2::new(last[0]*scale_x,last[1]*scale_y),shown.center());[a.x,a.y]
+            if shift && self.editor.tool == paint::Tool::Brush {
+                let anchor = *self.editor.constraint_anchor.get_or_insert_with(|| {
+                    let last = self.editor.last.unwrap_or(start);
+                    let a = self.view_rotation.point(
+                        source_shown.min + Vec2::new(last[0] * scale_x, last[1] * scale_y),
+                        shown.center(),
+                    );
+                    [a.x, a.y]
                 });
-                let dx=p.x-anchor[0];let dy=p.y-anchor[1];
-                if self.editor.constraint_axis.is_none() && dx.abs().max(dy.abs())>1.0 {self.editor.constraint_axis=Some(dx.abs()>=dy.abs());}
-                screen_point=if self.editor.constraint_axis.unwrap_or(true){Pos2::new(p.x,anchor[1])}else{Pos2::new(anchor[0],p.y)};
-            }else{self.editor.constraint_anchor=None;self.editor.constraint_axis=None;}
-            let mut point=source_point(screen_point);
-            if ctx.input(|i|i.modifiers.shift) && matches!(self.editor.tool,paint::Tool::Rectangle|paint::Tool::Ellipse) {
-                let dx=point[0]-start[0];let dy=point[1]-start[1];let side=dx.abs().min(dy.abs());
-                point=[start[0]+side*dx.signum(),start[1]+side*dy.signum()];
+                let dx = p.x - anchor[0];
+                let dy = p.y - anchor[1];
+                if self.editor.constraint_axis.is_none() && dx.abs().max(dy.abs()) > 1.0 {
+                    self.editor.constraint_axis = Some(dx.abs() >= dy.abs());
+                }
+                screen_point = if self.editor.constraint_axis.unwrap_or(true) {
+                    Pos2::new(p.x, anchor[1])
+                } else {
+                    Pos2::new(anchor[0], p.y)
+                };
+            } else {
+                self.editor.constraint_anchor = None;
+                self.editor.constraint_axis = None;
             }
-            if shift && self.editor.tool==paint::Tool::Brush {
-                let cursor=self.view_rotation.point(source_shown.min+Vec2::new(point[0]*scale_x,point[1]*scale_y),shown.center());
-                self.editor.cursor(ui.painter(),cursor,sx,sy);
+            let mut point = source_point(screen_point);
+            if ctx.input(|i| i.modifiers.shift)
+                && matches!(self.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse)
+            {
+                let dx = point[0] - start[0];
+                let dy = point[1] - start[1];
+                let side = dx.abs().min(dy.abs());
+                point = [start[0] + side * dx.signum(), start[1] + side * dy.signum()];
             }
-            if let Some(last)=self.editor.last {
-                if point!=last {
-                    if matches!(self.editor.tool,paint::Tool::Brush|paint::Tool::Clone) {self.editor.stroke(&im,last,point);}
-                    if matches!(self.editor.tool,paint::Tool::Heal|paint::Tool::Remove) {self.editor.path.push(point);}
+            if shift && self.editor.tool == paint::Tool::Brush {
+                let cursor = self.view_rotation.point(
+                    source_shown.min + Vec2::new(point[0] * scale_x, point[1] * scale_y),
+                    shown.center(),
+                );
+                self.editor.cursor(ui.painter(), cursor, sx, sy);
+            }
+            if let Some(last) = self.editor.last {
+                if point != last {
+                    if matches!(self.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
+                        self.editor.stroke(&im, last, point);
+                    }
+                    if matches!(self.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
+                        self.editor.path.push(point);
+                    }
                 }
             }
-            self.editor.last=Some(point);
-            if matches!(self.editor.tool,paint::Tool::Rectangle|paint::Tool::Ellipse){
-                let a=source_shown.min+Vec2::new(start[0]*scale_x,start[1]*scale_y);
-                let b=source_shown.min+Vec2::new(point[0]*scale_x,point[1]*scale_y);
-                let bounds=self.view_rotation.rect(Rect::from_two_pos(a,b),shown.center());
-                self.editor.shape_preview(ui.painter(),bounds,(scale_x*scale_y).sqrt());
+            self.editor.last = Some(point);
+            if matches!(self.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse) {
+                let a = source_shown.min + Vec2::new(start[0] * scale_x, start[1] * scale_y);
+                let b = source_shown.min + Vec2::new(point[0] * scale_x, point[1] * scale_y);
+                let bounds = self.view_rotation.rect(Rect::from_two_pos(a, b), shown.center());
+                self.editor.shape_preview(ui.painter(), bounds, (scale_x * scale_y).sqrt());
             }
-            if matches!(self.editor.tool,paint::Tool::Heal|paint::Tool::Remove) {
-                self.editor.heal_preview.paint(ctx,ui.painter(),&self.editor.path,self.editor.diameter,
-                    im.dimensions(),source_shown,shown,Vec2::new(scale_x,scale_y),self.view_rotation);
+            if matches!(self.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
+                self.editor.heal_preview.paint(
+                    ctx,
+                    ui.painter(),
+                    &self.editor.path,
+                    self.editor.diameter,
+                    im.dimensions(),
+                    source_shown,
+                    shown,
+                    Vec2::new(scale_x, scale_y),
+                    self.view_rotation,
+                );
             }
-            if matches!(self.editor.tool,paint::Tool::Arrow|paint::Tool::Line) {
-                let segments=if self.editor.tool==paint::Tool::Line {vec![[start,point]]}else{paint::arrow_segments(start,point,self.editor.diameter)};
-                for [a,b] in segments {
-                    let a=self.view_rotation.point(source_shown.min+Vec2::new(a[0]*scale_x,a[1]*scale_y),shown.center());
-                    let b=self.view_rotation.point(source_shown.min+Vec2::new(b[0]*scale_x,b[1]*scale_y),shown.center());
-                    ui.painter().line_segment([a,b],Stroke::new(self.editor.diameter*(scale_x*scale_y).sqrt(),Color32::from_rgb(self.editor.color[0],self.editor.color[1],self.editor.color[2])));
+            if matches!(self.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
+                let segments = if self.editor.tool == paint::Tool::Line {
+                    vec![[start, point]]
+                } else {
+                    paint::arrow_segments(start, point, self.editor.diameter)
+                };
+                for [a, b] in segments {
+                    let a = self
+                        .view_rotation
+                        .point(source_shown.min + Vec2::new(a[0] * scale_x, a[1] * scale_y), shown.center());
+                    let b = self
+                        .view_rotation
+                        .point(source_shown.min + Vec2::new(b[0] * scale_x, b[1] * scale_y), shown.center());
+                    ui.painter().line_segment(
+                        [a, b],
+                        Stroke::new(
+                            self.editor.diameter * (scale_x * scale_y).sqrt(),
+                            Color32::from_rgb(
+                                self.editor.color[0],
+                                self.editor.color[1],
+                                self.editor.color[2],
+                            ),
+                        ),
+                    );
                 }
             }
             ctx.request_repaint();
             if released {
-                if matches!(self.editor.tool,paint::Tool::Brush|paint::Tool::Clone) {
-                    if let Some(pixels)=self.editor.pixels.take(){self.commit_paint(ctx,pixels);}
-                    if self.editor.tool==paint::Tool::Clone {self.editor.clone_image=self.image.as_ref().map(Arc::downgrade);}
-                }else{
-                    let tool=self.editor.tool;let diameter=self.editor.diameter;let color=self.editor.color;
-                    let fill=self.editor.filled.then_some(self.editor.fill_color);let tolerance=self.editor.tolerance;let path=std::mem::take(&mut self.editor.path);
-                    self.busy=true;let tx=self.tx.clone();let context=ctx.clone();
-                    std::thread::spawn(move||{
-                        let mut pixels=(*im).clone();
-                        let mut result=Ok(());
+                if matches!(self.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
+                    if let Some(pixels) = self.editor.pixels.take() {
+                        self.commit_paint(ctx, pixels);
+                    }
+                    if self.editor.tool == paint::Tool::Clone {
+                        self.editor.clone_image = self.image.as_ref().map(Arc::downgrade);
+                    }
+                } else {
+                    let tool = self.editor.tool;
+                    let diameter = self.editor.diameter;
+                    let color = self.editor.color;
+                    let fill = self.editor.filled.then_some(self.editor.fill_color);
+                    let tolerance = self.editor.tolerance;
+                    let path = std::mem::take(&mut self.editor.path);
+                    self.busy = true;
+                    let tx = self.tx.clone();
+                    let context = ctx.clone();
+                    std::thread::spawn(move || {
+                        let mut pixels = (*im).clone();
+                        let mut result = Ok(());
                         match tool {
-                            paint::Tool::Line=>{paint::brush(&mut pixels,start,point,diameter,1.0,color);},
-                            paint::Tool::Arrow=>paint::arrow(&mut pixels,start,point,diameter,color),
-                            paint::Tool::Bucket=>paint::fill(&mut pixels,start,color,tolerance),
-                            paint::Tool::Heal=>{result=paint::heal(&mut pixels,&path,diameter);},
-                            paint::Tool::Remove=>{result=remove::apply(&mut pixels,&path,diameter);},
-                            paint::Tool::Rectangle|paint::Tool::Ellipse=>paint::shape(&mut pixels,start,point,diameter,color,tool==paint::Tool::Ellipse,fill),
-                            _=>{}
+                            paint::Tool::Line => {
+                                paint::brush(&mut pixels, start, point, diameter, 1.0, color);
+                            }
+                            paint::Tool::Arrow => paint::arrow(&mut pixels, start, point, diameter, color),
+                            paint::Tool::Bucket => paint::fill(&mut pixels, start, color, tolerance),
+                            paint::Tool::Heal => {
+                                result = paint::heal(&mut pixels, &path, diameter);
+                            }
+                            paint::Tool::Remove => {
+                                result = remove::apply(&mut pixels, &path, diameter);
+                            }
+                            paint::Tool::Rectangle | paint::Tool::Ellipse => paint::shape(
+                                &mut pixels,
+                                start,
+                                point,
+                                diameter,
+                                color,
+                                tool == paint::Tool::Ellipse,
+                                fill,
+                            ),
+                            _ => {}
                         }
-                        let _=tx.send(Message::Painted(im,result.map(|_|pixels)));context.request_repaint();
+                        let _ = tx.send(Message::Painted(im, result.map(|_| pixels)));
+                        context.request_repaint();
                     });
                 }
                 self.editor.reset_gesture();
@@ -2630,252 +2942,633 @@ impl App {
         }
     }
     fn canvas(&mut self, ctx: &egui::Context) {
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(Color32::from_rgb(self.settings.screen_color[0],self.settings.screen_color[1],self.settings.screen_color[2]))).show(ctx,|ui|{
-            let rect=ui.max_rect();self.canvas=rect;
-            let response=ui.allocate_rect(rect,if self.loading.is_none(){Sense::click_and_drag()}else{Sense::hover()});
-            let editing=self.editor.enabled && !self.fullscreen && self.editor.tool!=paint::Tool::Crop;
-            let display_image=self.image.clone();
-            if let (Some(im),Some(texture))=(&display_image,&self.texture) {
-                let source_dimensions=im.dimensions();
-                let(w,h)=self.view_rotation.dimensions(source_dimensions);
-                let mut view_selection=self.selection.map(|c|self.view_rotation.crop(c,source_dimensions));
-                let mut view_ratio=self.ratio.map(|r|if self.view_rotation.swapped(){1.0/r}else{r});
-                let(sx,sy)=model::display_scale(self.fit,(w,h),(rect.width(),rect.height()),self.zoom,self.pixel_ratio);
-                let size=Vec2::new(w as f32*sx,h as f32*sy);
-                let limit=Vec2::new(((size.x-rect.width())/2.0).max(0.0),((size.y-rect.height())/2.0).max(0.0));
-                if self.align_view {
-                    let (x,y)=model::initial_pan((size.x,size.y),(rect.width(),rect.height()),self.settings.zoom_top_left,self.fit);
-                    self.pan=Vec2::new(x,y);self.align_view=false;
-                }
-                if editing && self.editor.tool == paint::Tool::Hand && !self.busy && self.loading.is_none() && self.dialog.is_none() && self.error.is_none()
-                    && response.dragged_by(egui::PointerButton::Primary) {
-                    self.pan += ctx.input(|i|i.pointer.delta());
-                }
-                self.pan.x=self.pan.x.clamp(-limit.x,limit.x);self.pan.y=self.pan.y.clamp(-limit.y,limit.y);
-                let shown=Rect::from_center_size(rect.center()+self.pan,size);let shown=Rect::from_min_size(Pos2::new((shown.min.x*ctx.pixels_per_point()).round()/ctx.pixels_per_point(),(shown.min.y*ctx.pixels_per_point()).round()/ctx.pixels_per_point()),shown.size());self.shown=shown;
-                if self.settings.checkerboard && self.has_alpha {
-                    ui.painter().image(self.checker_texture.id(),shown,Rect::from_min_max(Pos2::ZERO,Pos2::new(size.x/32.0,size.y/32.0)),Color32::WHITE);
-                }
-                let source_shown=if self.view_rotation.swapped(){Rect::from_center_size(shown.center(),Vec2::new(size.y,size.x))}else{shown};
-                let preview_scale=texture.size()[0]as f32/source_dimensions.0 as f32;
-                let settled=self.loading.is_none() && self.last_navigation.elapsed()>=Duration::from_millis(150);
-                if self.last_navigation.elapsed()<Duration::from_millis(150) {ctx.request_repaint_after(Duration::from_millis(150).saturating_sub(self.last_navigation.elapsed()));}
-                if self.editor.texture.is_none() && self.loading.is_none() && ((settled && self.fit==Fit::Large && sx*ctx.pixels_per_point()<0.999)||sx*ctx.pixels_per_point()>preview_scale*1.01||sy*ctx.pixels_per_point()>texture.size()[1]as f32/source_dimensions.1 as f32*1.01){
-                    self.tiles.draw(ctx,ui.painter(),im.clone(),source_shown,rect,texture.id(),self.view_rotation);
-                }else{self.view_rotation.paint(ui.painter(),self.editor.texture.as_ref().unwrap_or(texture).id(),source_shown,Rect::from_min_max(Pos2::ZERO,Pos2::new(1.0,1.0)),shown.center());}
-                if !editing && response.clicked_by(egui::PointerButton::Primary) {
-                    if let (Some(crop), Some(pointer)) = (view_selection, response.interact_pointer_pos()) {
-                        let selection_rect = Rect::from_min_size(
-                            shown.min + Vec2::new(crop.x as f32 * sx, crop.y as f32 * sy),
-                            Vec2::new(crop.w as f32 * sx, crop.h as f32 * sy),
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE.fill(Color32::from_rgb(
+                self.settings.screen_color[0],
+                self.settings.screen_color[1],
+                self.settings.screen_color[2],
+            )))
+            .show(ctx, |ui| {
+                let rect = ui.max_rect();
+                self.canvas = rect;
+                let response = ui.allocate_rect(
+                    rect,
+                    if self.loading.is_none() { Sense::click_and_drag() } else { Sense::hover() },
+                );
+                let editing =
+                    self.editor.enabled && !self.fullscreen && self.editor.tool != paint::Tool::Crop;
+                let display_image = self.image.clone();
+                if let (Some(im), Some(texture)) = (&display_image, &self.texture) {
+                    let source_dimensions = im.dimensions();
+                    let (w, h) = self.view_rotation.dimensions(source_dimensions);
+                    let mut view_selection =
+                        self.selection.map(|c| self.view_rotation.crop(c, source_dimensions));
+                    let mut view_ratio =
+                        self.ratio.map(|r| if self.view_rotation.swapped() { 1.0 / r } else { r });
+                    let (sx, sy) = model::display_scale(
+                        self.fit,
+                        (w, h),
+                        (rect.width(), rect.height()),
+                        self.zoom,
+                        self.pixel_ratio,
+                    );
+                    let size = Vec2::new(w as f32 * sx, h as f32 * sy);
+                    let limit = Vec2::new(
+                        ((size.x - rect.width()) / 2.0).max(0.0),
+                        ((size.y - rect.height()) / 2.0).max(0.0),
+                    );
+                    if self.align_view {
+                        let (x, y) = model::initial_pan(
+                            (size.x, size.y),
+                            (rect.width(), rect.height()),
+                            self.settings.zoom_top_left,
+                            self.fit,
                         );
-                        // Keep the resize handles clickable just outside the border.
-                        if !selection_rect.expand(10.0).contains(pointer) {
-                            view_selection = None;
-                            self.lossless = false;
+                        self.pan = Vec2::new(x, y);
+                        self.align_view = false;
+                    }
+                    if editing
+                        && self.editor.tool == paint::Tool::Hand
+                        && !self.busy
+                        && self.loading.is_none()
+                        && self.dialog.is_none()
+                        && self.error.is_none()
+                        && response.dragged_by(egui::PointerButton::Primary)
+                    {
+                        self.pan += ctx.input(|i| i.pointer.delta());
+                    }
+                    self.pan.x = self.pan.x.clamp(-limit.x, limit.x);
+                    self.pan.y = self.pan.y.clamp(-limit.y, limit.y);
+                    let shown = Rect::from_center_size(rect.center() + self.pan, size);
+                    let shown = Rect::from_min_size(
+                        Pos2::new(
+                            (shown.min.x * ctx.pixels_per_point()).round() / ctx.pixels_per_point(),
+                            (shown.min.y * ctx.pixels_per_point()).round() / ctx.pixels_per_point(),
+                        ),
+                        shown.size(),
+                    );
+                    self.shown = shown;
+                    if self.settings.checkerboard && self.has_alpha {
+                        ui.painter().image(
+                            self.checker_texture.id(),
+                            shown,
+                            Rect::from_min_max(Pos2::ZERO, Pos2::new(size.x / 32.0, size.y / 32.0)),
+                            Color32::WHITE,
+                        );
+                    }
+                    let source_shown = if self.view_rotation.swapped() {
+                        Rect::from_center_size(shown.center(), Vec2::new(size.y, size.x))
+                    } else {
+                        shown
+                    };
+                    let preview_scale = texture.size()[0] as f32 / source_dimensions.0 as f32;
+                    let settled = self.loading.is_none()
+                        && self.last_navigation.elapsed() >= Duration::from_millis(150);
+                    if self.last_navigation.elapsed() < Duration::from_millis(150) {
+                        ctx.request_repaint_after(
+                            Duration::from_millis(150).saturating_sub(self.last_navigation.elapsed()),
+                        );
+                    }
+                    if self.editor.texture.is_none()
+                        && self.loading.is_none()
+                        && ((settled && self.fit == Fit::Large && sx * ctx.pixels_per_point() < 0.999)
+                            || sx * ctx.pixels_per_point() > preview_scale * 1.01
+                            || sy * ctx.pixels_per_point()
+                                > texture.size()[1] as f32 / source_dimensions.1 as f32 * 1.01)
+                    {
+                        self.tiles.draw(
+                            ctx,
+                            ui.painter(),
+                            im.clone(),
+                            source_shown,
+                            rect,
+                            texture.id(),
+                            self.view_rotation,
+                        );
+                    } else {
+                        self.view_rotation.paint(
+                            ui.painter(),
+                            self.editor.texture.as_ref().unwrap_or(texture).id(),
+                            source_shown,
+                            Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                            shown.center(),
+                        );
+                    }
+                    if !editing && response.clicked_by(egui::PointerButton::Primary) {
+                        if let (Some(crop), Some(pointer)) = (view_selection, response.interact_pointer_pos())
+                        {
+                            let selection_rect = Rect::from_min_size(
+                                shown.min + Vec2::new(crop.x as f32 * sx, crop.y as f32 * sy),
+                                Vec2::new(crop.w as f32 * sx, crop.h as f32 * sy),
+                            );
+                            // Keep the resize handles clickable just outside the border.
+                            if !selection_rect.expand(10.0).contains(pointer) {
+                                view_selection = None;
+                                self.lossless = false;
+                                self.drag_start = None;
+                            }
+                        }
+                    }
+                    let mut free_selection_started = false;
+                    if !editing
+                        && !self.fullscreen
+                        && !self.busy
+                        && self.loading.is_none()
+                        && matches!(self.fit, Fit::Large | Fit::All)
+                        && response.drag_started_by(egui::PointerButton::Primary)
+                    {
+                        if let Some(origin) = ctx.input(|i| i.pointer.press_origin()) {
+                            let touches_selection = view_selection.is_some_and(|crop| {
+                                Rect::from_min_size(
+                                    shown.min + Vec2::new(crop.x as f32 * sx, crop.y as f32 * sy),
+                                    Vec2::new(crop.w as f32 * sx, crop.h as f32 * sy),
+                                )
+                                .expand(14.0)
+                                .contains(origin)
+                            });
+                            if shown.contains(origin) && !touches_selection {
+                                let crop = Crop {
+                                    x: ((origin.x - shown.min.x) / sx)
+                                        .floor()
+                                        .clamp(0.0, w.saturating_sub(1) as f32)
+                                        as u32,
+                                    y: ((origin.y - shown.min.y) / sy)
+                                        .floor()
+                                        .clamp(0.0, h.saturating_sub(1) as f32)
+                                        as u32,
+                                    w: 1,
+                                    h: 1,
+                                };
+                                if !(self.editor.enabled && self.editor.tool == paint::Tool::Crop) {
+                                    view_ratio = None;
+                                }
+                                self.lossless = false;
+                                view_selection = Some(crop);
+                                self.drag_start = Some((origin, crop, 0));
+                                free_selection_started = true;
+                            }
+                        }
+                    }
+                    if !editing {
+                        if let Some(c) = view_selection {
+                            let sel = Rect::from_min_size(
+                                shown.min + Vec2::new(c.x as f32 * sx, c.y as f32 * sy),
+                                Vec2::new(c.w as f32 * sx, c.h as f32 * sy),
+                            );
+                            let dark = Color32::from_black_alpha(145);
+                            for r in [
+                                Rect::from_min_max(shown.min, Pos2::new(shown.max.x, sel.min.y)),
+                                Rect::from_min_max(Pos2::new(shown.min.x, sel.max.y), shown.max),
+                                Rect::from_min_max(
+                                    Pos2::new(shown.min.x, sel.min.y),
+                                    Pos2::new(sel.min.x, sel.max.y),
+                                ),
+                                Rect::from_min_max(
+                                    Pos2::new(sel.max.x, sel.min.y),
+                                    Pos2::new(shown.max.x, sel.max.y),
+                                ),
+                            ] {
+                                ui.painter().rect_filled(r, 0.0, dark);
+                            }
+                            ui.painter().rect_stroke(
+                                sel,
+                                0.0,
+                                Stroke::new(1.0_f32, Color32::WHITE),
+                                egui::StrokeKind::Inside,
+                            );
+                            for fraction in [1.0 / 3.0, 2.0 / 3.0] {
+                                let x = sel.left() + sel.width() * fraction;
+                                let y = sel.top() + sel.height() * fraction;
+                                for line in [
+                                    [Pos2::new(x, sel.top()), Pos2::new(x, sel.bottom())],
+                                    [Pos2::new(sel.left(), y), Pos2::new(sel.right(), y)],
+                                ] {
+                                    ui.painter().line_segment(
+                                        line,
+                                        Stroke::new(2.0_f32, Color32::from_black_alpha(120)),
+                                    );
+                                    ui.painter().line_segment(
+                                        line,
+                                        Stroke::new(1.0_f32, Color32::from_white_alpha(180)),
+                                    );
+                                }
+                            }
+                            let handle = (sel.width().min(sel.height()) * 0.12).clamp(8.0, 24.0);
+                            for (pos, dx, dy) in [
+                                (sel.left_top(), 1.0, 1.0),
+                                (sel.right_top(), -1.0, 1.0),
+                                (sel.left_bottom(), 1.0, -1.0),
+                                (sel.right_bottom(), -1.0, -1.0),
+                            ] {
+                                let points = vec![
+                                    pos + Vec2::new(dx * handle, 0.0),
+                                    pos,
+                                    pos + Vec2::new(0.0, dy * handle),
+                                ];
+                                ui.painter().add(egui::Shape::line(
+                                    points.clone(),
+                                    Stroke::new(7.0_f32, Color32::from_black_alpha(150)),
+                                ));
+                                ui.painter()
+                                    .add(egui::Shape::line(points, Stroke::new(5.0_f32, Color32::WHITE)));
+                            }
+                            for (pos, horizontal) in [
+                                (sel.center_top(), true),
+                                (sel.center_bottom(), true),
+                                (sel.left_center(), false),
+                                (sel.right_center(), false),
+                            ] {
+                                let d =
+                                    if horizontal { Vec2::new(handle, 0.0) } else { Vec2::new(0.0, handle) };
+                                ui.painter().line_segment(
+                                    [pos - d, pos + d],
+                                    Stroke::new(7.0_f32, Color32::from_black_alpha(150)),
+                                );
+                                ui.painter()
+                                    .line_segment([pos - d, pos + d], Stroke::new(5.0_f32, Color32::WHITE));
+                            }
+                            let actual = c.w as f32 / c.h as f32;
+                            let label = format!(
+                                "{} × {}{}",
+                                c.w,
+                                c.h,
+                                if self.lossless {
+                                    format!(" · JPEG sem perdas · proporção {actual:.4}")
+                                } else {
+                                    String::new()
+                                }
+                            );
+                            let label = t(&label);
+                            let pos = sel.min + Vec2::new(6.0, 6.0);
+                            let font = egui::FontId::monospace(14.0);
+                            for offset in [
+                                Vec2::new(-1.0, 0.0),
+                                Vec2::new(1.0, 0.0),
+                                Vec2::new(0.0, -1.0),
+                                Vec2::new(0.0, 1.0),
+                            ] {
+                                ui.painter().text(
+                                    pos + offset,
+                                    egui::Align2::LEFT_TOP,
+                                    &label,
+                                    font.clone(),
+                                    Color32::BLACK,
+                                );
+                            }
+                            ui.painter().text(pos, egui::Align2::LEFT_TOP, label, font, Color32::WHITE);
+                            if response.drag_started_by(egui::PointerButton::Primary)
+                                && !free_selection_started
+                            {
+                                if let Some(p) = response.interact_pointer_pos() {
+                                    let corner = [
+                                        sel.left_top(),
+                                        sel.right_top(),
+                                        sel.left_bottom(),
+                                        sel.right_bottom(),
+                                    ]
+                                    .iter()
+                                    .position(|q| q.distance(p) < 14.0);
+                                    let edge = if p.y >= sel.top() - 10.0
+                                        && p.y <= sel.bottom() + 10.0
+                                        && (p.x - sel.left()).abs() < 10.0
+                                    {
+                                        Some(6)
+                                    } else if p.y >= sel.top() - 10.0
+                                        && p.y <= sel.bottom() + 10.0
+                                        && (p.x - sel.right()).abs() < 10.0
+                                    {
+                                        Some(7)
+                                    } else if p.x >= sel.left() - 10.0
+                                        && p.x <= sel.right() + 10.0
+                                        && (p.y - sel.top()).abs() < 10.0
+                                    {
+                                        Some(8)
+                                    } else if p.x >= sel.left() - 10.0
+                                        && p.x <= sel.right() + 10.0
+                                        && (p.y - sel.bottom()).abs() < 10.0
+                                    {
+                                        Some(9)
+                                    } else {
+                                        None
+                                    };
+                                    self.drag_start = Some((
+                                        p,
+                                        c,
+                                        corner.map(|n| n as u8 + 2).or(edge).unwrap_or(if sel.contains(p) {
+                                            1
+                                        } else {
+                                            0
+                                        }),
+                                    ));
+                                }
+                            }
+                            if response.dragged_by(egui::PointerButton::Primary) {
+                                if let (Some((start, original, kind)), Some(p)) =
+                                    (self.drag_start, response.interact_pointer_pos())
+                                {
+                                    let dx = ((p.x - start.x) / sx).round() as i64;
+                                    let dy = ((p.y - start.y) / sy).round() as i64;
+                                    let mut c = original;
+                                    if kind == 1 {
+                                        c.x = (original.x as i64 + dx).clamp(0, (w - c.w) as i64) as u32;
+                                        c.y = (original.y as i64 + dy).clamp(0, (h - c.h) as i64) as u32;
+                                    } else if (2..=9).contains(&kind) && ctx.input(|i| i.modifiers.alt) {
+                                        c = original.resize_centered(kind, dx, dy, w, h, view_ratio);
+                                    } else if kind >= 6 {
+                                        c = original.resize_side(
+                                            kind,
+                                            if kind == 6 || kind == 7 { dx } else { dy },
+                                            w,
+                                            h,
+                                            view_ratio,
+                                        );
+                                    } else {
+                                        let anchor = if kind >= 2 {
+                                            match kind {
+                                                2 => (original.x + original.w, original.y + original.h),
+                                                3 => (original.x, original.y + original.h),
+                                                4 => (original.x + original.w, original.y),
+                                                _ => (original.x, original.y),
+                                            }
+                                        } else {
+                                            (
+                                                ((start.x - shown.min.x) / sx).clamp(0.0, w as f32) as u32,
+                                                ((start.y - shown.min.y) / sy).clamp(0.0, h as f32) as u32,
+                                            )
+                                        };
+                                        let px = ((p.x - shown.min.x) / sx).clamp(0.0, w as f32) as u32;
+                                        let py = ((p.y - shown.min.y) / sy).clamp(0.0, h as f32) as u32;
+                                        let mut cw = anchor.0.abs_diff(px).max(1);
+                                        let mut ch = anchor.1.abs_diff(py).max(1);
+                                        if let Some(r) = view_ratio {
+                                            if cw as f32 / ch as f32 > r {
+                                                cw = (ch as f32 * r).round().max(1.0) as u32;
+                                            } else {
+                                                ch = (cw as f32 / r).round().max(1.0) as u32;
+                                            }
+                                        }
+                                        c = Crop {
+                                            x: if px < anchor.0 {
+                                                anchor.0.saturating_sub(cw)
+                                            } else {
+                                                anchor.0
+                                            },
+                                            y: if py < anchor.1 {
+                                                anchor.1.saturating_sub(ch)
+                                            } else {
+                                                anchor.1
+                                            },
+                                            w: cw,
+                                            h: ch,
+                                        };
+                                    }
+                                    view_selection = Some(c);
+                                }
+                            }
+                        } else if response.dragged() {
+                            self.pan += ctx.input(|i| i.pointer.delta());
+                        }
+                        if response.drag_stopped() {
                             self.drag_start = None;
                         }
+                        self.selection = view_selection
+                            .map(|c| self.view_rotation.inverse().crop(c.bounded(w, h), (w, h)));
+                        self.ratio =
+                            view_ratio.map(|r| if self.view_rotation.swapped() { 1.0 / r } else { r });
+                        self.align_selection();
                     }
-                }
-                let mut free_selection_started = false;
-                if !editing && !self.fullscreen && !self.busy && self.loading.is_none()
-                    && matches!(self.fit, Fit::Large | Fit::All)
-                    && response.drag_started_by(egui::PointerButton::Primary) {
-                    if let Some(origin) = ctx.input(|i| i.pointer.press_origin()) {
-                        let touches_selection = view_selection.is_some_and(|crop| {
-                            Rect::from_min_size(shown.min + Vec2::new(crop.x as f32 * sx, crop.y as f32 * sy),
-                                Vec2::new(crop.w as f32 * sx, crop.h as f32 * sy)).expand(14.0).contains(origin)
-                        });
-                        if shown.contains(origin) && !touches_selection {
-                            let crop = Crop {
-                                x: ((origin.x - shown.min.x) / sx).floor().clamp(0.0, w.saturating_sub(1) as f32) as u32,
-                                y: ((origin.y - shown.min.y) / sy).floor().clamp(0.0, h.saturating_sub(1) as f32) as u32,
-                                w: 1, h: 1,
-                            };
-                            if !(self.editor.enabled && self.editor.tool==paint::Tool::Crop) { view_ratio = None; }
-                            self.lossless = false;
-                            view_selection = Some(crop);
-                            self.drag_start = Some((origin, crop, 0));
-                            free_selection_started = true;
-                        }
+                    if editing {
+                        self.paint_input(ctx, ui, &response, shown, source_shown, sx, sy);
                     }
-                }
-                if !editing {
-                if let Some(c)=view_selection {
-                    let sel=Rect::from_min_size(shown.min+Vec2::new(c.x as f32*sx,c.y as f32*sy),Vec2::new(c.w as f32*sx,c.h as f32*sy));
-                    let dark=Color32::from_black_alpha(145);
-                    for r in [Rect::from_min_max(shown.min,Pos2::new(shown.max.x,sel.min.y)),Rect::from_min_max(Pos2::new(shown.min.x,sel.max.y),shown.max),Rect::from_min_max(Pos2::new(shown.min.x,sel.min.y),Pos2::new(sel.min.x,sel.max.y)),Rect::from_min_max(Pos2::new(sel.max.x,sel.min.y),Pos2::new(shown.max.x,sel.max.y))]{ui.painter().rect_filled(r,0.0,dark);}
-                    ui.painter().rect_stroke(sel,0.0,Stroke::new(1.0_f32,Color32::WHITE),egui::StrokeKind::Inside);
-                    for fraction in [1.0/3.0,2.0/3.0] {
-                        let x=sel.left()+sel.width()*fraction;
-                        let y=sel.top()+sel.height()*fraction;
-                        for line in [[Pos2::new(x,sel.top()),Pos2::new(x,sel.bottom())],[Pos2::new(sel.left(),y),Pos2::new(sel.right(),y)]] {
-                            ui.painter().line_segment(line,Stroke::new(2.0_f32,Color32::from_black_alpha(120)));
-                            ui.painter().line_segment(line,Stroke::new(1.0_f32,Color32::from_white_alpha(180)));
-                        }
-                    }
-                    let handle=(sel.width().min(sel.height())*0.12).clamp(8.0,24.0);
-                    for (pos,dx,dy) in [(sel.left_top(),1.0,1.0),(sel.right_top(),-1.0,1.0),(sel.left_bottom(),1.0,-1.0),(sel.right_bottom(),-1.0,-1.0)] {
-                        let points=vec![pos+Vec2::new(dx*handle,0.0),pos,pos+Vec2::new(0.0,dy*handle)];
-                        ui.painter().add(egui::Shape::line(points.clone(),Stroke::new(7.0_f32,Color32::from_black_alpha(150))));
-                        ui.painter().add(egui::Shape::line(points,Stroke::new(5.0_f32,Color32::WHITE)));
-                    }
-                    for (pos,horizontal) in [(sel.center_top(),true),(sel.center_bottom(),true),(sel.left_center(),false),(sel.right_center(),false)] {
-                        let d=if horizontal{Vec2::new(handle,0.0)}else{Vec2::new(0.0,handle)};
-                        ui.painter().line_segment([pos-d,pos+d],Stroke::new(7.0_f32,Color32::from_black_alpha(150)));
-                        ui.painter().line_segment([pos-d,pos+d],Stroke::new(5.0_f32,Color32::WHITE));
-                    }
-                    let actual=c.w as f32/c.h as f32;
-                    let label=format!("{} × {}{}",c.w,c.h,if self.lossless{format!(" · JPEG sem perdas · proporção {actual:.4}")}else{String::new()});
-                    let label=t(&label);
-                    let pos=sel.min+Vec2::new(6.0,6.0);
-                    let font=egui::FontId::monospace(14.0);
-                    for offset in [Vec2::new(-1.0,0.0),Vec2::new(1.0,0.0),Vec2::new(0.0,-1.0),Vec2::new(0.0,1.0)] {
-                        ui.painter().text(pos+offset,egui::Align2::LEFT_TOP,&label,font.clone(),Color32::BLACK);
-                    }
-                    ui.painter().text(pos,egui::Align2::LEFT_TOP,label,font,Color32::WHITE);
-                    if response.drag_started_by(egui::PointerButton::Primary) && !free_selection_started {
-                        if let Some(p)=response.interact_pointer_pos(){
-                            let corner=[sel.left_top(),sel.right_top(),sel.left_bottom(),sel.right_bottom()].iter().position(|q|q.distance(p)<14.0);
-                            let edge=if p.y>=sel.top()-10.0&&p.y<=sel.bottom()+10.0&&(p.x-sel.left()).abs()<10.0{Some(6)}else if p.y>=sel.top()-10.0&&p.y<=sel.bottom()+10.0&&(p.x-sel.right()).abs()<10.0{Some(7)}else if p.x>=sel.left()-10.0&&p.x<=sel.right()+10.0&&(p.y-sel.top()).abs()<10.0{Some(8)}else if p.x>=sel.left()-10.0&&p.x<=sel.right()+10.0&&(p.y-sel.bottom()).abs()<10.0{Some(9)}else{None};
-                            self.drag_start=Some((p,c,corner.map(|n|n as u8+2).or(edge).unwrap_or(if sel.contains(p){1}else{0})));
-                        }
-                    }
-                    if response.dragged_by(egui::PointerButton::Primary){if let(Some((start,original,kind)),Some(p))=(self.drag_start,response.interact_pointer_pos()) {
-                        let dx=((p.x-start.x)/sx).round()as i64;let dy=((p.y-start.y)/sy).round()as i64;
-                        let mut c=original;
-                        if kind==1{c.x=(original.x as i64+dx).clamp(0,(w-c.w)as i64)as u32;c.y=(original.y as i64+dy).clamp(0,(h-c.h)as i64)as u32;}
-                        else if (2..=9).contains(&kind) && ctx.input(|i|i.modifiers.alt) {c=original.resize_centered(kind,dx,dy,w,h,view_ratio);}
-                        else if kind>=6 {c=original.resize_side(kind,if kind==6||kind==7{dx}else{dy},w,h,view_ratio);}
-                        else {
-                            let anchor=if kind>=2{match kind{2=>(original.x+original.w,original.y+original.h),3=>(original.x,original.y+original.h),4=>(original.x+original.w,original.y),_=>(original.x,original.y)}}else{(((start.x-shown.min.x)/sx).clamp(0.0,w as f32)as u32,((start.y-shown.min.y)/sy).clamp(0.0,h as f32)as u32)};
-                            let px=((p.x-shown.min.x)/sx).clamp(0.0,w as f32)as u32;let py=((p.y-shown.min.y)/sy).clamp(0.0,h as f32)as u32;
-                            let mut cw=anchor.0.abs_diff(px).max(1);let mut ch=anchor.1.abs_diff(py).max(1);
-                            if let Some(r)=view_ratio {
-                                if cw as f32/ch as f32>r{cw=(ch as f32*r).round().max(1.0)as u32;}else{ch=(cw as f32/r).round().max(1.0)as u32;}
-                            }
-                            c=Crop{x:if px<anchor.0{anchor.0.saturating_sub(cw)}else{anchor.0},y:if py<anchor.1{anchor.1.saturating_sub(ch)}else{anchor.1},w:cw,h:ch};
-                        }
-                        view_selection=Some(c);
-                    }}
-                }else if response.dragged(){self.pan+=ctx.input(|i|i.pointer.delta());}
-                if response.drag_stopped(){self.drag_start=None;}
-                self.selection=view_selection.map(|c|self.view_rotation.inverse().crop(c.bounded(w,h),(w,h)));
-                self.ratio=view_ratio.map(|r|if self.view_rotation.swapped(){1.0/r}else{r});
-                self.align_selection();
-                }
-                if editing {self.paint_input(ctx,ui,&response,shown,source_shown,sx,sy);}
-                if response.hovered() {
-                    let (scroll, modifiers)=ctx.input(|i|(i.raw_scroll_delta.y,i.modifiers));
-                    if scroll!=0.0 {
-                        match model::wheel_action(self.wheel_fit,modifiers.ctrl,modifiers.alt) {
-                            model::WheelAction::Zoom=>{
-                                if let Some(pointer)=ctx.input(|i|i.pointer.hover_pos()) {
-                                    self.zoom_at_pointer(if scroll>0.0{1.1}else{1.0/1.1},pointer);
+                    if response.hovered() {
+                        let (scroll, modifiers) = ctx.input(|i| (i.raw_scroll_delta.y, i.modifiers));
+                        if scroll != 0.0 {
+                            match model::wheel_action(self.wheel_fit, modifiers.ctrl, modifiers.alt) {
+                                model::WheelAction::Zoom => {
+                                    if let Some(pointer) = ctx.input(|i| i.pointer.hover_pos()) {
+                                        self.zoom_at_pointer(
+                                            if scroll > 0.0 { 1.1 } else { 1.0 / 1.1 },
+                                            pointer,
+                                        );
+                                    }
                                 }
-                            },
-                            model::WheelAction::Pan=>self.pan.y=(self.pan.y+scroll).clamp(-limit.y,limit.y),
-                            model::WheelAction::Navigate=>{if !self.editor.enabled {self.navigate(if scroll>0.0{-1}else{1});}},
+                                model::WheelAction::Pan => {
+                                    self.pan.y = (self.pan.y + scroll).clamp(-limit.y, limit.y)
+                                }
+                                model::WheelAction::Navigate => {
+                                    if !self.editor.enabled {
+                                        self.navigate(if scroll > 0.0 { -1 } else { 1 });
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-                if !editing && response.double_clicked(){self.toggle_fullscreen(ctx);}
-                if !(editing && (self.editor.suppress_context || ctx.input(|i|i.modifiers.alt))) { response.context_menu(|ui|{
-                    self.menu_visuals(ui);
-                    if self.loading.is_some() || self.editor.pending(){ui.disable();}
-                    if self.fullscreen {
-                        if item(ui,"Sair da tela cheia",""){self.toggle_fullscreen(ctx);}
-                        ui.menu_button(t("Modo de zoom"),|ui|{for (label,fit) in FITS {if item(ui,label,""){self.set_fit(fit);}}});
-                        if item(ui,if self.slide{"Parar apresentação"}else{"Iniciar apresentação"},"Ctrl+W"){self.slide = !self.slide;self.last_slide=Instant::now();}
-                        if item(ui,"Fechar programa",""){self.close_program(ctx);}
-                        ui.separator();
-                        self.view_rotation_menu(ui);
-                        ui.add_enabled_ui(!self.files.is_empty(),|ui|{if item(ui,"Ir para imagem",""){self.dialog=Some(Dialog::GoTo(String::new(),true));}});
-                        return;
+                    if !editing && response.double_clicked() {
+                        self.toggle_fullscreen(ctx);
                     }
-                    ui.menu_button(t("Recortar"), |ui| {
-                        self.crop_choices(ui, false);
-                    });
-                    if self.jpeg.is_some() {
-                    ui.add_enabled_ui(!self.dirty, |ui| {
-                        ui.menu_button(t("Recorte JPEG"), |ui| {
-                            self.crop_choices(ui, true);
-                        });
-                    });
-                    }
-                    if !editing && !self.busy && self.selection.is_some() && item(ui, "Inverter proporção", "") {
-                        self.invert_crop_ratio();
-                    }
-                    if item(ui,"Aplicar recorte","Enter / Ctrl+Y"){self.apply_crop(ctx);}
-                    if item(ui,"Copiar","Ctrl+C"){self.clipboard_copy();}
-                    ui.separator();
-                    self.view_rotation_menu(ui);
-                    ui.add_enabled_ui(!self.files.is_empty(),|ui|{if item(ui,"Ir para imagem",""){self.dialog=Some(Dialog::GoTo(String::new(),true));}});
-                }); }
-            }else if !self.busy && self.loading.is_none() && self.error.is_none() && self.dialog.is_none() {
-                egui::Area::new(egui::Id::new("welcome"))
-                    .anchor(egui::Align2::CENTER_CENTER,Vec2::ZERO).show(ctx,|ui|{
-                        ui.vertical_centered(|ui|{
-                            ui.label(egui::RichText::new("LumeView").size(32.0).color(Color32::WHITE));
-                            ui.label(egui::RichText::new(t("Abra uma imagem ou cole da área de transferência.")).color(Color32::LIGHT_GRAY));
-                            ui.add_space(16.0);
-                            ui.horizontal(|ui|{
-                                if ui.button(t("Abrir imagem")).clicked(){self.choose_open();}
-                                if ui.button(t("Colar como nova imagem")).clicked(){self.clipboard_paste(ctx);}
-                            });
-                            ui.add_space(12.0);
-                            let hint=if self.file_drop {"Arraste um arquivo para a janela • Ctrl+O abrir • Ctrl+V colar"} else {"Ctrl+O abrir • Ctrl+V colar"};
-                            ui.label(egui::RichText::new(t(hint)).small().color(Color32::GRAY));
-                        });
-                    });
-            }
-            if self.fullscreen && self.settings.show_art_title {
-                let title=self.display_name();
-                let [r,g,b]=self.settings.title_color;
-                let color=Color32::from_rgb(r,g,b);
-                let horizontal=match self.settings.title_alignment {1=>egui::Align::Center,2=>egui::Align::Max,_=>egui::Align::Min};
-                let vertical=match self.settings.title_position {1=>egui::Align::Center,2=>egui::Align::Max,_=>egui::Align::Min};
-                let anchor=egui::Align2([horizontal,vertical]);
-                let pos=anchor.pos_in_rect(&rect.shrink(12.0));
-                let font=egui::FontId::proportional(self.settings.title_size.clamp(10.0,36.0));
-                let galley=ui.painter().layout_no_wrap(title,font,color);
-                let bounds=anchor.anchor_rect(Rect::from_min_size(pos,galley.size()));
-                let alpha=((100-self.settings.title_background_transparency.min(100)) as f32*2.55).round() as u8;
-                ui.painter().rect_filled(bounds.expand2(Vec2::new(5.0,3.0)),2.0,Color32::from_black_alpha(alpha));
-                ui.painter().galley(bounds.min,galley,color);
-            }
-            if let Some((label, started))=&self.zoom_notice {
-                if started.elapsed()<Duration::from_secs(3) {
-                    egui::Area::new(egui::Id::new("zoom_notice"))
-                        .anchor(egui::Align2::CENTER_TOP,Vec2::new(0.0,70.0))
-                        .interactable(false).order(egui::Order::Foreground).show(ctx,|ui|{
-                            egui::Frame::NONE.fill(Color32::from_black_alpha(220))
-                                .corner_radius(6.0).inner_margin(14.0).show(ui,|ui|{
-                                    let galley=ui.painter().layout_no_wrap(t(label),egui::FontId::proportional(24.0),Color32::WHITE);
-                                    let (_,bounds)=ui.allocate_space(galley.size());
-                                    ui.painter().galley(bounds.min,galley.clone(),Color32::WHITE);
-                                    ui.painter().galley(bounds.min+Vec2::new(0.5,0.0),galley,Color32::WHITE);
-
+                    if !(editing && (self.editor.suppress_context || ctx.input(|i| i.modifiers.alt))) {
+                        response.context_menu(|ui| {
+                            self.menu_visuals(ui);
+                            if self.loading.is_some() || self.editor.pending() {
+                                ui.disable();
+                            }
+                            if self.fullscreen {
+                                if item(ui, "Sair da tela cheia", "") {
+                                    self.toggle_fullscreen(ctx);
+                                }
+                                ui.menu_button(t("Modo de zoom"), |ui| {
+                                    for (label, fit) in FITS {
+                                        if item(ui, label, "") {
+                                            self.set_fit(fit);
+                                        }
+                                    }
                                 });
+                                if item(
+                                    ui,
+                                    if self.slide {
+                                        "Parar apresentação"
+                                    } else {
+                                        "Iniciar apresentação"
+                                    },
+                                    "Ctrl+W",
+                                ) {
+                                    self.slide = !self.slide;
+                                    self.last_slide = Instant::now();
+                                }
+                                if item(ui, "Fechar programa", "") {
+                                    self.close_program(ctx);
+                                }
+                                ui.separator();
+                                self.view_rotation_menu(ui);
+                                ui.add_enabled_ui(!self.files.is_empty(), |ui| {
+                                    if item(ui, "Ir para imagem", "") {
+                                        self.dialog = Some(Dialog::GoTo(String::new(), true));
+                                    }
+                                });
+                                return;
+                            }
+                            ui.menu_button(t("Recortar"), |ui| {
+                                self.crop_choices(ui, false);
+                            });
+                            if self.jpeg.is_some() {
+                                ui.add_enabled_ui(!self.dirty, |ui| {
+                                    ui.menu_button(t("Recorte JPEG"), |ui| {
+                                        self.crop_choices(ui, true);
+                                    });
+                                });
+                            }
+                            if !editing
+                                && !self.busy
+                                && self.selection.is_some()
+                                && item(ui, "Inverter proporção", "")
+                            {
+                                self.invert_crop_ratio();
+                            }
+                            if item(ui, "Aplicar recorte", "Enter / Ctrl+Y") {
+                                self.apply_crop(ctx);
+                            }
+                            if item(ui, "Copiar", "Ctrl+C") {
+                                self.clipboard_copy();
+                            }
+                            ui.separator();
+                            self.view_rotation_menu(ui);
+                            ui.add_enabled_ui(!self.files.is_empty(), |ui| {
+                                if item(ui, "Ir para imagem", "") {
+                                    self.dialog = Some(Dialog::GoTo(String::new(), true));
+                                }
+                            });
                         });
-                    ctx.request_repaint_after(Duration::from_secs(3)-started.elapsed().min(Duration::from_secs(3)));
+                    }
+                } else if !self.busy
+                    && self.loading.is_none()
+                    && self.error.is_none()
+                    && self.dialog.is_none()
+                {
+                    egui::Area::new(egui::Id::new("welcome"))
+                        .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
+                        .show(ctx, |ui| {
+                            ui.vertical_centered(|ui| {
+                                ui.label(egui::RichText::new("LumeView").size(32.0).color(Color32::WHITE));
+                                ui.label(
+                                    egui::RichText::new(t(
+                                        "Abra uma imagem ou cole da área de transferência.",
+                                    ))
+                                    .color(Color32::LIGHT_GRAY),
+                                );
+                                ui.add_space(16.0);
+                                ui.horizontal(|ui| {
+                                    if ui.button(t("Abrir imagem")).clicked() {
+                                        self.choose_open();
+                                    }
+                                    if ui.button(t("Colar como nova imagem")).clicked() {
+                                        self.clipboard_paste(ctx);
+                                    }
+                                });
+                                ui.add_space(12.0);
+                                let hint = if self.file_drop {
+                                    "Arraste um arquivo para a janela • Ctrl+O abrir • Ctrl+V colar"
+                                } else {
+                                    "Ctrl+O abrir • Ctrl+V colar"
+                                };
+                                ui.label(egui::RichText::new(t(hint)).small().color(Color32::GRAY));
+                            });
+                        });
                 }
-            }
-            if self.busy || self.loading.as_ref().map(|(_,t)|t.elapsed()>Duration::from_millis(250)).unwrap_or(false) {
-                let text=self.batch_progress.map(|(n,t)|format!("Convertendo {n}/{t}")).unwrap_or_else(||"Processando".into());
-                ui.painter().text(rect.left_bottom()+Vec2::new(12.0,-12.0),egui::Align2::LEFT_BOTTOM,i18n::t(&text),egui::FontId::proportional(14.0),Color32::WHITE);
-            }else if let Some((s,t))=&self.notice {if t.elapsed()<Duration::from_secs(4){ui.painter().text(rect.left_bottom()+Vec2::new(12.0,-12.0),egui::Align2::LEFT_BOTTOM,i18n::t(s),egui::FontId::proportional(13.0),Color32::LIGHT_GRAY);}}
-        });
+                if self.fullscreen && self.settings.show_art_title {
+                    let title = self.display_name();
+                    let [r, g, b] = self.settings.title_color;
+                    let color = Color32::from_rgb(r, g, b);
+                    let horizontal = match self.settings.title_alignment {
+                        1 => egui::Align::Center,
+                        2 => egui::Align::Max,
+                        _ => egui::Align::Min,
+                    };
+                    let vertical = match self.settings.title_position {
+                        1 => egui::Align::Center,
+                        2 => egui::Align::Max,
+                        _ => egui::Align::Min,
+                    };
+                    let anchor = egui::Align2([horizontal, vertical]);
+                    let pos = anchor.pos_in_rect(&rect.shrink(12.0));
+                    let font = egui::FontId::proportional(self.settings.title_size.clamp(10.0, 36.0));
+                    let galley = ui.painter().layout_no_wrap(title, font, color);
+                    let bounds = anchor.anchor_rect(Rect::from_min_size(pos, galley.size()));
+                    let alpha = ((100 - self.settings.title_background_transparency.min(100)) as f32 * 2.55)
+                        .round() as u8;
+                    ui.painter().rect_filled(
+                        bounds.expand2(Vec2::new(5.0, 3.0)),
+                        2.0,
+                        Color32::from_black_alpha(alpha),
+                    );
+                    ui.painter().galley(bounds.min, galley, color);
+                }
+                if let Some((label, started)) = &self.zoom_notice {
+                    if started.elapsed() < Duration::from_secs(3) {
+                        egui::Area::new(egui::Id::new("zoom_notice"))
+                            .anchor(egui::Align2::CENTER_TOP, Vec2::new(0.0, 70.0))
+                            .interactable(false)
+                            .order(egui::Order::Foreground)
+                            .show(ctx, |ui| {
+                                egui::Frame::NONE
+                                    .fill(Color32::from_black_alpha(220))
+                                    .corner_radius(6.0)
+                                    .inner_margin(14.0)
+                                    .show(ui, |ui| {
+                                        let galley = ui.painter().layout_no_wrap(
+                                            t(label),
+                                            egui::FontId::proportional(24.0),
+                                            Color32::WHITE,
+                                        );
+                                        let (_, bounds) = ui.allocate_space(galley.size());
+                                        ui.painter().galley(bounds.min, galley.clone(), Color32::WHITE);
+                                        ui.painter().galley(
+                                            bounds.min + Vec2::new(0.5, 0.0),
+                                            galley,
+                                            Color32::WHITE,
+                                        );
+                                    });
+                            });
+                        ctx.request_repaint_after(
+                            Duration::from_secs(3) - started.elapsed().min(Duration::from_secs(3)),
+                        );
+                    }
+                }
+                if self.busy
+                    || self
+                        .loading
+                        .as_ref()
+                        .map(|(_, t)| t.elapsed() > Duration::from_millis(250))
+                        .unwrap_or(false)
+                {
+                    let text = self
+                        .batch_progress
+                        .map(|(n, t)| format!("Convertendo {n}/{t}"))
+                        .unwrap_or_else(|| "Processando".into());
+                    ui.painter().text(
+                        rect.left_bottom() + Vec2::new(12.0, -12.0),
+                        egui::Align2::LEFT_BOTTOM,
+                        i18n::t(&text),
+                        egui::FontId::proportional(14.0),
+                        Color32::WHITE,
+                    );
+                } else if let Some((s, t)) = &self.notice {
+                    if t.elapsed() < Duration::from_secs(4) {
+                        ui.painter().text(
+                            rect.left_bottom() + Vec2::new(12.0, -12.0),
+                            egui::Align2::LEFT_BOTTOM,
+                            i18n::t(s),
+                            egui::FontId::proportional(13.0),
+                            Color32::LIGHT_GRAY,
+                        );
+                    }
+                }
+            });
     }
 
     fn dialogs(&mut self, ctx: &egui::Context) {
         if let Some(e) = self.error.clone() {
             egui::Modal::new(egui::Id::new("error-dialog"))
-                .frame(
-                    egui::Frame::window(&ctx.style())
-                        .inner_margin(16.0)
-                        .corner_radius(8),
-                )
+                .frame(egui::Frame::window(&ctx.style()).inner_margin(16.0).corner_radius(8))
                 .show(ctx, |ui| {
                     ui.set_width(480.0);
                     if dialog_header(ui, "Aviso") {
@@ -2914,16 +3607,17 @@ impl App {
             Dialog::Batch { .. } => "Converter em lote",
         };
         let art_kind = match &dialog {
-            Dialog::Delete { .. } => Some((dialog_art::Kind::Delete,440.0)),
-            Dialog::Rename(..) => Some((dialog_art::Kind::Rename,400.0)),
-            Dialog::Settings => Some((dialog_art::Kind::Preferences,760.0)),
-            Dialog::Batch { .. } => Some((dialog_art::Kind::Batch,620.0)),
+            Dialog::Delete { .. } => Some((dialog_art::Kind::Delete, 440.0)),
+            Dialog::Rename(..) => Some((dialog_art::Kind::Rename, 400.0)),
+            Dialog::Settings => Some((dialog_art::Kind::Preferences, 760.0)),
+            Dialog::Batch { .. } => Some((dialog_art::Kind::Batch, 620.0)),
             _ => None,
         };
-        let artwork=art_kind.map(|(kind,width)|(self.dialog_art.texture(ctx,kind),width));
-        let shortcuts_art=matches!(dialog,Dialog::Help).then(||self.dialog_art.texture(ctx,dialog_art::Kind::Shortcuts));
-        let information_width=(ctx.screen_rect().width()-64.0).clamp(120.0,760.0);
-        let information_height=(ctx.screen_rect().height()-220.0).clamp(80.0,480.0);
+        let artwork = art_kind.map(|(kind, width)| (self.dialog_art.texture(ctx, kind), width));
+        let shortcuts_art =
+            matches!(dialog, Dialog::Help).then(|| self.dialog_art.texture(ctx, dialog_art::Kind::Shortcuts));
+        let information_width = (ctx.screen_rect().width() - 64.0).clamp(120.0, 760.0);
+        let information_height = (ctx.screen_rect().height() - 220.0).clamp(80.0, 480.0);
         egui::Window::new(t(title)).title_bar(false).frame(egui::Frame::window(&ctx.style()).inner_margin(16.0).corner_radius(8)).collapsible(false).resizable(matches!(dialog,Dialog::Help|Dialog::Search(_))).anchor(egui::Align2::CENTER_CENTER,Vec2::ZERO).show(ctx,|ui|{
             ui.set_max_width(artwork.as_ref().map(|(_,width)|*width+dialog_art::DISPLAY_SIZE+16.0).unwrap_or(if matches!(dialog,Dialog::Information){information_width}else{650.0}));
             if matches!(dialog,Dialog::Information){ui.set_width(information_width);}
@@ -3433,7 +4127,9 @@ impl App {
         });
         if keep {
             self.dialog = Some(dialog);
-        } else if matches!(dialog,Dialog::Saving { .. }) {self.saves.cancel_wait();}
+        } else if matches!(dialog, Dialog::Saving { .. }) {
+            self.saves.cancel_wait();
+        }
     }
 }
 
@@ -3446,25 +4142,14 @@ fn dialog_header(ui: &mut egui::Ui, title: &str) -> bool {
                 Vec2::splat(24.0),
                 Sense::click().difference(Sense::focusable_noninteractive()),
             );
-            let color = if response.hovered() {
-                Color32::WHITE
-            } else {
-                ui.visuals().text_color()
-            };
+            let color = if response.hovered() { Color32::WHITE } else { ui.visuals().text_color() };
             if response.hovered() {
-                ui.painter()
-                    .rect_filled(rect, 4.0, Color32::from_rgb(175, 55, 65));
+                ui.painter().rect_filled(rect, 4.0, Color32::from_rgb(175, 55, 65));
             }
             let d = Vec2::splat(5.0);
+            ui.painter().line_segment([rect.center() - d, rect.center() + d], Stroke::new(1.5_f32, color));
             ui.painter().line_segment(
-                [rect.center() - d, rect.center() + d],
-                Stroke::new(1.5_f32, color),
-            );
-            ui.painter().line_segment(
-                [
-                    rect.center() + Vec2::new(-5.0, 5.0),
-                    rect.center() + Vec2::new(5.0, -5.0),
-                ],
+                [rect.center() + Vec2::new(-5.0, 5.0), rect.center() + Vec2::new(5.0, -5.0)],
                 Stroke::new(1.5_f32, color),
             );
             close = response.clicked_by(egui::PointerButton::Primary);
@@ -3491,23 +4176,21 @@ fn tool_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> bool {
 }
 
 fn dialog_file(ui: &mut egui::Ui, path: &std::path::Path) {
-    egui::Frame::group(ui.style())
-        .inner_margin(12.0)
-        .show(ui, |ui| {
-            ui.set_width((ui.available_width() - 24.0).max(120.0));
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
-            ui.add(egui::Label::new(egui::RichText::new(name).strong()).wrap());
-            if let Some(parent) = path.parent() {
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(parent.display().to_string())
-                            .small()
-                            .color(ui.visuals().weak_text_color()),
-                    )
-                    .wrap(),
-                );
-            }
-        });
+    egui::Frame::group(ui.style()).inner_margin(12.0).show(ui, |ui| {
+        ui.set_width((ui.available_width() - 24.0).max(120.0));
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        ui.add(egui::Label::new(egui::RichText::new(name).strong()).wrap());
+        if let Some(parent) = path.parent() {
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(parent.display().to_string())
+                        .small()
+                        .color(ui.visuals().weak_text_color()),
+                )
+                .wrap(),
+            );
+        }
+    });
 }
 
 fn key_number(k: Key) -> Option<usize> {
@@ -3526,9 +4209,8 @@ fn key_number(k: Key) -> Option<usize> {
     }
 }
 fn item(ui: &mut egui::Ui, label: &str, shortcut: &str) -> bool {
-    let clicked = ui
-        .add(egui::Button::new(t(label)).shortcut_text(keymap::current_label(shortcut)))
-        .clicked();
+    let clicked =
+        ui.add(egui::Button::new(t(label)).shortcut_text(keymap::current_label(shortcut))).clicked();
     if clicked {
         ui.close_menu();
     }
@@ -3540,13 +4222,8 @@ impl eframe::App for App {
         keymap::set_current(&self.settings.shortcuts);
         #[cfg(windows)]
         {
-            let down =
-                unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0x13) }
-                    < 0;
-            if down
-                && !self.pause_down
-                && self.slide
-                && ctx.input(|i| i.viewport().focused.unwrap_or(false))
+            let down = unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0x13) } < 0;
+            if down && !self.pause_down && self.slide && ctx.input(|i| i.viewport().focused.unwrap_or(false))
             {
                 self.paused = !self.paused;
                 self.last_slide = Instant::now();
@@ -3559,11 +4236,8 @@ impl eframe::App for App {
             Theme::Light => ctx.set_theme(egui::ThemePreference::Light),
             Theme::System => ctx.set_theme(egui::ThemePreference::System),
         }
-        let mut visuals = if ctx.theme() == egui::Theme::Light {
-            egui::Visuals::light()
-        } else {
-            egui::Visuals::dark()
-        };
+        let mut visuals =
+            if ctx.theme() == egui::Theme::Light { egui::Visuals::light() } else { egui::Visuals::dark() };
         if self.settings.theme == Theme::Neon {
             let [r, g, b] = self.settings.neon_color;
             let neon = Color32::from_rgb(r, g, b);
@@ -3581,60 +4255,100 @@ impl eframe::App for App {
             visuals.widgets.active.bg_fill = neon.gamma_multiply(0.4);
         }
         ctx.set_visuals(visuals);
-        if ctx.input(|i| i.viewport().close_requested()) && !self.force_close && (self.saves.active() || self.dirty) {
+        if ctx.input(|i| i.viewport().close_requested())
+            && !self.force_close
+            && (self.saves.active() || self.dirty)
+        {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            if self.saves.active() || !matches!(self.dialog,Some(Dialog::Unsaved { .. })) {self.close_program(ctx);}
+            if self.saves.active() || !matches!(self.dialog, Some(Dialog::Unsaved { .. })) {
+                self.close_program(ctx);
+            }
         }
         self.pixel_ratio = ctx.pixels_per_point();
         self.messages(ctx);
         if self.editor.text.is_some() {
-            let typing=ctx.wants_keyboard_input();
-            ctx.input_mut(|i|{if i.consume_key(egui::Modifiers::NONE,Key::Escape){self.editor.text.as_mut().unwrap().action=Some(false);}else if i.consume_key(egui::Modifiers::CTRL,Key::Enter)||(!typing&&i.consume_key(egui::Modifiers::NONE,Key::Enter)){self.editor.text.as_mut().unwrap().action=Some(true);}});
-        }else if self.editor.floating.is_some() {
-            ctx.input_mut(|i|{if i.consume_key(egui::Modifiers::NONE,Key::Escape){self.editor.selection_action=Some(false);}else if i.consume_key(egui::Modifiers::NONE,Key::Enter){self.editor.selection_action=Some(true);}});
-        }else if self.editor.tool==paint::Tool::Select && self.editor.start.is_some() && ctx.input_mut(|i|i.consume_key(egui::Modifiers::NONE,Key::Escape)){self.editor.reset_gesture();}
-        else if self.editor.start.is_none(){self.shortcuts(ctx);}
+            let typing = ctx.wants_keyboard_input();
+            ctx.input_mut(|i| {
+                if i.consume_key(egui::Modifiers::NONE, Key::Escape) {
+                    self.editor.text.as_mut().unwrap().action = Some(false);
+                } else if i.consume_key(egui::Modifiers::CTRL, Key::Enter)
+                    || (!typing && i.consume_key(egui::Modifiers::NONE, Key::Enter))
+                {
+                    self.editor.text.as_mut().unwrap().action = Some(true);
+                }
+            });
+        } else if self.editor.floating.is_some() {
+            ctx.input_mut(|i| {
+                if i.consume_key(egui::Modifiers::NONE, Key::Escape) {
+                    self.editor.selection_action = Some(false);
+                } else if i.consume_key(egui::Modifiers::NONE, Key::Enter) {
+                    self.editor.selection_action = Some(true);
+                }
+            });
+        } else if self.editor.tool == paint::Tool::Select
+            && self.editor.start.is_some()
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape))
+        {
+            self.editor.reset_gesture();
+        } else if self.editor.start.is_none() {
+            self.shortcuts(ctx);
+        }
         if !self.fullscreen {
-            self.fullscreen_chrome_last=None;
-            self.fullscreen_chrome_opacity=0.0;
-            ctx.animate_bool_with_time(egui::Id::new("fullscreen_chrome_fade"),false,0.0);
+            self.fullscreen_chrome_last = None;
+            self.fullscreen_chrome_opacity = 0.0;
+            ctx.animate_bool_with_time(egui::Id::new("fullscreen_chrome_fade"), false, 0.0);
             self.menus(ctx);
             self.toolbar(ctx);
             self.status_bar(ctx);
         } else {
-            let now=Instant::now();
-            let pointer=ctx.input(|i|i.pointer.hover_pos());
-            let corner=pointer.is_some_and(|p|p.x<=32.0 && p.y<=32.0 && p.x>=0.0 && p.y>=0.0);
-            let on_controls=self.fullscreen_chrome_opacity>0.05 && pointer.is_some_and(|p|self.chrome_rect.expand(6.0).contains(p));
-            let popup=ctx.memory(|m|m.any_popup_open());
-            if corner || on_controls || (popup && self.fullscreen_chrome_last.is_some()) {self.fullscreen_chrome_last=Some(now);}
-            let visible=self.fullscreen_chrome_last.is_some_and(|last|now.duration_since(last)<Duration::from_secs(3));
-            self.fullscreen_chrome_opacity=ctx.animate_bool_with_time(egui::Id::new("fullscreen_chrome_fade"),visible,0.25);
-            if self.fullscreen_chrome_opacity>0.01 {
+            let now = Instant::now();
+            let pointer = ctx.input(|i| i.pointer.hover_pos());
+            let corner = pointer.is_some_and(|p| p.x <= 32.0 && p.y <= 32.0 && p.x >= 0.0 && p.y >= 0.0);
+            let on_controls = self.fullscreen_chrome_opacity > 0.05
+                && pointer.is_some_and(|p| self.chrome_rect.expand(6.0).contains(p));
+            let popup = ctx.memory(|m| m.any_popup_open());
+            if corner || on_controls || (popup && self.fullscreen_chrome_last.is_some()) {
+                self.fullscreen_chrome_last = Some(now);
+            }
+            let visible = self
+                .fullscreen_chrome_last
+                .is_some_and(|last| now.duration_since(last) < Duration::from_secs(3));
+            self.fullscreen_chrome_opacity =
+                ctx.animate_bool_with_time(egui::Id::new("fullscreen_chrome_fade"), visible, 0.25);
+            if self.fullscreen_chrome_opacity > 0.01 {
                 self.menus(ctx);
                 self.toolbar(ctx);
             }
-            if let Some(last)=self.fullscreen_chrome_last.filter(|_|visible) {ctx.request_repaint_after(Duration::from_secs(3).saturating_sub(now.duration_since(last)));}
+            if let Some(last) = self.fullscreen_chrome_last.filter(|_| visible) {
+                ctx.request_repaint_after(Duration::from_secs(3).saturating_sub(now.duration_since(last)));
+            }
         }
         if self.animation.is_some() && self.path.is_some() && !self.busy && self.loading.is_none() {
             if !self.animation_paused && self.dialog.is_none() && self.selection.is_none() {
-                let now=Instant::now();
+                let now = Instant::now();
                 if now >= self.animation_deadline {
-                    let animation=self.animation.as_ref().unwrap();
-                    if self.animation_index+1==animation.frames.len() {
-                        self.animation_loops+=1;
-                        if animation.loops.is_some_and(|limit|self.animation_loops>=limit) {self.animation_paused=true;}
+                    let animation = self.animation.as_ref().unwrap();
+                    if self.animation_index + 1 == animation.frames.len() {
+                        self.animation_loops += 1;
+                        if animation.loops.is_some_and(|limit| self.animation_loops >= limit) {
+                            self.animation_paused = true;
+                        }
                     }
-                    if !self.animation_paused {self.animation_index=(self.animation_index+1)%animation.frames.len();}
-                    self.image=Some(animation.frames[self.animation_index].0.clone());
-                    self.animation_deadline=now+animation.frames[self.animation_index].1;
-                    self.has_alpha=self.image.as_ref().unwrap().pixels().any(|p|p[3]<255);
+                    if !self.animation_paused {
+                        self.animation_index = (self.animation_index + 1) % animation.frames.len();
+                    }
+                    self.image = Some(animation.frames[self.animation_index].0.clone());
+                    self.animation_deadline = now + animation.frames[self.animation_index].1;
+                    self.has_alpha = self.image.as_ref().unwrap().pixels().any(|p| p[3] < 255);
                     self.update_texture(ctx);
                 }
                 ctx.request_repaint_after(self.animation_deadline.saturating_duration_since(now));
-            } else {self.animation_deadline=Instant::now()+self.animation.as_ref().unwrap().frames[self.animation_index].1;}
+            } else {
+                self.animation_deadline =
+                    Instant::now() + self.animation.as_ref().unwrap().frames[self.animation_index].1;
+            }
         }
-        self.editor.sync_crop(self.ratio,self.dimensions());
+        self.editor.sync_crop(self.ratio, self.dimensions());
         if !self.fullscreen {
             let toolbar_height = if self.settings.show_toolbar { TOOLBAR_BUTTON_SIZE } else { 0.0 };
             self.editor.panel(
@@ -3644,33 +4358,71 @@ impl eframe::App for App {
             );
         }
         if std::mem::take(&mut self.editor.text_requested) {
-            if let Some(image)=&self.image {self.editor.text=Some(text_layer::TextLayer::new(image,self.editor.color));self.selection=None;self.slide=false;self.animation_paused=true;ctx.request_repaint();}
+            if let Some(image) = &self.image {
+                self.editor.text = Some(text_layer::TextLayer::new(image, self.editor.color));
+                self.selection = None;
+                self.slide = false;
+                self.animation_paused = true;
+                ctx.request_repaint();
+            }
         }
-        if let Some(apply)=self.editor.text.as_mut().and_then(|text|text.action.take()) {
-            if let Some(text)=self.editor.text.take() {
+        if let Some(apply) = self.editor.text.as_mut().and_then(|text| text.action.take()) {
+            if let Some(text) = self.editor.text.take() {
                 if apply {
-                    if let (Some(im),Some(pixels))=(self.image.clone().filter(|im|text.image.upgrade().is_some_and(|source|Arc::ptr_eq(&source,im))),text.pixels) {
-                        self.busy=true;let tx=self.tx.clone();let context=ctx.clone();
-                        std::thread::spawn(move||{let mut result=(*im).clone();image::imageops::overlay(&mut result,&*pixels,i64::from(text.position[0]-text.inset),i64::from(text.position[1]-text.inset));let _=tx.send(Message::Painted(im,Ok(result)));context.request_repaint();});
+                    if let (Some(im), Some(pixels)) = (
+                        self.image
+                            .clone()
+                            .filter(|im| text.image.upgrade().is_some_and(|source| Arc::ptr_eq(&source, im))),
+                        text.pixels,
+                    ) {
+                        self.busy = true;
+                        let tx = self.tx.clone();
+                        let context = ctx.clone();
+                        std::thread::spawn(move || {
+                            let mut result = (*im).clone();
+                            image::imageops::overlay(
+                                &mut result,
+                                &*pixels,
+                                i64::from(text.position[0] - text.inset),
+                                i64::from(text.position[1] - text.inset),
+                            );
+                            let _ = tx.send(Message::Painted(im, Ok(result)));
+                            context.request_repaint();
+                        });
                     }
                 }
             }
         }
         if std::mem::take(&mut self.editor.crop_requested) {
-            if self.ratio.is_some() { self.begin_crop(self.ratio,false); }
-            else { self.lossless=false; self.select_entire_image(); }
+            if self.ratio.is_some() {
+                self.begin_crop(self.ratio, false);
+            } else {
+                self.lossless = false;
+                self.select_entire_image();
+            }
         }
         match self.editor.crop_ratio_requested.take() {
             Some(editor::CropRatioRequest::Set(ratio)) => self.begin_crop(ratio, false),
             Some(editor::CropRatioRequest::Invert) => self.invert_crop_ratio(),
             None => {}
         }
-        if let Some(apply)=self.editor.selection_action.take() {
-            if let Some(floating)=self.editor.floating.take() {
-                if apply && floating.offset!=[0,0] {
-                    if let Some(im)=self.image.clone().filter(|im|floating.image.upgrade().is_some_and(|source|Arc::ptr_eq(&source,im))) {
-                        self.busy=true;let tx=self.tx.clone();let context=ctx.clone();
-                        std::thread::spawn(move||{let pixels=paint::transfer(&im,floating.source,floating.offset,floating.copy);let _=tx.send(Message::Painted(im,Ok(pixels)));context.request_repaint();});
+        if let Some(apply) = self.editor.selection_action.take() {
+            if let Some(floating) = self.editor.floating.take() {
+                if apply && floating.offset != [0, 0] {
+                    if let Some(im) = self
+                        .image
+                        .clone()
+                        .filter(|im| floating.image.upgrade().is_some_and(|source| Arc::ptr_eq(&source, im)))
+                    {
+                        self.busy = true;
+                        let tx = self.tx.clone();
+                        let context = ctx.clone();
+                        std::thread::spawn(move || {
+                            let pixels =
+                                paint::transfer(&im, floating.source, floating.offset, floating.copy);
+                            let _ = tx.send(Message::Painted(im, Ok(pixels)));
+                            context.request_repaint();
+                        });
                     }
                 }
             }
@@ -3679,10 +4431,7 @@ impl eframe::App for App {
         self.canvas(ctx);
         self.dialogs(ctx);
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
-            if !self.busy
-                && !self.editor.pending()
-                && !matches!(self.dialog, Some(Dialog::Delete { .. }))
-            {
+            if !self.busy && !self.editor.pending() && !matches!(self.dialog, Some(Dialog::Delete { .. })) {
                 self.open(p);
             }
         }
@@ -3705,7 +4454,11 @@ impl eframe::App for App {
             self.last_slide = Instant::now();
         }
         ctx.set_cursor_icon(
-            if self.fullscreen && self.hide_cursor && self.dialog.is_none() && self.fullscreen_chrome_opacity<=0.01 {
+            if self.fullscreen
+                && self.hide_cursor
+                && self.dialog.is_none()
+                && self.fullscreen_chrome_opacity <= 0.01
+            {
                 egui::CursorIcon::None
             } else {
                 egui::CursorIcon::Default
@@ -3739,11 +4492,7 @@ impl eframe::App for App {
         if self.busy
             || self.loading.is_some()
             || self.slide
-            || self
-                .notice
-                .as_ref()
-                .map(|(_, t)| t.elapsed() < Duration::from_secs(4))
-                .unwrap_or(false)
+            || self.notice.as_ref().map(|(_, t)| t.elapsed() < Duration::from_secs(4)).unwrap_or(false)
         {
             ctx.request_repaint_after(Duration::from_millis(50));
         }
@@ -3768,11 +4517,7 @@ fn cat_icon() -> egui::IconData {
         .expect("LumeView icon")
         .resize_exact(128, 128, image::imageops::FilterType::Lanczos3)
         .into_rgba8();
-    egui::IconData {
-        rgba: im.into_raw(),
-        width: 128,
-        height: 128,
-    }
+    egui::IconData { rgba: im.into_raw(), width: 128, height: 128 }
 }
 fn main() -> eframe::Result<()> {
     eframe::run_native(
@@ -3821,10 +4566,8 @@ mod settings_tests {
         assert!(buttons.zoom_out && buttons.zoom_in);
         assert_eq!(buttons.width(), 9.0 * TOOLBAR_BUTTON_SIZE);
 
-        let saved: Settings = serde_json::from_str(
-            r#"{"toolbar_buttons":{"open":false,"next":true}}"#,
-        )
-        .unwrap();
+        let saved: Settings =
+            serde_json::from_str(r#"{"toolbar_buttons":{"open":false,"next":true}}"#).unwrap();
         assert!(!saved.toolbar_buttons.open);
         assert!(saved.toolbar_buttons.next && saved.toolbar_buttons.recycle);
         assert!(!saved.toolbar_buttons.previous);

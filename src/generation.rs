@@ -10,10 +10,7 @@ fn latin1(bytes: &[u8]) -> String {
 }
 fn inflate(bytes: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
-    flate2::read::ZlibDecoder::new(bytes)
-        .take((LIMIT + 1) as u64)
-        .read_to_end(&mut out)
-        .ok()?;
+    flate2::read::ZlibDecoder::new(bytes).take((LIMIT + 1) as u64).read_to_end(&mut out).ok()?;
     (out.len() <= LIMIT).then_some(out)
 }
 pub fn png_text(data: &[u8]) -> Vec<(String, String)> {
@@ -39,10 +36,7 @@ pub fn png_text(data: &[u8]) -> Vec<(String, String)> {
             if let Some((key, rest)) = split_zero(chunk) {
                 let text = match kind {
                     b"tEXt" => Some(latin1(rest)),
-                    b"zTXt" => rest
-                        .strip_prefix(&[0])
-                        .and_then(inflate)
-                        .map(|b| latin1(&b)),
+                    b"zTXt" => rest.strip_prefix(&[0]).and_then(inflate).map(|b| latin1(&b)),
                     b"iTXt" => (|| {
                         let (&flag, rest) = rest.split_first()?;
                         let (&method, rest) = rest.split_first()?;
@@ -76,7 +70,9 @@ pub fn png_text(data: &[u8]) -> Vec<(String, String)> {
     rows
 }
 pub fn exif_from_image(data: &[u8]) -> Option<exif::Exif> {
-    if let Some(tiff) = crate::jxl_metadata::exif_tiff(data).filter(|tiff| tiff.len() <= 32 * 1024 * 1024 + 64) {
+    if let Some(tiff) =
+        crate::jxl_metadata::exif_tiff(data).filter(|tiff| tiff.len() <= 32 * 1024 * 1024 + 64)
+    {
         return exif::Reader::new().read_raw(tiff.to_vec()).ok();
     }
     if let Ok(exif) = exif::Reader::new().read_from_container(&mut std::io::Cursor::new(data)) {
@@ -100,9 +96,7 @@ pub fn exif_from_image(data: &[u8]) -> Option<exif::Exif> {
 }
 pub fn user_comment(data: &[u8]) -> String {
     if let Some(text) = data.strip_prefix(b"ASCII\0\0\0") {
-        return String::from_utf8_lossy(text)
-            .trim_end_matches('\0')
-            .to_owned();
+        return String::from_utf8_lossy(text).trim_end_matches('\0').to_owned();
     }
     if let Some(mut text) = data.strip_prefix(b"UNICODE\0") {
         let little = text.starts_with(&[0xff, 0xfe]);
@@ -113,21 +107,11 @@ pub fn user_comment(data: &[u8]) -> String {
             .as_chunks::<2>()
             .0
             .iter()
-            .map(|p| {
-                if little {
-                    u16::from_le_bytes([p[0], p[1]])
-                } else {
-                    u16::from_be_bytes([p[0], p[1]])
-                }
-            })
+            .map(|p| if little { u16::from_le_bytes([p[0], p[1]]) } else { u16::from_be_bytes([p[0], p[1]]) })
             .collect();
-        return String::from_utf16_lossy(&units)
-            .trim_end_matches('\0')
-            .to_owned();
+        return String::from_utf16_lossy(&units).trim_end_matches('\0').to_owned();
     }
-    String::from_utf8_lossy(data)
-        .trim_end_matches('\0')
-        .to_owned()
+    String::from_utf8_lossy(data).trim_end_matches('\0').to_owned()
 }
 #[cfg(test)]
 mod tests {
@@ -147,9 +131,7 @@ mod tests {
     fn real_png_jpeg_webp_generation_metadata_is_read() {
         let pixels = image::RgbaImage::new(16, 16);
         for name in ["generation.png", "generation.jpg", "generation.webp"] {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("tests/fixtures")
-                .join(name);
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
             let rows = crate::image_details::information(Some(&path), &pixels).unwrap();
             assert!(
                 rows.iter().any(|(_, v)| v.contains("gatinho café 日本")
@@ -166,21 +148,11 @@ mod tests {
         z.write_all(prompt.as_bytes()).unwrap();
         let compressed = z.finish().unwrap();
         let data = png(vec![
-            (
-                b"tEXt",
-                [b"parameters\0".as_slice(), prompt.as_bytes()].concat(),
-            ),
-            (
-                b"zTXt",
-                [b"parameters\0\0".as_slice(), &compressed].concat(),
-            ),
+            (b"tEXt", [b"parameters\0".as_slice(), prompt.as_bytes()].concat()),
+            (b"zTXt", [b"parameters\0\0".as_slice(), &compressed].concat()),
             (
                 b"iTXt",
-                [
-                    b"workflow\0\0\0\0\0".as_slice(),
-                    "{\"prompt\":\"gatinho café\"}".as_bytes(),
-                ]
-                .concat(),
+                [b"workflow\0\0\0\0\0".as_slice(), "{\"prompt\":\"gatinho café\"}".as_bytes()].concat(),
             ),
         ]);
         let rows = png_text(&data);

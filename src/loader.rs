@@ -125,8 +125,7 @@ impl State {
         self.cache.retain(|(k, _)| k != &key);
         self.cache.push_back((key, value));
         while self.cache.len() > 1
-            && (self.cache.len() > 8
-                || self.cache.iter().map(|(_, v)| v.bytes()).sum::<usize>() > BUDGET)
+            && (self.cache.len() > 8 || self.cache.iter().map(|(_, v)| v.bytes()).sum::<usize>() > BUDGET)
         {
             let remove = self
                 .cache
@@ -158,11 +157,8 @@ impl Loader {
                         if state.stopped {
                             return;
                         }
-                        let next = if foreground {
-                            state.foreground.take()
-                        } else {
-                            state.prefetch.pop_front()
-                        };
+                        let next =
+                            if foreground { state.foreground.take() } else { state.prefetch.pop_front() };
                         if let Some(job) = next {
                             if let Some(value) = state.cached(&job.key) {
                                 if let Some(target) = &state.target {
@@ -211,33 +207,21 @@ impl Loader {
                 }
                 if let Some(target) = &state.target {
                     if target.key == job.key {
-                        let _ = tx.send(Ready {
-                            id: target.id,
-                            path: job.key.path,
-                            result,
-                        });
+                        let _ = tx.send(Ready { id: target.id, path: job.key.path, result });
                         ctx.request_repaint();
                     }
                 }
             });
         }
         let limit = ctx.input(|i| i.max_texture_side) as u32;
-        Self {
-            shared,
-            ready,
-            ctx,
-            limit,
-        }
+        Self { shared, ready, ctx, limit }
     }
     pub fn request(&mut self, path: PathBuf) -> (u64, Option<Arc<Prepared>>) {
         let mut state = self.shared.0.lock().unwrap();
         state.next_id += 1;
         let id = state.next_id;
         let key = Key::new(path, state.revision, self.limit);
-        let job = Job {
-            id,
-            key: key.clone(),
-        };
+        let job = Job { id, key: key.clone() };
         state.target = Some(job.clone());
         state.prefetch.clear();
         state.speculative_keys.clear();
@@ -297,11 +281,7 @@ mod tests {
     fn image() -> Arc<Prepared> {
         Arc::new(Prepared::new(
             Loaded {
-                pixels: Arc::new(image::RgbaImage::from_pixel(
-                    4,
-                    4,
-                    image::Rgba([10, 20, 30, 255]),
-                )),
+                pixels: Arc::new(image::RgbaImage::from_pixel(4, 4, image::Rgba([10, 20, 30, 255]))),
                 jpeg: None,
             },
             4096,
@@ -311,13 +291,7 @@ mod tests {
     fn obsolete_jobs_skip_preparation() {
         let a = Key::new(Path::new("a.png").into(), 0, 4096);
         let b = Key::new(Path::new("b.png").into(), 0, 4096);
-        let mut state = State {
-            target: Some(Job {
-                id: 2,
-                key: b.clone(),
-            }),
-            ..Default::default()
-        };
+        let mut state = State { target: Some(Job { id: 2, key: b.clone() }), ..Default::default() };
         assert!(!state.needs(&a, true));
         assert!(state.needs(&b, true));
         state.speculative_keys.push(a.clone());
@@ -346,22 +320,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let a = dir.path().join("a.png");
         let b = dir.path().join("b.png");
-        image::RgbaImage::from_pixel(20, 10, image::Rgba([255, 0, 0, 255]))
-            .save(&a)
-            .unwrap();
-        image::RgbaImage::from_pixel(10, 20, image::Rgba([0, 0, 255, 255]))
-            .save(&b)
-            .unwrap();
+        image::RgbaImage::from_pixel(20, 10, image::Rgba([255, 0, 0, 255])).save(&a).unwrap();
+        image::RgbaImage::from_pixel(10, 20, image::Rgba([0, 0, 255, 255])).save(&b).unwrap();
         let mut loader = Loader::new(egui::Context::default());
         let (_, first) = loader.request(a);
         assert!(first.is_none());
         let (latest, cached) = loader.request(b.clone());
         assert!(cached.is_none());
         let result = loop {
-            let ready = loader
-                .ready
-                .recv_timeout(std::time::Duration::from_secs(5))
-                .unwrap();
+            let ready = loader.ready.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
             if ready.id == latest {
                 break ready;
             }

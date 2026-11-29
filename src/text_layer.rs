@@ -10,8 +10,8 @@ use std::{
 pub fn fonts() -> Vec<(String, PathBuf)> {
     #[cfg(windows)]
     let candidates = {
-        let root = PathBuf::from(std::env::var_os("WINDIR").unwrap_or_else(|| "C:/Windows".into()))
-            .join("Fonts");
+        let root =
+            PathBuf::from(std::env::var_os("WINDIR").unwrap_or_else(|| "C:/Windows".into())).join("Fonts");
         vec![
             ("Arial", root.join("arial.ttf")),
             ("Times New Roman", root.join("times.ttf")),
@@ -23,11 +23,7 @@ pub fn fonts() -> Vec<(String, PathBuf)> {
         static FONTS: std::sync::OnceLock<Vec<(String, PathBuf)>> = std::sync::OnceLock::new();
         FONTS.get_or_init(unix_fonts).clone()
     };
-    candidates
-        .into_iter()
-        .filter(|(_, p)| p.is_file())
-        .map(|(name, path)| (name.to_owned(), path))
-        .collect()
+    candidates.into_iter().filter(|(_, p)| p.is_file()).map(|(name, path)| (name.to_owned(), path)).collect()
 }
 /// Resolve sans, serif and monospace through fontconfig; distro font paths differ
 /// (Debian: truetype/dejavu, Arch: TTF or noto), so fixed paths are only a fallback.
@@ -40,9 +36,8 @@ fn unix_fonts() -> Vec<(String, PathBuf)> {
     };
     let mut fonts: Vec<(String, PathBuf)> = Vec::new();
     for generic in ["sans-serif", "serif", "monospace"] {
-        let Ok(output) = std::process::Command::new("fc-match")
-            .args(["-f", "%{family[0]}\n%{file}", generic])
-            .output()
+        let Ok(output) =
+            std::process::Command::new("fc-match").args(["-f", "%{family[0]}\n%{file}", generic]).output()
         else {
             break;
         };
@@ -70,12 +65,7 @@ fn unix_fonts() -> Vec<(String, PathBuf)> {
     }
     fonts
 }
-pub fn raster(
-    font: &FontArc,
-    text: &str,
-    size: f32,
-    color: [u8; 3],
-) -> Result<Option<RgbaImage>, String> {
+pub fn raster(font: &FontArc, text: &str, size: f32, color: [u8; 3]) -> Result<Option<RgbaImage>, String> {
     if text.trim().is_empty() {
         return Ok(None);
     }
@@ -115,17 +105,13 @@ pub fn raster(
         max.x = max.x.max(x);
         previous = Some(id);
         if max.x - min.x > 8190.0 || max.y - min.y > 8190.0 {
-            return Err(t(
-                "O texto é grande demais. Reduza o tamanho ou divida em linhas.",
-            ));
+            return Err(t("O texto é grande demais. Reduza o tamanho ou divida em linhas."));
         }
     }
     let width = ((max.x - min.x).ceil() as u32 + 8).div_ceil(2) * 2;
     let height = ((max.y - min.y).ceil() as u32 + 8).div_ceil(2) * 2;
     if u64::from(width) * u64::from(height) > 16_000_000 {
-        return Err(t(
-            "O texto é grande demais. Reduza o tamanho ou divida em linhas.",
-        ));
+        return Err(t("O texto é grande demais. Reduza o tamanho ou divida em linhas."));
     }
     let mut alpha = GrayImage::new(width, height);
     for outline in outlines {
@@ -137,30 +123,17 @@ pub fn raster(
             let y = y + oy;
             if x < width && y < height {
                 let old = alpha.get_pixel(x, y)[0] as f32 / 255.0;
-                alpha.put_pixel(
-                    x,
-                    y,
-                    Luma([((coverage + old * (1.0 - coverage)) * 255.0).round() as u8]),
-                );
+                alpha.put_pixel(x, y, Luma([((coverage + old * (1.0 - coverage)) * 255.0).round() as u8]));
             }
         });
     }
-    let alpha = image::imageops::resize(
-        &alpha,
-        width / 2,
-        height / 2,
-        image::imageops::FilterType::Lanczos3,
-    );
+    let alpha = image::imageops::resize(&alpha, width / 2, height / 2, image::imageops::FilterType::Lanczos3);
     let mut pixels = RgbaImage::new(width / 2, height / 2);
     for (x, y, a) in alpha.enumerate_pixels() {
         pixels.put_pixel(
             x,
             y,
-            image::Rgba(if a[0] == 0 {
-                [0; 4]
-            } else {
-                [color[0], color[1], color[2], a[0]]
-            }),
+            image::Rgba(if a[0] == 0 { [0; 4] } else { [color[0], color[1], color[2], a[0]] }),
         );
     }
     Ok(Some(pixels))
@@ -170,15 +143,15 @@ fn soft_shadow(text: &RgbaImage, size: f32) -> (RgbaImage, i32) {
     let offset = (size * 0.04).clamp(1.0, 10.0).round() as u32;
     let padding = (sigma * 3.0).ceil() as u32 + offset + 1;
     let mut mask = GrayImage::new(text.width() + padding * 2, text.height() + padding * 2);
-    for (x,y,p) in text.enumerate_pixels() {
-        mask.put_pixel(x + padding + offset,y + padding + offset,Luma([p[3]]));
+    for (x, y, p) in text.enumerate_pixels() {
+        mask.put_pixel(x + padding + offset, y + padding + offset, Luma([p[3]]));
     }
-    let mask = image::imageops::blur(&mask,sigma);
-    let mut pixels = RgbaImage::from_fn(mask.width(),mask.height(),|x,y| {
-        image::Rgba([0,0,0,(f32::from(mask.get_pixel(x,y)[0])*0.45).round() as u8])
+    let mask = image::imageops::blur(&mask, sigma);
+    let mut pixels = RgbaImage::from_fn(mask.width(), mask.height(), |x, y| {
+        image::Rgba([0, 0, 0, (f32::from(mask.get_pixel(x, y)[0]) * 0.45).round() as u8])
     });
-    image::imageops::overlay(&mut pixels,text,i64::from(padding),i64::from(padding));
-    (pixels,padding as i32)
+    image::imageops::overlay(&mut pixels, text, i64::from(padding), i64::from(padding));
+    (pixels, padding as i32)
 }
 pub struct TextLayer {
     pub text: String,
@@ -229,10 +202,7 @@ impl TextLayer {
         self.font = None;
         self.error = None;
         if let Some((_, path)) = self.fonts.get(self.selected) {
-            match std::fs::read(path)
-                .ok()
-                .and_then(|bytes| FontArc::try_from_vec(bytes).ok())
-            {
+            match std::fs::read(path).ok().and_then(|bytes| FontArc::try_from_vec(bytes).ok()) {
                 Some(font) => self.font = Some(font),
                 None => self.error = Some(t("Não foi possível carregar a fonte.")),
             }
@@ -242,7 +212,7 @@ impl TextLayer {
         self.dirty = true;
     }
     pub fn panel(&mut self, ui: &mut egui::Ui) {
-        let response = text_input(ui,&mut self.text);
+        let response = text_input(ui, &mut self.text);
         if self.focus {
             response.request_focus();
             self.focus = false;
@@ -251,12 +221,7 @@ impl TextLayer {
         let before = self.selected;
         egui::ComboBox::from_id_salt("paint_font")
             .width(145.0)
-            .selected_text(
-                self.fonts
-                    .get(self.selected)
-                    .map(|(name, _)| name.as_str())
-                    .unwrap_or("—"),
-            )
+            .selected_text(self.fonts.get(self.selected).map(|(name, _)| name.as_str()).unwrap_or("—"))
             .show_ui(ui, |ui| {
                 for (index, (name, _)) in self.fonts.iter().enumerate() {
                     ui.selectable_value(&mut self.selected, index, name);
@@ -270,11 +235,7 @@ impl TextLayer {
                 .add_filter("TrueType / OpenType", &["ttf", "otf"])
                 .pick_file()
             {
-                let name = path
-                    .file_stem()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned();
+                let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
                 self.fonts.push((name, path));
                 self.selected = self.fonts.len() - 1;
                 self.load_font();
@@ -282,28 +243,18 @@ impl TextLayer {
         }
         ui.horizontal(|ui| {
             ui.label(t("Tamanho"));
-            self.dirty |= ui
-                .add(
-                    egui::DragValue::new(&mut self.size)
-                        .range(6.0..=512.0)
-                        .suffix(" px"),
-                )
-                .changed();
+            self.dirty |=
+                ui.add(egui::DragValue::new(&mut self.size).range(6.0..=512.0).suffix(" px")).changed();
         });
         let previous = self.color;
         preferences::color_swatch(ui, &t("Cor"), &mut self.color);
         self.dirty |= previous != self.color;
-        self.dirty |= ui.checkbox(&mut self.shadow,t("Sombra suave")).changed();
+        self.dirty |= ui.checkbox(&mut self.shadow, t("Sombra suave")).changed();
         if let Some(error) = &self.error {
             ui.colored_label(Color32::LIGHT_RED, error);
         }
         ui.horizontal(|ui| {
-            if ui
-                .add_enabled(
-                    self.pixels.is_some() && !self.dirty,
-                    egui::Button::new(t("Aplicar")),
-                )
-                .clicked()
+            if ui.add_enabled(self.pixels.is_some() && !self.dirty, egui::Button::new(t("Aplicar"))).clicked()
             {
                 self.action = Some(true);
             }
@@ -324,10 +275,12 @@ impl TextLayer {
             match raster(font, &self.text, self.size, self.color) {
                 Ok(Some(pixels)) => {
                     let pixels = if self.shadow {
-                        let (pixels,inset) = soft_shadow(&pixels,self.size);
+                        let (pixels, inset) = soft_shadow(&pixels, self.size);
                         self.inset = inset;
                         pixels
-                    } else { pixels };
+                    } else {
+                        pixels
+                    };
                     let pixels = Arc::new(pixels);
                     self.texture = Some(ctx.load_texture(
                         "floating-text",
@@ -359,10 +312,7 @@ impl TextLayer {
     ) {
         let source_point = |p: Pos2| {
             let p = rotation.inverse().point(p, shown.center());
-            [
-                (p.x - source_rect.left()) / scale.x,
-                (p.y - source_rect.top()) / scale.y,
-            ]
+            [(p.x - source_rect.left()) / scale.x, (p.y - source_rect.top()) / scale.y]
         };
         let size = self
             .pixels
@@ -380,19 +330,14 @@ impl TextLayer {
         let bounds = rotation.rect(rect, shown.center());
         if response.hovered() {
             ctx.set_cursor_icon(
-                if ctx
-                    .input(|i| i.pointer.hover_pos())
-                    .is_some_and(|p| bounds.contains(p))
-                {
+                if ctx.input(|i| i.pointer.hover_pos()).is_some_and(|p| bounds.contains(p)) {
                     egui::CursorIcon::Grab
                 } else {
                     egui::CursorIcon::Text
                 },
             );
         }
-        if response.hovered()
-            && ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary))
-        {
+        if response.hovered() && ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
             if let Some(origin) = ctx.input(|i| {
                 i.events
                     .iter()
@@ -429,8 +374,7 @@ impl TextLayer {
             ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
         }
         if ctx.input(|i| {
-            i.pointer.button_released(egui::PointerButton::Primary)
-                || i.viewport().focused == Some(false)
+            i.pointer.button_released(egui::PointerButton::Primary) || i.viewport().focused == Some(false)
         }) {
             self.grab = None;
         }
@@ -463,14 +407,23 @@ impl TextLayer {
 fn text_input(ui: &mut egui::Ui, text: &mut String) -> egui::Response {
     // Match the visible editor's height rather than centering a taller, empty container.
     let height = ui.text_style_height(&egui::TextStyle::Body) + 4.0;
-    ui.allocate_ui_with_layout(egui::vec2(220.0,height),egui::Layout::top_down(egui::Align::Min),|ui| {
-        egui::ScrollArea::vertical().id_salt("paint_text_input")
-            .min_scrolled_height(height).max_height(height).show(ui,|ui| {
-                ui.add(egui::TextEdit::multiline(text)
-                    .desired_rows(1).desired_width(210.0).char_limit(2000)
-                    .hint_text(t("Digite o texto")))
-            }).inner
-    }).inner
+    ui.allocate_ui_with_layout(egui::vec2(220.0, height), egui::Layout::top_down(egui::Align::Min), |ui| {
+        egui::ScrollArea::vertical()
+            .id_salt("paint_text_input")
+            .min_scrolled_height(height)
+            .max_height(height)
+            .show(ui, |ui| {
+                ui.add(
+                    egui::TextEdit::multiline(text)
+                        .desired_rows(1)
+                        .desired_width(210.0)
+                        .char_limit(2000)
+                        .hint_text(t("Digite o texto")),
+                )
+            })
+            .inner
+    })
+    .inner
 }
 #[cfg(test)]
 mod tests {
@@ -493,29 +446,42 @@ mod tests {
     #[test]
     fn typing_field_and_font_selector_have_the_same_vertical_center() {
         let ctx = egui::Context::default();
-        for content in ["","Lume"] {
+        for content in ["", "Lume"] {
             let mut text = content.to_owned();
-            let mut centers = (0.0_f32,0.0_f32);
-            let _ = ctx.run(egui::RawInput::default(),|ctx| {
-                egui::CentralPanel::default().show(ctx,|ui| {
-                    ui.allocate_ui_with_layout(Vec2::new(900.0,32.0),egui::Layout::left_to_right(egui::Align::Center),|ui| {
-                        centers.0 = text_input(ui,&mut text).rect.center().y;
-                        centers.1 = egui::ComboBox::from_id_salt("test_font").selected_text("Arial")
-                            .show_ui(ui,|ui| {ui.label("Arial");}).response.rect.center().y;
-                    });
+            let mut centers = (0.0_f32, 0.0_f32);
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(900.0, 32.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            centers.0 = text_input(ui, &mut text).rect.center().y;
+                            centers.1 = egui::ComboBox::from_id_salt("test_font")
+                                .selected_text("Arial")
+                                .show_ui(ui, |ui| {
+                                    ui.label("Arial");
+                                })
+                                .response
+                                .rect
+                                .center()
+                                .y;
+                        },
+                    );
                 });
             });
-            assert!((centers.0-centers.1).abs()<=0.5,"field and font selector centers: {centers:?}");
+            assert!((centers.0 - centers.1).abs() <= 0.5, "field and font selector centers: {centers:?}");
         }
     }
     #[test]
     fn soft_shadow_has_a_blurred_black_halo_and_preserves_opaque_text() {
-        let text = RgbaImage::from_fn(12,12,|x,y|image::Rgba(if (3..9).contains(&x) && (3..9).contains(&y) {[255;4]} else {[0;4]}));
-        let (shadow,padding) = soft_shadow(&text,48.0);
-        assert_eq!(shadow.dimensions(),(12+padding as u32*2,12+padding as u32*2));
-        assert_eq!(*shadow.get_pixel(padding as u32+5,padding as u32+5),image::Rgba([255;4]));
-        assert!(shadow.pixels().any(|p|p[0]==0 && p[1]==0 && p[2]==0 && p[3]>0 && p[3]<115));
-        assert_eq!(*shadow.get_pixel(0,0),image::Rgba([0;4]));
+        let text = RgbaImage::from_fn(12, 12, |x, y| {
+            image::Rgba(if (3..9).contains(&x) && (3..9).contains(&y) { [255; 4] } else { [0; 4] })
+        });
+        let (shadow, padding) = soft_shadow(&text, 48.0);
+        assert_eq!(shadow.dimensions(), (12 + padding as u32 * 2, 12 + padding as u32 * 2));
+        assert_eq!(*shadow.get_pixel(padding as u32 + 5, padding as u32 + 5), image::Rgba([255; 4]));
+        assert!(shadow.pixels().any(|p| p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] > 0 && p[3] < 115));
+        assert_eq!(*shadow.get_pixel(0, 0), image::Rgba([0; 4]));
     }
     #[test]
     fn text_is_antialiased_multiline_and_has_clean_color() {
@@ -524,15 +490,10 @@ mod tests {
         };
         let font = FontArc::try_from_vec(std::fs::read(path).unwrap()).unwrap();
         let one = raster(&font, "Olá", 32.0, [240, 30, 10]).unwrap().unwrap();
-        let two = raster(&font, "Olá\nLume", 32.0, [240, 30, 10])
-            .unwrap()
-            .unwrap();
+        let two = raster(&font, "Olá\nLume", 32.0, [240, 30, 10]).unwrap().unwrap();
         assert!(two.height() > one.height());
         assert!(one.pixels().any(|p| p[3] > 0 && p[3] < 255));
-        assert!(one
-            .pixels()
-            .filter(|p| p[3] > 0)
-            .all(|p| p[0] == 240 && p[1] == 30 && p[2] == 10));
+        assert!(one.pixels().filter(|p| p[3] > 0).all(|p| p[0] == 240 && p[1] == 30 && p[2] == 10));
         assert!(raster(&font, "", 32.0, [0; 3]).unwrap().is_none());
     }
     #[test]

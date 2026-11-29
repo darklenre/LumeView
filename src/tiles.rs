@@ -49,10 +49,7 @@ fn crop_tile(im: &RgbaImage, x: u32, y: u32, lod: u32) -> egui::ColorImage {
     } else {
         tile
     };
-    egui::ColorImage::from_rgba_unmultiplied(
-        [tile.width() as usize, tile.height() as usize],
-        tile.as_raw(),
-    )
+    egui::ColorImage::from_rgba_unmultiplied([tile.width() as usize, tile.height() as usize], tile.as_raw())
 }
 impl Renderer {
     pub fn clear(&mut self) {
@@ -74,13 +71,7 @@ impl Renderer {
                 }
                 let image = crop_tile(&job.image, job.key.x, job.key.y, job.key.lod);
                 if generation.load(Ordering::Relaxed) == job.key.generation {
-                    if out
-                        .send(Ready {
-                            key: job.key,
-                            image,
-                        })
-                        .is_err()
-                    {
+                    if out.send(Ready { key: job.key, image }).is_err() {
                         break;
                     }
                     job.ctx.request_repaint();
@@ -101,7 +92,7 @@ impl Renderer {
         preview: egui::TextureId,
         rotation: crate::view_rotation::Rotation,
     ) {
-        let view=rotation.inverse().rect(view,shown.center());
+        let view = rotation.inverse().rect(view, shown.center());
         self.start();
         let generation = self.generation.load(Ordering::Relaxed);
         if let Some(rx) = &self.ready {
@@ -130,11 +121,8 @@ impl Renderer {
         let sx = shown.width() / image.width() as f32;
         let sy = shown.height() / image.height() as f32;
         let physical = sx.max(sy) * ctx.pixels_per_point();
-        let lod = if physical >= 1. {
-            1
-        } else {
-            (1.0 / physical.max(0.001)).log2().floor().clamp(0., 7.) as u32
-        };
+        let lod =
+            if physical >= 1. { 1 } else { (1.0 / physical.max(0.001)).log2().floor().clamp(0., 7.) as u32 };
         let lod = if physical >= 1. { 1 } else { 1 << lod };
         let side = SIDE * lod;
         let visible = shown.intersect(view);
@@ -147,29 +135,21 @@ impl Renderer {
         let bottom = (((visible.max.y - shown.min.y) / sy).ceil() as u32).min(image.height());
         for y in (top..bottom).step_by(side as usize) {
             for x in (left..right).step_by(side as usize) {
-                let key = Key {
-                    generation,
-                    x,
-                    y,
-                    lod,
-                };
+                let key = Key { generation, x, y, lod };
                 let size = Vec2::new(
                     side.min(image.width() - x) as f32 * sx,
                     side.min(image.height() - y) as f32 * sy,
                 );
-                let dest =
-                    Rect::from_min_size(shown.min + Vec2::new(x as f32 * sx, y as f32 * sy), size);
+                let dest = Rect::from_min_size(shown.min + Vec2::new(x as f32 * sx, y as f32 * sy), size);
                 if let Some(index) = self.cache.iter().position(|(k, _)| *k == key) {
                     let item = self.cache.remove(index).unwrap();
                     let size = Vec2::new(
                         side.min(image.width() - x) as f32 * sx,
                         side.min(image.height() - y) as f32 * sy,
                     );
-                    let dest = Rect::from_min_size(
-                        shown.min + Vec2::new(x as f32 * sx, y as f32 * sy),
-                        size,
-                    );
-                    rotation.paint(painter,
+                    let dest = Rect::from_min_size(shown.min + Vec2::new(x as f32 * sx, y as f32 * sy), size);
+                    rotation.paint(
+                        painter,
                         item.1.id(),
                         dest,
                         Rect::from_min_max(Pos2::ZERO, Pos2::new(1., 1.)),
@@ -178,16 +158,13 @@ impl Renderer {
                     self.cache.push_back(item);
                 } else {
                     let uv = Rect::from_min_max(
-                        Pos2::new(
-                            x as f32 / image.width() as f32,
-                            y as f32 / image.height() as f32,
-                        ),
+                        Pos2::new(x as f32 / image.width() as f32, y as f32 / image.height() as f32),
                         Pos2::new(
                             (x + side).min(image.width()) as f32 / image.width() as f32,
                             (y + side).min(image.height()) as f32 / image.height() as f32,
                         ),
                     );
-                    rotation.paint(painter,preview,dest,uv,shown.center());
+                    rotation.paint(painter, preview, dest, uv, shown.center());
                     if self.pending.len() < CACHE && self.pending.insert(key) {
                         let _ = self.worker.as_ref().unwrap().send(Job {
                             key,
@@ -215,10 +192,7 @@ mod tests {
         assert_eq!(tile.size, [97, 512]);
         for y in 0..512 {
             for x in 0..97 {
-                assert_eq!(
-                    tile.pixels[y * 97 + x].to_array(),
-                    image.get_pixel(x as u32, 16384 + y as u32).0
-                );
+                assert_eq!(tile.pixels[y * 97 + x].to_array(), image.get_pixel(x as u32, 16384 + y as u32).0);
             }
         }
         let last = crop_tile(&image, 0, 19968, 1);

@@ -1,8 +1,14 @@
 //! Carry compatible source metadata into an image encoded from edited pixels.
-use crate::{backend::{self, Format}, generation};
+use crate::{
+    backend::{self, Format},
+    generation,
+};
 use exif::{Field, In, Tag, Value};
 use image::RgbaImage;
-use std::{io::{Cursor, Write}, path::Path};
+use std::{
+    io::{Cursor, Write},
+    path::Path,
+};
 
 pub fn save(
     pixels: &RgbaImage,
@@ -19,8 +25,7 @@ pub fn save(
     }
 
     let parent = destination.parent().unwrap_or(Path::new("."));
-    let encoded = tempfile::NamedTempFile::new_in(parent)
-        .map_err(|e| e.to_string())?.into_temp_path();
+    let encoded = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?.into_temp_path();
     backend::export(pixels, &encoded, format, quality)?;
     let bytes = std::fs::read(&encoded).map_err(|e| e.to_string())?;
     let output = match format {
@@ -28,7 +33,11 @@ pub fn save(
         Format::Jpeg => attach_jpeg(&bytes, &exif)?,
         Format::Jxl => crate::jxl_metadata::attach(&bytes, &exif)?,
         Format::Webp => crate::ai_webp::attach_tiff(
-            &bytes, &exif, pixels.width(), pixels.height(), pixels.pixels().any(|p| p[3] != 255),
+            &bytes,
+            &exif,
+            pixels.width(),
+            pixels.height(),
+            pixels.pixels().any(|p| p[3] != 255),
         )?,
     };
     let mut temporary = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
@@ -41,15 +50,21 @@ pub fn save(
 }
 
 fn build_exif(
-    original: &[u8], text: &[(String, String)], (width, height): (u32, u32), format: Format,
+    original: &[u8],
+    text: &[(String, String)],
+    (width, height): (u32, u32),
+    format: Format,
 ) -> backend::Result<Vec<u8>> {
     let mut fields = Vec::new();
     let mut seen = std::collections::HashSet::new();
     if let Some(exif) = generation::exif_from_image(original) {
         for field in exif.fields() {
             // The old thumbnail and opaque manufacturer offsets refer to the original image.
-            if field.ifd_num != In::PRIMARY || field.tag == Tag::MakerNote ||
-                matches!(field.value, Value::Unknown(..)) || !seen.insert(field.tag) {
+            if field.ifd_num != In::PRIMARY
+                || field.tag == Tag::MakerNote
+                || matches!(field.value, Value::Unknown(..))
+                || !seen.insert(field.tag)
+            {
                 continue;
             }
             let mut field = field.clone();
@@ -64,12 +79,13 @@ fn build_exif(
     }
 
     if format != Format::Png {
-        let mut generation_rows: Vec<_> = text.iter()
+        let mut generation_rows: Vec<_> = text
+            .iter()
             .filter(|(key, _)| matches!(key.as_str(), "parameters" | "prompt" | "workflow"))
             .map(|(key, value)| (format!("Geração por IA · {key}"), value.clone()))
             .collect();
         if !generation_rows.is_empty() {
-            if let Some(Field {value: Value::Undefined(bytes, _) | Value::Byte(bytes), ..}) =
+            if let Some(Field { value: Value::Undefined(bytes, _) | Value::Byte(bytes), .. }) =
                 fields.iter().find(|field| field.tag == Tag::UserComment)
             {
                 generation_rows.push(("EXIF · UserComment".into(), generation::user_comment(bytes)));
@@ -153,9 +169,9 @@ mod tests {
         let original = RgbaImage::from_pixel(24, 16, image::Rgba([4, 8, 12, 255]));
         original.save(&source).unwrap();
         let fields = [
-            Field {tag: Tag::Make, ifd_num: In::PRIMARY, value: Value::Ascii(vec![b"Camera".to_vec()])},
-            Field {tag: Tag::Orientation, ifd_num: In::PRIMARY, value: Value::Short(vec![6])},
-            Field {tag: Tag::PixelXDimension, ifd_num: In::PRIMARY, value: Value::Long(vec![24])},
+            Field { tag: Tag::Make, ifd_num: In::PRIMARY, value: Value::Ascii(vec![b"Camera".to_vec()]) },
+            Field { tag: Tag::Orientation, ifd_num: In::PRIMARY, value: Value::Short(vec![6]) },
+            Field { tag: Tag::PixelXDimension, ifd_num: In::PRIMARY, value: Value::Long(vec![24]) },
         ];
         let mut writer = exif::experimental::Writer::new();
         for field in &fields {
@@ -186,7 +202,10 @@ mod tests {
             };
             assert_eq!(names, &[b"Camera".to_vec()]);
             assert_eq!(exif.get_field(Tag::Orientation, In::PRIMARY).unwrap().value.get_uint(0), Some(1));
-            assert_eq!(exif.get_field(Tag::PixelXDimension, In::PRIMARY).unwrap().value.get_uint(0), Some(16));
+            assert_eq!(
+                exif.get_field(Tag::PixelXDimension, In::PRIMARY).unwrap().value.get_uint(0),
+                Some(16)
+            );
             assert_eq!(crate::ai_webp::read_prompt(&path).unwrap().as_deref(), Some("Céu azul 🌌"));
             if format == Format::Png {
                 assert_eq!(generation::png_text(&data), text);

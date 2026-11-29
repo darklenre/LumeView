@@ -30,35 +30,49 @@ impl Crop {
 
     /// Alt-drag: resize opposing edges around the original center, in image pixels.
     pub fn resize_centered(self, handle: u8, dx: i64, dy: i64, iw: u32, ih: u32, ratio: Option<f32>) -> Self {
-        let c=self.bounded(iw,ih);
-        let cx=2*u64::from(c.x)+u64::from(c.w);
-        let cy=2*u64::from(c.y)+u64::from(c.h);
-        let maxw=cx.min(2*u64::from(iw)-cx) as u32;
-        let maxh=cy.min(2*u64::from(ih)-cy) as u32;
-        let horizontal=matches!(handle,2..=7);
-        let vertical=matches!(handle,2..=5|8|9);
-        let left=matches!(handle,2|4|6);
-        let top=matches!(handle,2|3|8);
-        let mut w=if horizontal {(c.w as f64+2.0*dx as f64*if left {-1.0}else{1.0}).max(1.0)}else{c.w as f64};
-        let mut h=if vertical {(c.h as f64+2.0*dy as f64*if top {-1.0}else{1.0}).max(1.0)}else{c.h as f64};
-        if let Some(r)=ratio.filter(|r|r.is_finite() && *r>0.0) {
-            let r=f64::from(r);
-            if !vertical {h=w/r;}
-            else if !horizontal || w/h>r {w=h*r;}
-            else {h=w/r;}
-            let scale=(maxw as f64/w).min(maxh as f64/h).min(1.0);
-            w*=scale;h*=scale;
+        let c = self.bounded(iw, ih);
+        let cx = 2 * u64::from(c.x) + u64::from(c.w);
+        let cy = 2 * u64::from(c.y) + u64::from(c.h);
+        let maxw = cx.min(2 * u64::from(iw) - cx) as u32;
+        let maxh = cy.min(2 * u64::from(ih) - cy) as u32;
+        let horizontal = matches!(handle, 2..=7);
+        let vertical = matches!(handle, 2..=5 | 8 | 9);
+        let left = matches!(handle, 2 | 4 | 6);
+        let top = matches!(handle, 2 | 3 | 8);
+        let mut w = if horizontal {
+            (c.w as f64 + 2.0 * dx as f64 * if left { -1.0 } else { 1.0 }).max(1.0)
+        } else {
+            c.w as f64
+        };
+        let mut h = if vertical {
+            (c.h as f64 + 2.0 * dy as f64 * if top { -1.0 } else { 1.0 }).max(1.0)
+        } else {
+            c.h as f64
+        };
+        if let Some(r) = ratio.filter(|r| r.is_finite() && *r > 0.0) {
+            let r = f64::from(r);
+            if !vertical {
+                h = w / r;
+            } else if !horizontal || w / h > r {
+                w = h * r;
+            } else {
+                h = w / r;
+            }
+            let scale = (maxw as f64 / w).min(maxh as f64 / h).min(1.0);
+            w *= scale;
+            h *= scale;
         }
         // Keep the original odd/even dimensions so integer coordinates preserve
         // the center exactly, including selections centered on half a pixel.
-        let snap=|value: f64, original: u32, maximum: u32| {
-            let parity=original%2;
-            let minimum=if parity==0 {2}else{1};
-            (((value-parity as f64)/2.0).round()*2.0+parity as f64)
-                .clamp(minimum as f64,maximum as f64) as u32
+        let snap = |value: f64, original: u32, maximum: u32| {
+            let parity = original % 2;
+            let minimum = if parity == 0 { 2 } else { 1 };
+            (((value - parity as f64) / 2.0).round() * 2.0 + parity as f64)
+                .clamp(minimum as f64, maximum as f64) as u32
         };
-        let w=snap(w,c.w,maxw);let h=snap(h,c.h,maxh);
-        Self{x:((cx-u64::from(w))/2) as u32,y:((cy-u64::from(h))/2) as u32,w,h}
+        let w = snap(w, c.w, maxw);
+        let h = snap(h, c.h, maxh);
+        Self { x: ((cx - u64::from(w)) / 2) as u32, y: ((cy - u64::from(h)) / 2) as u32, w, h }
     }
     pub fn resize_side(self, side: u8, delta: i64, iw: u32, ih: u32, ratio: Option<f32>) -> Self {
         let mut c = self;
@@ -105,24 +119,14 @@ impl Crop {
     pub fn bounded(self, w: u32, h: u32) -> Self {
         let x = self.x.min(w.saturating_sub(1));
         let y = self.y.min(h.saturating_sub(1));
-        Self {
-            x,
-            y,
-            w: self.w.max(1).min(w - x),
-            h: self.h.max(1).min(h - y),
-        }
+        Self { x, y, w: self.w.max(1).min(w - x), h: self.h.max(1).min(h - y) }
     }
     pub fn aligned(self, iw: u32, ih: u32, mcu: (u32, u32)) -> Self {
         let r = self.bounded(iw, ih);
         let x = r.x / mcu.0 * mcu.0;
         let y = r.y / mcu.1 * mcu.1;
         // Keep the exact right/bottom edges. Only the origin must align.
-        Self {
-            x,
-            y,
-            w: r.x + r.w - x,
-            h: r.y + r.h - y,
-        }
+        Self { x, y, w: r.x + r.w - x, h: r.y + r.h - y }
     }
     pub fn centered(w: u32, h: u32, ratio: Option<f32>) -> Self {
         let (cw, ch) = if let Some(r) = ratio {
@@ -134,13 +138,7 @@ impl Crop {
         } else {
             (w, h)
         };
-        Self {
-            x: (w - cw.min(w)) / 2,
-            y: (h - ch.min(h)) / 2,
-            w: cw,
-            h: ch,
-        }
-        .bounded(w, h)
+        Self { x: (w - cw.min(w)) / 2, y: (h - ch.min(h)) / 2, w: cw, h: ch }.bounded(w, h)
     }
 }
 
@@ -175,15 +173,15 @@ mod alignment_tests {
     use super::*;
     #[test]
     fn overflowing_axes_align_to_top_left_and_fitting_axes_stay_centered() {
-        assert_eq!(initial_pan((2400.0,1800.0),(800.0,600.0),true,Fit::Original),(800.0,600.0));
-        assert_eq!(initial_pan((400.0,1800.0),(800.0,600.0),true,Fit::Custom),(0.0,600.0));
-        assert_eq!(initial_pan((2400.0,300.0),(800.0,600.0),true,Fit::Height),(800.0,0.0));
-        assert_eq!(initial_pan((400.0,300.0),(800.0,600.0),true,Fit::Original),(0.0,0.0));
+        assert_eq!(initial_pan((2400.0, 1800.0), (800.0, 600.0), true, Fit::Original), (800.0, 600.0));
+        assert_eq!(initial_pan((400.0, 1800.0), (800.0, 600.0), true, Fit::Custom), (0.0, 600.0));
+        assert_eq!(initial_pan((2400.0, 300.0), (800.0, 600.0), true, Fit::Height), (800.0, 0.0));
+        assert_eq!(initial_pan((400.0, 300.0), (800.0, 600.0), true, Fit::Original), (0.0, 0.0));
     }
     #[test]
     fn centered_mode_preserves_width_fit_reading_behavior() {
-        assert_eq!(initial_pan((2400.0,1800.0),(800.0,600.0),false,Fit::Original),(0.0,0.0));
-        assert_eq!(initial_pan((800.0,1800.0),(800.0,600.0),false,Fit::Width),(0.0,600.0));
+        assert_eq!(initial_pan((2400.0, 1800.0), (800.0, 600.0), false, Fit::Original), (0.0, 0.0));
+        assert_eq!(initial_pan((800.0, 1800.0), (800.0, 600.0), false, Fit::Width), (0.0, 600.0));
     }
 }
 /// Modifiers are evaluated for each wheel event; manual zoom does not change the base policy.
@@ -220,7 +218,11 @@ pub fn scale(mode: Fit, image: (u32, u32), view: (f32, f32), zoom: f32) -> (f32,
     (s, s)
 }
 
-pub const EXTRA_EXTENSIONS: &[&str] = &["psd","psb","xcf","tga","dds","exr","hdr","jp2","j2k","qoi","pcx","pict","pct","pbm","pgm","ppm","pnm","dng","cr2","cr3","crw","nef","nrw","arw","raf","orf","rw2","srw","pef","wmf","emf"];
+pub const EXTRA_EXTENSIONS: &[&str] = &[
+    "psd", "psb", "xcf", "tga", "dds", "exr", "hdr", "jp2", "j2k", "qoi", "pcx", "pict", "pct", "pbm", "pgm",
+    "ppm", "pnm", "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "raf", "orf", "rw2", "srw", "pef", "wmf",
+    "emf",
+];
 
 pub fn supported(path: &Path) -> bool {
     path.extension()
@@ -250,12 +252,14 @@ pub fn supported(path: &Path) -> bool {
 }
 
 /// Scroll half the visible canvas height; a fresh press at the boundary changes page.
-pub fn page_step(pan: f32, limit: f32, viewport_height: f32, direction: i32, repeat: bool) -> (f32,bool) {
-    let limit=limit.max(0.0);
-    let pan=pan.clamp(-limit,limit);
-    let at_edge=if direction>0 {pan<=-limit+0.01}else{pan>=limit-0.01};
-    if at_edge {return (pan,!repeat);}
-    ((pan-direction as f32*(viewport_height.max(0.0)*0.5)).clamp(-limit,limit),false)
+pub fn page_step(pan: f32, limit: f32, viewport_height: f32, direction: i32, repeat: bool) -> (f32, bool) {
+    let limit = limit.max(0.0);
+    let pan = pan.clamp(-limit, limit);
+    let at_edge = if direction > 0 { pan <= -limit + 0.01 } else { pan >= limit - 0.01 };
+    if at_edge {
+        return (pan, !repeat);
+    }
+    ((pan - direction as f32 * (viewport_height.max(0.0) * 0.5)).clamp(-limit, limit), false)
 }
 
 #[cfg(test)]
@@ -263,14 +267,14 @@ mod page_tests {
     use super::*;
     #[test]
     fn reaching_edge_requires_another_press() {
-        assert_eq!(page_step(0.0,30.0,100.0,1,false),(-30.0,false));
-        assert_eq!(page_step(-30.0,30.0,100.0,1,true),(-30.0,false));
-        assert_eq!(page_step(-30.0,30.0,100.0,1,false),(-30.0,true));
-        assert_eq!(page_step(0.0,30.0,100.0,-1,false),(30.0,false));
-        assert_eq!(page_step(30.0,30.0,100.0,-1,false),(30.0,true));
-        assert_eq!(page_step(0.0,0.0,100.0,1,false),(0.0,true));
-        assert_eq!(page_step(0.0,1000.0,600.0,1,false),(-300.0,false));
-        assert_eq!(page_step(0.0,1000.0,1200.0,-1,false),(600.0,false));
+        assert_eq!(page_step(0.0, 30.0, 100.0, 1, false), (-30.0, false));
+        assert_eq!(page_step(-30.0, 30.0, 100.0, 1, true), (-30.0, false));
+        assert_eq!(page_step(-30.0, 30.0, 100.0, 1, false), (-30.0, true));
+        assert_eq!(page_step(0.0, 30.0, 100.0, -1, false), (30.0, false));
+        assert_eq!(page_step(30.0, 30.0, 100.0, -1, false), (30.0, true));
+        assert_eq!(page_step(0.0, 0.0, 100.0, 1, false), (0.0, true));
+        assert_eq!(page_step(0.0, 1000.0, 600.0, 1, false), (-300.0, false));
+        assert_eq!(page_step(0.0, 1000.0, 1200.0, -1, false), (600.0, false));
     }
 }
 
@@ -329,9 +333,7 @@ pub fn validate_filename(name: &str) -> Result<(), String> {
         || name == "."
         || name == ".."
         || name.ends_with([' ', '.'])
-        || name
-            .chars()
-            .any(|c| c.is_control() || "<>:\"/\\|?*".contains(c))
+        || name.chars().any(|c| c.is_control() || "<>:\"/\\|?*".contains(c))
     {
         return Err("Use um nome de arquivo válido, sem caminhos ou caracteres reservados.".into());
     }
@@ -372,45 +374,32 @@ mod tests {
     }
     #[test]
     fn alt_resize_keeps_center_and_bounds_for_every_handle() {
-        for c in [Crop{x:100,y:80,w:200,h:100},Crop{x:13,y:17,w:101,h:77}] {
+        for c in [Crop { x: 100, y: 80, w: 200, h: 100 }, Crop { x: 13, y: 17, w: 101, h: 77 }] {
             for handle in 2..=9 {
-                for (dx,dy) in [(-1000,-1000),(-25,15),(25,-15),(1000,1000)] {
-                    for ratio in [None,Some(2.0),Some(9.0/16.0)] {
-                        let out=c.resize_centered(handle,dx,dy,600,400,ratio);
-                        assert_eq!(2*out.x+out.w,2*c.x+c.w);
-                        assert_eq!(2*out.y+out.h,2*c.y+c.h);
-                        assert!(out.w>0 && out.h>0 && out.x+out.w<=600 && out.y+out.h<=400);
-                        if let Some(r)=ratio {
+                for (dx, dy) in [(-1000, -1000), (-25, 15), (25, -15), (1000, 1000)] {
+                    for ratio in [None, Some(2.0), Some(9.0 / 16.0)] {
+                        let out = c.resize_centered(handle, dx, dy, 600, 400, ratio);
+                        assert_eq!(2 * out.x + out.w, 2 * c.x + c.w);
+                        assert_eq!(2 * out.y + out.h, 2 * c.y + c.h);
+                        assert!(out.w > 0 && out.h > 0 && out.x + out.w <= 600 && out.y + out.h <= 400);
+                        if let Some(r) = ratio {
                             // Pixel rounding can differ by one pixel on each axis.
-                            assert!((out.w as f32-out.h as f32*r).abs()<=1.0+r);
+                            assert!((out.w as f32 - out.h as f32 * r).abs() <= 1.0 + r);
                         }
                     }
                 }
             }
         }
-        let c=Crop{x:100,y:100,w:200,h:100};
-        assert_eq!(c.resize_centered(6,25,0,600,400,None),Crop{x:125,y:100,w:150,h:100});
-        assert_eq!(c.resize_centered(5,25,15,600,400,None),Crop{x:75,y:85,w:250,h:130});
-        assert_eq!(Crop::centered(1921,1081,None),Crop{x:0,y:0,w:1921,h:1081});
+        let c = Crop { x: 100, y: 100, w: 200, h: 100 };
+        assert_eq!(c.resize_centered(6, 25, 0, 600, 400, None), Crop { x: 125, y: 100, w: 150, h: 100 });
+        assert_eq!(c.resize_centered(5, 25, 15, 600, 400, None), Crop { x: 75, y: 85, w: 250, h: 130 });
+        assert_eq!(Crop::centered(1921, 1081, None), Crop { x: 0, y: 0, w: 1921, h: 1081 });
     }
     #[test]
     fn side_handles_resize_free_and_preserve_ratio() {
-        let c = Crop {
-            x: 100,
-            y: 100,
-            w: 200,
-            h: 100,
-        };
+        let c = Crop { x: 100, y: 100, w: 200, h: 100 };
         let free = c.resize_side(6, -50, 600, 400, None);
-        assert_eq!(
-            free,
-            Crop {
-                x: 50,
-                y: 100,
-                w: 250,
-                h: 100
-            }
-        );
+        assert_eq!(free, Crop { x: 50, y: 100, w: 250, h: 100 });
         for side in 6..=9 {
             for delta in [-500, -40, 40, 500] {
                 let out = c.resize_side(side, delta, 600, 400, Some(2.0));
@@ -427,15 +416,9 @@ mod tests {
     }
     #[test]
     fn wheel_zoom_requires_current_modifier_and_release_restores_base_policy() {
-        for mode in [
-            Fit::Original,
-            Fit::Large,
-            Fit::All,
-            Fit::Stretch,
-            Fit::Width,
-            Fit::Height,
-            Fit::SmallSide,
-        ] {
+        for mode in
+            [Fit::Original, Fit::Large, Fit::All, Fit::Stretch, Fit::Width, Fit::Height, Fit::SmallSide]
+        {
             let plain = if matches!(mode, Fit::Original | Fit::Width) {
                 WheelAction::Pan
             } else {
@@ -463,38 +446,13 @@ mod tests {
     }
     #[test]
     fn crop_keeps_bounds_and_lossless_edges() {
-        let c = Crop {
-            x: 19,
-            y: 23,
-            w: 90,
-            h: 80,
-        }
-        .aligned(100, 100, (16, 16));
-        assert_eq!(
-            c,
-            Crop {
-                x: 16,
-                y: 16,
-                w: 84,
-                h: 84
-            }
-        );
-        assert_eq!(
-            Crop::centered(1920, 1080, Some(9.0 / 16.0)),
-            Crop {
-                x: 656,
-                y: 0,
-                w: 608,
-                h: 1080
-            }
-        );
+        let c = Crop { x: 19, y: 23, w: 90, h: 80 }.aligned(100, 100, (16, 16));
+        assert_eq!(c, Crop { x: 16, y: 16, w: 84, h: 84 });
+        assert_eq!(Crop::centered(1920, 1080, Some(9.0 / 16.0)), Crop { x: 656, y: 0, w: 608, h: 1080 });
     }
     #[test]
     fn fit_modes_and_filename_safety() {
-        assert_eq!(
-            scale(Fit::Large, (100, 50), (500.0, 500.0), 1.0),
-            (1.0, 1.0)
-        );
+        assert_eq!(scale(Fit::Large, (100, 50), (500.0, 500.0), 1.0), (1.0, 1.0));
         assert_eq!(scale(Fit::All, (100, 50), (500.0, 500.0), 1.0), (5.0, 5.0));
         for n in ["../x.jpg", "CON.jpg", "LPT1.png", "bad."] {
             assert!(validate_filename(n).is_err());
@@ -531,34 +489,66 @@ mod display_tests {
 
 /// Keep the displayed image point beneath the pointer fixed, within panning bounds.
 /// Coordinates are in the rotated display plane, so this also handles stretched views.
-pub fn anchored_zoom_pan(pointer: (f32,f32), old_min: (f32,f32), old_size: (f32,f32),
-    new_size: (f32,f32), center: (f32,f32), view: (f32,f32)) -> (f32,f32) {
-    fn axis(pointer:f32, old_min:f32, old_size:f32, new_size:f32, center:f32, view:f32) -> f32 {
-        let relative=(pointer-old_min)/old_size.max(0.001);
-        let limit=((new_size-view)*0.5).max(0.0);
-        (pointer+(0.5-relative)*new_size-center).clamp(-limit,limit)
+pub fn anchored_zoom_pan(
+    pointer: (f32, f32),
+    old_min: (f32, f32),
+    old_size: (f32, f32),
+    new_size: (f32, f32),
+    center: (f32, f32),
+    view: (f32, f32),
+) -> (f32, f32) {
+    fn axis(pointer: f32, old_min: f32, old_size: f32, new_size: f32, center: f32, view: f32) -> f32 {
+        let relative = (pointer - old_min) / old_size.max(0.001);
+        let limit = ((new_size - view) * 0.5).max(0.0);
+        (pointer + (0.5 - relative) * new_size - center).clamp(-limit, limit)
     }
-    (axis(pointer.0,old_min.0,old_size.0,new_size.0,center.0,view.0),
-     axis(pointer.1,old_min.1,old_size.1,new_size.1,center.1,view.1))
+    (
+        axis(pointer.0, old_min.0, old_size.0, new_size.0, center.0, view.0),
+        axis(pointer.1, old_min.1, old_size.1, new_size.1, center.1, view.1),
+    )
 }
 #[cfg(test)]
 mod anchored_zoom_tests {
     use super::*;
     #[test]
     fn pointer_stays_on_same_point_even_with_different_axis_scales() {
-        let pointer=(300.0,250.0);
-        let old_min=(-200.0,-150.0);
-        let old_size=(1600.0,1200.0);
-        let new_size=(2000.0,1800.0);
-        let center=(400.0,300.0);
-        let pan=anchored_zoom_pan(pointer,old_min,old_size,new_size,center,(800.0,600.0));
-        let new_min=(center.0+pan.0-new_size.0/2.0,center.1+pan.1-new_size.1/2.0);
-        assert!(((pointer.0-new_min.0)/new_size.0-(pointer.0-old_min.0)/old_size.0).abs()<0.00001);
-        assert!(((pointer.1-new_min.1)/new_size.1-(pointer.1-old_min.1)/old_size.1).abs()<0.00001);
+        let pointer = (300.0, 250.0);
+        let old_min = (-200.0, -150.0);
+        let old_size = (1600.0, 1200.0);
+        let new_size = (2000.0, 1800.0);
+        let center = (400.0, 300.0);
+        let pan = anchored_zoom_pan(pointer, old_min, old_size, new_size, center, (800.0, 600.0));
+        let new_min = (center.0 + pan.0 - new_size.0 / 2.0, center.1 + pan.1 - new_size.1 / 2.0);
+        assert!(
+            ((pointer.0 - new_min.0) / new_size.0 - (pointer.0 - old_min.0) / old_size.0).abs() < 0.00001
+        );
+        assert!(
+            ((pointer.1 - new_min.1) / new_size.1 - (pointer.1 - old_min.1) / old_size.1).abs() < 0.00001
+        );
     }
     #[test]
     fn shrinking_respects_edges_and_centers_small_images() {
-        assert_eq!(anchored_zoom_pan((0.0,0.0),(0.0,0.0),(800.0,600.0),(400.0,300.0),(400.0,300.0),(800.0,600.0)),(0.0,0.0));
-        assert_eq!(anchored_zoom_pan((800.0,600.0),(-200.0,-150.0),(1600.0,1200.0),(1000.0,800.0),(400.0,300.0),(800.0,600.0)),(100.0,100.0));
+        assert_eq!(
+            anchored_zoom_pan(
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (800.0, 600.0),
+                (400.0, 300.0),
+                (400.0, 300.0),
+                (800.0, 600.0)
+            ),
+            (0.0, 0.0)
+        );
+        assert_eq!(
+            anchored_zoom_pan(
+                (800.0, 600.0),
+                (-200.0, -150.0),
+                (1600.0, 1200.0),
+                (1000.0, 800.0),
+                (400.0, 300.0),
+                (800.0, 600.0)
+            ),
+            (100.0, 100.0)
+        );
     }
 }

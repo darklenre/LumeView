@@ -194,7 +194,8 @@ mod tests {
             let offset: usize = line[..10].parse().unwrap();
             assert!(pdf[offset..].starts_with(format!("{} 0 obj", number + 1).as_bytes()));
         }
-        let startxref: usize = tail[tail.find("startxref\n").unwrap() + 10..].lines().next().unwrap().parse().unwrap();
+        let startxref: usize =
+            tail[tail.find("startxref\n").unwrap() + 10..].lines().next().unwrap().parse().unwrap();
         assert_eq!(startxref, xref);
         let text = String::from_utf8_lossy(&pdf);
         // A 2:1 image on A4 portrait is limited by the width: 210 - 2 * 6.35 mm.

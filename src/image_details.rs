@@ -1,48 +1,28 @@
 use crate::backend;
 use std::path::Path;
-pub fn information(
-    path: Option<&Path>,
-    pixels: &image::RgbaImage,
-) -> backend::Result<Vec<(String, String)>> {
+pub fn information(path: Option<&Path>, pixels: &image::RgbaImage) -> backend::Result<Vec<(String, String)>> {
     let mut rows = vec![
-        (
-            "Dimensões".into(),
-            format!("{} × {} px", pixels.width(), pixels.height()),
-        ),
-        (
-            "Transparência".into(),
-            if pixels.pixels().any(|p| p[3] < 255) {
-                "Sim"
-            } else {
-                "Não"
-            }
-            .into(),
-        ),
+        ("Dimensões".into(), format!("{} × {} px", pixels.width(), pixels.height())),
+        ("Transparência".into(), if pixels.pixels().any(|p| p[3] < 255) { "Sim" } else { "Não" }.into()),
     ];
     if let Some(path) = path {
         rows.insert(0, ("Arquivo".into(), path.display().to_string()));
         let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
         rows.push((
             "Tamanho".into(),
-            format!(
-                "{} bytes ({:.2} MiB)",
-                meta.len(),
-                meta.len() as f64 / 1048576.0
-            ),
+            format!("{} bytes ({:.2} MiB)", meta.len(), meta.len() as f64 / 1048576.0),
         ));
         let data = std::fs::read(path).map_err(|e| e.to_string())?;
-        let format = image::guess_format(&data)
-            .map(|f| format!("{f:?}"))
-            .unwrap_or_else(|_| {
-                backend::command("magick")
-                    .args(["identify", "-format", "%m"])
-                    .arg(path)
-                    .output()
-                    .ok()
-                    .filter(|o| o.status.success())
-                    .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-                    .unwrap_or_else(|| "Desconhecido".into())
-            });
+        let format = image::guess_format(&data).map(|f| format!("{f:?}")).unwrap_or_else(|_| {
+            backend::command("magick")
+                .args(["identify", "-format", "%m"])
+                .arg(path)
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+                .unwrap_or_else(|| "Desconhecido".into())
+        });
         rows.push(("Formato real".into(), format));
         for (key, text) in crate::generation::png_text(&data) {
             let label = if matches!(key.as_str(), "parameters" | "prompt" | "workflow") {
@@ -57,9 +37,7 @@ pub fn information(
                 rows.push((
                     format!("EXIF · {}", field.tag),
                     if field.tag == exif::Tag::UserComment {
-                        if let exif::Value::Undefined(bytes, _) | exif::Value::Byte(bytes) =
-                            &field.value
-                        {
+                        if let exif::Value::Undefined(bytes, _) | exif::Value::Byte(bytes) = &field.value {
                             crate::generation::user_comment(bytes)
                         } else {
                             field.display_value().with_unit(&exif).to_string()
@@ -91,9 +69,7 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
     if lines.len() != 1 {
         return Err("Salvar no original não está disponível para imagens animadas ou multipáginas. Exporte uma cópia.".into());
     }
-    let (coder, count) = lines[0]
-        .split_once('|')
-        .ok_or("Formato original inválido")?;
+    let (coder, count) = lines[0].split_once('|').ok_or("Formato original inválido")?;
     if count != "1"
         || !matches!(
             coder,
@@ -102,13 +78,8 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
     {
         return Err("Formato original não disponível para salvar. Exporte uma cópia.".into());
     }
-    let input = tempfile::Builder::new()
-        .suffix(".png")
-        .tempfile()
-        .map_err(|e| e.to_string())?;
-    pixels
-        .save_with_format(input.path(), image::ImageFormat::Png)
-        .map_err(|e| e.to_string())?;
+    let input = tempfile::Builder::new().suffix(".png").tempfile().map_err(|e| e.to_string())?;
+    pixels.save_with_format(input.path(), image::ImageFormat::Png).map_err(|e| e.to_string())?;
     let temp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))
         .map_err(|e| e.to_string())?;
     let mut cmd = backend::command("magick");
@@ -120,10 +91,7 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
     cmd.arg(format!("{coder}:{}", temp.path().display()));
     let result = cmd.output().map_err(|e| e.to_string())?;
     if !result.status.success() {
-        return Err(String::from_utf8_lossy(&result.stderr)
-            .chars()
-            .take(1000)
-            .collect());
+        return Err(String::from_utf8_lossy(&result.stderr).chars().take(1000).collect());
     }
     if std::fs::read(path).map_err(|e| e.to_string())? != original {
         return Err("O arquivo foi alterado por outro programa. O original foi preservado.".into());
@@ -145,12 +113,8 @@ mod tests {
         {
             let file = std::fs::File::create(&path).unwrap();
             let mut encoder = image::codecs::gif::GifEncoder::new(file);
-            encoder
-                .encode_frame(image::Frame::new(pixels.clone()))
-                .unwrap();
-            encoder
-                .encode_frame(image::Frame::new(pixels.clone()))
-                .unwrap();
+            encoder.encode_frame(image::Frame::new(pixels.clone())).unwrap();
+            encoder.encode_frame(image::Frame::new(pixels.clone())).unwrap();
         }
         let before = std::fs::read(&path).unwrap();
         assert!(save_original(&pixels, &path, 80).is_err());
@@ -161,15 +125,10 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let p = temp.path().join("renamed.jpg");
         let mut pixels = image::RgbaImage::from_pixel(10, 12, image::Rgba([20, 40, 60, 128]));
-        pixels
-            .save_with_format(&p, image::ImageFormat::Png)
-            .unwrap();
+        pixels.save_with_format(&p, image::ImageFormat::Png).unwrap();
         pixels.put_pixel(0, 0, image::Rgba([255, 0, 0, 64]));
         save_original(&pixels, &p, 80).unwrap();
-        assert_eq!(
-            image::guess_format(&std::fs::read(&p).unwrap()).unwrap(),
-            image::ImageFormat::Png
-        );
+        assert_eq!(image::guess_format(&std::fs::read(&p).unwrap()).unwrap(), image::ImageFormat::Png);
         let decoded = backend::load(&p).unwrap();
         assert_eq!(decoded.pixels.get_pixel(0, 0).0, [255, 0, 0, 64]);
         let info = information(Some(&p), &decoded.pixels).unwrap();

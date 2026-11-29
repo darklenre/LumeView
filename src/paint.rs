@@ -74,9 +74,7 @@ pub fn brush(
             let x1 = a[0] + dx * t1;
             (
                 ((x0.min(x1) - r - 1.0).floor().max(bounds.x as f32) as u32),
-                ((x0.max(x1) + r + 1.0)
-                    .ceil()
-                    .min((bounds.x + bounds.w) as f32) as u32),
+                ((x0.max(x1) + r + 1.0).ceil().min((bounds.x + bounds.w) as f32) as u32),
             )
         } else {
             (bounds.x, bounds.x + bounds.w)
@@ -84,18 +82,10 @@ pub fn brush(
         for x in left..right {
             let px = x as f32 + 0.5;
             let py = y as f32 + 0.5;
-            let t = if length > 0.0 {
-                ((px - a[0]) * dx + (py - a[1]) * dy) / length
-            } else {
-                0.0
-            }
-            .clamp(0.0, 1.0);
+            let t = if length > 0.0 { ((px - a[0]) * dx + (py - a[1]) * dy) / length } else { 0.0 }
+                .clamp(0.0, 1.0);
             let d = ((px - a[0] - t * dx).powi(2) + (py - a[1] - t * dy).powi(2)).sqrt();
-            let coverage = if d <= inner {
-                1.0
-            } else {
-                ((r + 0.5 - d) / (r - inner + 0.5)).clamp(0.0, 1.0)
-            };
+            let coverage = if d <= inner { 1.0 } else { ((r + 0.5 - d) / (r - inner + 0.5)).clamp(0.0, 1.0) };
             if coverage > 0.0 {
                 blend(im.get_pixel_mut(x, y), color, coverage);
             }
@@ -129,20 +119,14 @@ pub fn fill(im: &mut RgbaImage, point: [f32; 2], color: [u8; 3], tolerance: u8) 
             left -= 1;
         }
         let mut right = x;
-        while right + 1 < w
-            && !seen[(y * w + right + 1) as usize]
-            && matches(im.get_pixel(right + 1, y))
-        {
+        while right + 1 < w && !seen[(y * w + right + 1) as usize] && matches(im.get_pixel(right + 1, y)) {
             right += 1;
         }
         for xx in left..=right {
             seen[(y * w + xx) as usize] = true;
             im.put_pixel(xx, y, replacement);
         }
-        for yy in [y.checked_sub(1), if y + 1 < h { Some(y + 1) } else { None }]
-            .into_iter()
-            .flatten()
-        {
+        for yy in [y.checked_sub(1), if y + 1 < h { Some(y + 1) } else { None }].into_iter().flatten() {
             let mut span = false;
             for xx in left..=right {
                 let eligible = !seen[(yy * w + xx) as usize] && matches(im.get_pixel(xx, yy));
@@ -166,10 +150,7 @@ pub fn shape(
     let min = [a[0].min(b[0]), a[1].min(b[1])];
     let max = [a[0].max(b[0]), a[1].max(b[1])];
     let center = [(min[0] + max[0]) * 0.5, (min[1] + max[1]) * 0.5];
-    let radii = [
-        ((max[0] - min[0]) * 0.5).max(0.5),
-        ((max[1] - min[1]) * 0.5).max(0.5),
-    ];
+    let radii = [((max[0] - min[0]) * 0.5).max(0.5), ((max[1] - min[1]) * 0.5).max(0.5)];
     let bounds = Bounds::around(min, max, width * 0.5 + 1.0, im);
     for y in bounds.y..bounds.y + bounds.h {
         for x in bounds.x..bounds.x + bounds.w {
@@ -187,7 +168,9 @@ pub fn shape(
             };
             if let Some(fill) = fill {
                 let coverage = (0.5 - distance).clamp(0.0, 1.0);
-                if coverage > 0.0 { blend(im.get_pixel_mut(x, y), fill, coverage); }
+                if coverage > 0.0 {
+                    blend(im.get_pixel_mut(x, y), fill, coverage);
+                }
             }
             let coverage = (width * 0.5 + 0.5 - distance.abs()).clamp(0.0, 1.0);
             if coverage > 0.0 {
@@ -213,10 +196,7 @@ pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<(), 
         return Err("Use a correção localizada em uma área menor.".into());
     }
     let mut mask = RgbaImage::new(bounds.w, bounds.h);
-    let local: Vec<_> = path
-        .iter()
-        .map(|p| [p[0] - bounds.x as f32, p[1] - bounds.y as f32])
-        .collect();
+    let local: Vec<_> = path.iter().map(|p| [p[0] - bounds.x as f32, p[1] - bounds.y as f32]).collect();
     let mut previous = local[0];
     for p in &local {
         brush(&mut mask, previous, *p, diameter, 1.0, [255; 3]);
@@ -224,8 +204,7 @@ pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<(), 
     }
     let w = bounds.w as usize;
     let h = bounds.h as usize;
-    let mut pixels =
-        image::imageops::crop_imm(im, bounds.x, bounds.y, bounds.w, bounds.h).to_image();
+    let mut pixels = image::imageops::crop_imm(im, bounds.x, bounds.y, bounds.w, bounds.h).to_image();
     let mut known: Vec<bool> = mask.pixels().map(|p| p[3] == 0).collect();
     let mut queue = std::collections::VecDeque::new();
     for y in 0..h {
@@ -236,12 +215,7 @@ pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<(), 
         }
     }
     while let Some((x, y)) = queue.pop_front() {
-        for (xx, yy) in [
-            (x.wrapping_sub(1), y),
-            (x + 1, y),
-            (x, y.wrapping_sub(1)),
-            (x, y + 1),
-        ] {
+        for (xx, yy) in [(x.wrapping_sub(1), y), (x + 1, y), (x, y.wrapping_sub(1)), (x, y + 1)] {
             if xx < w && yy < h && !known[yy * w + xx] {
                 let p = *pixels.get_pixel(x as u32, y as u32);
                 pixels.put_pixel(xx as u32, yy as u32, p);
@@ -258,12 +232,7 @@ pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<(), 
                 }
                 let mut sum = [0u32; 4];
                 let mut count = 0;
-                for (xx, yy) in [
-                    (x.wrapping_sub(1), y),
-                    (x + 1, y),
-                    (x, y.wrapping_sub(1)),
-                    (x, y + 1),
-                ] {
+                for (xx, yy) in [(x.wrapping_sub(1), y), (x + 1, y), (x, y.wrapping_sub(1)), (x, y + 1)] {
                     if xx < w && yy < h {
                         let p = pixels.get_pixel(xx as u32, yy as u32);
                         for c in 0..4 {
@@ -284,7 +253,10 @@ pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<(), 
                 let alpha = u32::from(mask.get_pixel(x as u32, y as u32)[3]);
                 let original = im.get_pixel(bounds.x + x as u32, bounds.y + y as u32);
                 let healed = pixels.get_pixel(x as u32, y as u32);
-                let blended = Rgba(std::array::from_fn(|c| ((u32::from(original[c])*(255-alpha) + u32::from(healed[c])*alpha + 127)/255) as u8));
+                let blended = Rgba(std::array::from_fn(|c| {
+                    ((u32::from(original[c]) * (255 - alpha) + u32::from(healed[c]) * alpha + 127) / 255)
+                        as u8
+                }));
                 im.put_pixel(bounds.x + x as u32, bounds.y + y as u32, blended);
             }
         }
@@ -334,8 +306,7 @@ mod tests {
     fn filled_shapes_keep_independent_outline_and_fill_colors() {
         for ellipse in [false, true] {
             let mut image = RgbaImage::new(80, 80);
-            shape(&mut image, [20.5, 20.5], [60.5, 60.5], 4.0,
-                [255, 0, 0], ellipse, Some([0, 0, 255]));
+            shape(&mut image, [20.5, 20.5], [60.5, 60.5], 4.0, [255, 0, 0], ellipse, Some([0, 0, 255]));
             assert_eq!(image.get_pixel(40, 40).0, [0, 0, 255, 255]);
             assert_eq!(image.get_pixel(20, 40).0, [255, 0, 0, 255]);
             assert_eq!(image.get_pixel(0, 0)[3], 0);
@@ -344,26 +315,10 @@ mod tests {
     #[test]
     fn shapes_have_hollow_and_filled_modes() {
         let mut im = RgbaImage::new(40, 40);
-        shape(
-            &mut im,
-            [5.0, 5.0],
-            [35.0, 35.0],
-            2.0,
-            [255; 3],
-            false,
-            None,
-        );
+        shape(&mut im, [5.0, 5.0], [35.0, 35.0], 2.0, [255; 3], false, None);
         assert_eq!(im.get_pixel(20, 20)[3], 0);
         assert!(im.get_pixel(5, 20)[3] > 0);
-        shape(
-            &mut im,
-            [10.0, 10.0],
-            [30.0, 30.0],
-            2.0,
-            [255; 3],
-            true,
-            Some([255; 3]),
-        );
+        shape(&mut im, [10.0, 10.0], [30.0, 30.0], 2.0, [255; 3], true, Some([255; 3]));
         assert_eq!(im.get_pixel(20, 20)[3], 255);
         assert_eq!(im.get_pixel(0, 0)[3], 0);
     }
@@ -380,14 +335,8 @@ pub fn arrow_segments(a: [f32; 2], b: [f32; 2], width: f32) -> Vec<[[f32; 2]; 2]
     let ux = dx / length;
     let uy = dy / length;
     let head = (width * 3.0).max(12.0).min(length * 0.45);
-    let left = [
-        b[0] - ux * head - uy * head * 0.6,
-        b[1] - uy * head + ux * head * 0.6,
-    ];
-    let right = [
-        b[0] - ux * head + uy * head * 0.6,
-        b[1] - uy * head - ux * head * 0.6,
-    ];
+    let left = [b[0] - ux * head - uy * head * 0.6, b[1] - uy * head + ux * head * 0.6];
+    let right = [b[0] - ux * head + uy * head * 0.6, b[1] - uy * head - ux * head * 0.6];
     vec![[a, b], [left, b], [right, b]]
 }
 pub fn arrow(im: &mut RgbaImage, a: [f32; 2], b: [f32; 2], width: f32, color: [u8; 3]) {
@@ -465,21 +414,15 @@ pub fn clone_stamp(
             let x1 = a[0] + dx * t1;
             (
                 (x0.min(x1) - r - 1.0).floor().max(bounds.x as f32) as u32,
-                (x0.max(x1) + r + 1.0)
-                    .ceil()
-                    .min((bounds.x + bounds.w) as f32) as u32,
+                (x0.max(x1) + r + 1.0).ceil().min((bounds.x + bounds.w) as f32) as u32,
             )
         } else {
             (bounds.x, bounds.x + bounds.w)
         };
         for x in left..right {
             let px = x as f32 + 0.5;
-            let t = if length > 0.0 {
-                ((px - a[0]) * dx + (py - a[1]) * dy) / length
-            } else {
-                0.0
-            }
-            .clamp(0.0, 1.0);
+            let t = if length > 0.0 { ((px - a[0]) * dx + (py - a[1]) * dy) / length } else { 0.0 }
+                .clamp(0.0, 1.0);
             let distance = (px - a[0] - t * dx).hypot(py - a[1] - t * dy);
             let coverage = if distance <= inner {
                 1.0
@@ -504,8 +447,7 @@ pub fn clone_stamp(
             let alpha = sa * coverage + da * (1.0 - coverage);
             for c in 0..3 {
                 dest[c] = if alpha > 0.0 {
-                    ((sample[c] as f32 * sa * coverage + dest[c] as f32 * da * (1.0 - coverage))
-                        / alpha)
+                    ((sample[c] as f32 * sa * coverage + dest[c] as f32 * da * (1.0 - coverage)) / alpha)
                         .round() as u8
                 } else {
                     0
@@ -535,38 +477,17 @@ mod stamp_tests {
             }
         }
         let mut target = source.clone();
-        clone_stamp(
-            &mut target,
-            &source,
-            [35.5, 15.5],
-            [40.5, 15.5],
-            [-30.0, 0.0],
-            8.0,
-            1.0,
-        );
+        clone_stamp(&mut target, &source, [35.5, 15.5], [40.5, 15.5], [-30.0, 0.0], 8.0, 1.0);
         assert_eq!(*target.get_pixel(40, 15), Rgba([255, 0, 0, 128]));
         assert_eq!(*source.get_pixel(40, 15), Rgba([0, 0, 255, 255]));
         let before = target.clone();
-        clone_stamp(
-            &mut target,
-            &source,
-            [35.5, 15.5],
-            [40.5, 15.5],
-            [-100.0, 0.0],
-            8.0,
-            1.0,
-        );
+        clone_stamp(&mut target, &source, [35.5, 15.5], [40.5, 15.5], [-100.0, 0.0], 8.0, 1.0);
         assert_eq!(target, before);
     }
 }
 
 /// Cut/copy from a snapshot first, so overlapping destinations are safe.
-pub fn transfer(
-    source: &RgbaImage,
-    c: crate::model::Crop,
-    offset: [i32; 2],
-    copy: bool,
-) -> RgbaImage {
+pub fn transfer(source: &RgbaImage, c: crate::model::Crop, offset: [i32; 2], copy: bool) -> RgbaImage {
     let patch = image::imageops::crop_imm(source, c.x, c.y, c.w, c.h).to_image();
     let mut result = source.clone();
     if !copy {
@@ -594,12 +515,7 @@ mod selection_tests {
         for x in 0..6 {
             source.put_pixel(x, 0, Rgba([x as u8 + 1, 0, 0, 255]));
         }
-        let c = Crop {
-            x: 0,
-            y: 0,
-            w: 3,
-            h: 1,
-        };
+        let c = Crop { x: 0, y: 0, w: 3, h: 1 };
         let moved = transfer(&source, c, [1, 0], false);
         assert_eq!(moved.get_pixel(0, 0)[3], 0);
         assert_eq!(moved.get_pixel(1, 0)[0], 1);
@@ -612,28 +528,12 @@ mod selection_tests {
     #[test]
     fn copy_composites_alpha_and_zero_move_is_identity_for_opaque() {
         let source = RgbaImage::from_pixel(4, 4, Rgba([10, 20, 30, 255]));
-        let c = Crop {
-            x: 0,
-            y: 0,
-            w: 2,
-            h: 2,
-        };
+        let c = Crop { x: 0, y: 0, w: 2, h: 2 };
         assert_eq!(transfer(&source, c, [0, 0], false), source);
         let mut im = source.clone();
         im.put_pixel(0, 0, Rgba([255, 0, 0, 0]));
         assert_eq!(
-            *transfer(
-                &im,
-                Crop {
-                    x: 0,
-                    y: 0,
-                    w: 1,
-                    h: 1
-                },
-                [2, 0],
-                true
-            )
-            .get_pixel(2, 0),
+            *transfer(&im, Crop { x: 0, y: 0, w: 1, h: 1 }, [2, 0], true).get_pixel(2, 0),
             Rgba([10, 20, 30, 255])
         );
     }

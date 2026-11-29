@@ -33,14 +33,8 @@ pub fn shortcut(ui: &mut egui::Ui, text: &str) {
                 segment.clear();
             }
             let (rect, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
-            let points = points(svg)
-                .into_iter()
-                .map(|p| rect.min + p.to_vec2() * (18.0 / 24.0))
-                .collect();
-            ui.painter().add(egui::Shape::line(
-                points,
-                Stroke::new(1.7_f32, ui.visuals().text_color()),
-            ));
+            let points = points(svg).into_iter().map(|p| rect.min + p.to_vec2() * (18.0 / 24.0)).collect();
+            ui.painter().add(egui::Shape::line(points, Stroke::new(1.7_f32, ui.visuals().text_color())));
         } else {
             segment.push(ch);
         }
@@ -58,9 +52,7 @@ mod tests {
         for (_, svg) in ARROWS {
             let p = points(svg);
             assert_eq!(p.len(), 3);
-            assert!(p
-                .iter()
-                .all(|p| p.x >= 0.0 && p.y >= 0.0 && p.x <= 24.0 && p.y <= 24.0));
+            assert!(p.iter().all(|p| p.x >= 0.0 && p.y >= 0.0 && p.x <= 24.0 && p.y <= 24.0));
         }
     }
 }
@@ -69,26 +61,18 @@ mod tests {
 pub fn tool_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> bool {
     let mut clicked = false;
     ui.add_enabled_ui(enabled, |ui| {
-        let (r, response) =
-            ui.allocate_exact_size(Vec2::splat(ui.spacing().interact_size.y), Sense::click());
+        let (r, response) = ui.allocate_exact_size(Vec2::splat(ui.spacing().interact_size.y), Sense::click());
         let v = ui.style().interact(&response);
-        let fade =
-            ui.ctx()
-                .animate_bool_with_time(response.id.with("hover"), response.hovered(), 0.12);
-        ui.painter()
-            .rect_filled(r, 4.0, v.bg_fill.gamma_multiply(0.35 + fade * 0.65));
+        let fade = ui.ctx().animate_bool_with_time(response.id.with("hover"), response.hovered(), 0.12);
+        ui.painter().rect_filled(r, 4.0, v.bg_fill.gamma_multiply(0.35 + fade * 0.65));
         if response.has_focus() {
-            ui.painter()
-                .rect_stroke(r, 4.0, v.bg_stroke, egui::StrokeKind::Inside);
+            ui.painter().rect_stroke(r, 4.0, v.bg_stroke, egui::StrokeKind::Inside);
         }
         let scale = r.width() / 30.0;
         let stroke = Stroke::new((1.7_f32 * scale).max(1.0), v.fg_stroke.color);
         let point = |x: f32, y: f32| r.min + Vec2::new(5.0 + x, 5.0 + y) * scale;
         let line = |points: &[(f32, f32)]| {
-            ui.painter().add(egui::Shape::line(
-                points.iter().map(|&(x, y)| point(x, y)).collect(),
-                stroke,
-            ))
+            ui.painter().add(egui::Shape::line(points.iter().map(|&(x, y)| point(x, y)).collect(), stroke))
         };
         let rect = |x: f32, y: f32, w: f32, h: f32| {
             ui.painter().rect_stroke(
@@ -109,15 +93,7 @@ pub fn tool_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> bool {
                 line(&[(15., 5.), (5., 15.)]);
             }
             "Abrir" => {
-                line(&[
-                    (1., 16.),
-                    (1., 4.),
-                    (8., 4.),
-                    (10., 7.),
-                    (19., 7.),
-                    (16., 16.),
-                    (1., 16.),
-                ]);
+                line(&[(1., 16.), (1., 4.), (8., 4.), (10., 7.), (19., 7.), (16., 16.), (1., 16.)]);
                 line(&[(1., 9.), (17., 9.)]);
             }
             "Salvar" | "Salvar WebP com parâmetros de IA (80%)" => {
@@ -149,8 +125,7 @@ pub fn tool_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> bool {
                 line(&[(x(9.), 4.), (x(3.), 10.), (x(9.), 16.)]);
             }
             "+" | "−" => {
-                ui.painter()
-                    .circle_stroke(point(8., 8.), 6. * scale, stroke);
+                ui.painter().circle_stroke(point(8., 8.), 6. * scale, stroke);
                 line(&[(12., 12.), (18., 18.)]);
                 line(&[(5., 8.), (11., 8.)]);
                 if label == "+" {
@@ -177,17 +152,14 @@ pub fn tool_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> bool {
                 );
             }
             "Informações da imagem" => {
-                ui.painter()
-                    .circle_stroke(point(10., 10.), 8. * scale, stroke);
+                ui.painter().circle_stroke(point(10., 10.), 8. * scale, stroke);
                 line(&[(10., 9.), (10., 15.)]);
-                ui.painter()
-                    .circle_filled(point(10., 5.), scale, v.fg_stroke.color);
+                ui.painter().circle_filled(point(10., 5.), scale, v.fg_stroke.color);
             }
             "Preferências" => {
                 for (x, y) in [(4., 6.), (10., 14.), (16., 9.)] {
                     line(&[(x, 2.), (x, 18.)]);
-                    ui.painter()
-                        .circle_filled(point(x, y), 2.5 * scale, v.bg_fill);
+                    ui.painter().circle_filled(point(x, y), 2.5 * scale, v.bg_fill);
                     ui.painter().circle_stroke(point(x, y), 2.5 * scale, stroke);
                 }
             }
@@ -214,147 +186,271 @@ pub fn tool_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> bool {
 pub fn invert_ratio_button(ui: &mut egui::Ui) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::new(34.0, 28.0), Sense::click());
     let visuals = ui.style().interact(&response);
-    ui.painter().rect(
-        rect,
-        4.0,
-        visuals.bg_fill,
-        visuals.bg_stroke,
-        egui::StrokeKind::Inside,
-    );
+    ui.painter().rect(rect, 4.0, visuals.bg_fill, visuals.bg_stroke, egui::StrokeKind::Inside);
     let stroke = Stroke::new(1.8_f32, visuals.fg_stroke.color);
     let center = rect.center();
     let at = |x, y| center + Vec2::new(x, y);
     for (y, direction) in [(-4.0_f32, 1.0_f32), (4.0_f32, -1.0_f32)] {
         ui.painter().line_segment([at(-9.0, y), at(9.0, y)], stroke);
         let tip = 9.0 * direction;
-        ui.painter()
-            .line_segment([at(tip - 4.0 * direction, y - 3.0), at(tip, y)], stroke);
-        ui.painter()
-            .line_segment([at(tip - 4.0 * direction, y + 3.0), at(tip, y)], stroke);
+        ui.painter().line_segment([at(tip - 4.0 * direction, y - 3.0), at(tip, y)], stroke);
+        ui.painter().line_segment([at(tip - 4.0 * direction, y + 3.0), at(tip, y)], stroke);
     }
     response.on_hover_text(crate::i18n::t("Inverter proporção"))
 }
 
-const PAINT_SVGS:[&str;14]=[
- include_str!("../assets/icons/paint-brush.svg"),include_str!("../assets/icons/paint-bucket.svg"),
- include_str!("../assets/icons/paint-heal.svg"),include_str!("../assets/icons/paint-rectangle.svg"),
- include_str!("../assets/icons/paint-ellipse.svg"),include_str!("../assets/icons/paint-eyedropper.svg"),
- include_str!("../assets/icons/paint-arrow.svg"),include_str!("../assets/icons/paint-clone.svg"),include_str!("../assets/icons/paint-line.svg"),include_str!("../assets/icons/paint-select.svg"),include_str!("../assets/icons/paint-crop.svg"),include_str!("../assets/icons/paint-text.svg"),include_str!("../assets/icons/paint-hand.svg"),include_str!("../assets/icons/paint-remove.svg")];
-struct PaintPath { points:Vec<Pos2>,filled:bool,color:Option<egui::Color32>,width:f32 }
+const PAINT_SVGS: [&str; 14] = [
+    include_str!("../assets/icons/paint-brush.svg"),
+    include_str!("../assets/icons/paint-bucket.svg"),
+    include_str!("../assets/icons/paint-heal.svg"),
+    include_str!("../assets/icons/paint-rectangle.svg"),
+    include_str!("../assets/icons/paint-ellipse.svg"),
+    include_str!("../assets/icons/paint-eyedropper.svg"),
+    include_str!("../assets/icons/paint-arrow.svg"),
+    include_str!("../assets/icons/paint-clone.svg"),
+    include_str!("../assets/icons/paint-line.svg"),
+    include_str!("../assets/icons/paint-select.svg"),
+    include_str!("../assets/icons/paint-crop.svg"),
+    include_str!("../assets/icons/paint-text.svg"),
+    include_str!("../assets/icons/paint-hand.svg"),
+    include_str!("../assets/icons/paint-remove.svg"),
+];
+struct PaintPath {
+    points: Vec<Pos2>,
+    filled: bool,
+    color: Option<egui::Color32>,
+    width: f32,
+}
 fn svg_attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
- let key=format!("{name}=\"");
- let (index,_)=tag.match_indices(&key).find(|(index,_)|*index==0 || tag.as_bytes()[index-1].is_ascii_whitespace())?;
- tag[index+key.len()..].split('"').next()
+    let key = format!("{name}=\"");
+    let (index, _) = tag
+        .match_indices(&key)
+        .find(|(index, _)| *index == 0 || tag.as_bytes()[index - 1].is_ascii_whitespace())?;
+    tag[index + key.len()..].split('"').next()
 }
 /// The line-only SVG path commands used by the toolbar (absolute and relative).
 fn svg_line_paths(data: &str) -> Vec<Vec<Pos2>> {
- let mut tokens=Vec::new();
- let mut number=String::new();
- for ch in data.chars() {
-  if ch.is_ascii_alphabetic() {
-   if !number.is_empty(){tokens.push(std::mem::take(&mut number));}
-   tokens.push(ch.to_string());
-  } else if ch.is_ascii_digit() || ch=='.' || ch=='-' || ch=='+' {
-   if (ch=='-' || ch=='+') && !number.is_empty(){tokens.push(std::mem::take(&mut number));}
-   number.push(ch);
-  } else if !number.is_empty(){tokens.push(std::mem::take(&mut number));}
- }
- if !number.is_empty(){tokens.push(number);}
- let mut result=Vec::new();let mut path=Vec::new();let mut cursor=Pos2::ZERO;
- let mut command='M';let mut index=0;
- while index<tokens.len() {
-  if tokens[index].len()==1 && tokens[index].as_bytes()[0].is_ascii_alphabetic() {
-   command=tokens[index].chars().next().unwrap();index+=1;
-   if matches!(command,'Z'|'z') {
-    if let Some(first)=path.first().copied(){path.push(first);cursor=first;}
-    if path.len()>1{result.push(std::mem::take(&mut path));}
-    continue;
-   }
-  }
-  let relative=command.is_ascii_lowercase();
-  let count=match command.to_ascii_uppercase(){'M'|'L'=>2,'H'|'V'=>1,_=>return Vec::new()};
-  if index+count>tokens.len(){return Vec::new();}
-  let Ok(a)=tokens[index].parse::<f32>() else{return Vec::new()};
-  let b=if count==2{let Ok(b)=tokens[index+1].parse::<f32>() else{return Vec::new()};b}else{0.0};
-  let next=match command.to_ascii_uppercase(){
-   'M'|'L'=>if relative{cursor+Vec2::new(a,b)}else{Pos2::new(a,b)},
-   'H'=>Pos2::new(if relative{cursor.x+a}else{a},cursor.y),
-   _=>Pos2::new(cursor.x,if relative{cursor.y+a}else{a}),
-  };
-  if !next.x.is_finite() || !next.y.is_finite(){return Vec::new();}
-  if matches!(command,'M'|'m') {
-   if path.len()>1{result.push(std::mem::take(&mut path));}else{path.clear();}
-   command=if relative{'l'}else{'L'};
-  }
-  path.push(next);cursor=next;index+=count;
- }
- if path.len()>1{result.push(path);}
- result
+    let mut tokens = Vec::new();
+    let mut number = String::new();
+    for ch in data.chars() {
+        if ch.is_ascii_alphabetic() {
+            if !number.is_empty() {
+                tokens.push(std::mem::take(&mut number));
+            }
+            tokens.push(ch.to_string());
+        } else if ch.is_ascii_digit() || ch == '.' || ch == '-' || ch == '+' {
+            if (ch == '-' || ch == '+') && !number.is_empty() {
+                tokens.push(std::mem::take(&mut number));
+            }
+            number.push(ch);
+        } else if !number.is_empty() {
+            tokens.push(std::mem::take(&mut number));
+        }
+    }
+    if !number.is_empty() {
+        tokens.push(number);
+    }
+    let mut result = Vec::new();
+    let mut path = Vec::new();
+    let mut cursor = Pos2::ZERO;
+    let mut command = 'M';
+    let mut index = 0;
+    while index < tokens.len() {
+        if tokens[index].len() == 1 && tokens[index].as_bytes()[0].is_ascii_alphabetic() {
+            command = tokens[index].chars().next().unwrap();
+            index += 1;
+            if matches!(command, 'Z' | 'z') {
+                if let Some(first) = path.first().copied() {
+                    path.push(first);
+                    cursor = first;
+                }
+                if path.len() > 1 {
+                    result.push(std::mem::take(&mut path));
+                }
+                continue;
+            }
+        }
+        let relative = command.is_ascii_lowercase();
+        let count = match command.to_ascii_uppercase() {
+            'M' | 'L' => 2,
+            'H' | 'V' => 1,
+            _ => return Vec::new(),
+        };
+        if index + count > tokens.len() {
+            return Vec::new();
+        }
+        let Ok(a) = tokens[index].parse::<f32>() else { return Vec::new() };
+        let b = if count == 2 {
+            let Ok(b) = tokens[index + 1].parse::<f32>() else { return Vec::new() };
+            b
+        } else {
+            0.0
+        };
+        let next = match command.to_ascii_uppercase() {
+            'M' | 'L' => {
+                if relative {
+                    cursor + Vec2::new(a, b)
+                } else {
+                    Pos2::new(a, b)
+                }
+            }
+            'H' => Pos2::new(if relative { cursor.x + a } else { a }, cursor.y),
+            _ => Pos2::new(cursor.x, if relative { cursor.y + a } else { a }),
+        };
+        if !next.x.is_finite() || !next.y.is_finite() {
+            return Vec::new();
+        }
+        if matches!(command, 'M' | 'm') {
+            if path.len() > 1 {
+                result.push(std::mem::take(&mut path));
+            } else {
+                path.clear();
+            }
+            command = if relative { 'l' } else { 'L' };
+        }
+        path.push(next);
+        cursor = next;
+        index += count;
+    }
+    if path.len() > 1 {
+        result.push(path);
+    }
+    result
 }
 fn svg_rectangle(tag: &str) -> Option<Vec<Pos2>> {
- let value=|name,default|svg_attribute(tag,name).and_then(|v|v.parse::<f32>().ok()).unwrap_or(default);
- let x=value("x",0.0);let y=value("y",0.0);let w=value("width",0.0);let h=value("height",0.0);
- if ![x,y,w,h].iter().all(|v|v.is_finite()) || w<=0.0 || h<=0.0{return None;}
- let rx=value("rx",value("ry",0.0)).clamp(0.0,w/2.0);
- let ry=value("ry",rx).clamp(0.0,h/2.0);
- let mut outline=Vec::new();
- for (cx,cy,start) in [(x+w-rx,y+ry,-90.0_f32),(x+w-rx,y+h-ry,0.0),(x+rx,y+h-ry,90.0),(x+rx,y+ry,180.0)] {
-  for step in 0..=6 {
-   let angle=(start+step as f32*15.0).to_radians();
-   outline.push(Pos2::new(cx+rx*angle.cos(),cy+ry*angle.sin()));
-  }
- }
- outline.push(outline[0]);Some(outline)
+    let value =
+        |name, default| svg_attribute(tag, name).and_then(|v| v.parse::<f32>().ok()).unwrap_or(default);
+    let x = value("x", 0.0);
+    let y = value("y", 0.0);
+    let w = value("width", 0.0);
+    let h = value("height", 0.0);
+    if ![x, y, w, h].iter().all(|v| v.is_finite()) || w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let rx = value("rx", value("ry", 0.0)).clamp(0.0, w / 2.0);
+    let ry = value("ry", rx).clamp(0.0, h / 2.0);
+    let mut outline = Vec::new();
+    for (cx, cy, start) in [
+        (x + w - rx, y + ry, -90.0_f32),
+        (x + w - rx, y + h - ry, 0.0),
+        (x + rx, y + h - ry, 90.0),
+        (x + rx, y + ry, 180.0),
+    ] {
+        for step in 0..=6 {
+            let angle = (start + step as f32 * 15.0).to_radians();
+            outline.push(Pos2::new(cx + rx * angle.cos(), cy + ry * angle.sin()));
+        }
+    }
+    outline.push(outline[0]);
+    Some(outline)
 }
-fn paint_paths(svg:&str)->Vec<PaintPath>{
- let root=svg.split('<').find(|tag|tag.split_whitespace().next()==Some("svg")).unwrap_or("");
- let inherited_width=svg_attribute(root,"stroke-width").and_then(|v|v.parse::<f32>().ok()).unwrap_or(1.7);
- svg.split('<').filter(|tag|["polygon ","polyline ","path ","rect "].iter().any(|prefix|tag.starts_with(prefix))).flat_map(|tag| {
-  let color=tag.split("=\"#").nth(1).and_then(|value|value.split('"').next())
-   .filter(|value|value.len()==6).and_then(|value|u32::from_str_radix(value,16).ok())
-   .map(|rgb|egui::Color32::from_rgb((rgb>>16) as u8,(rgb>>8) as u8,rgb as u8));
-  let width=tag.split("stroke-width=\"").nth(1).and_then(|value|value.split('"').next())
-   .and_then(|value|value.parse::<f32>().ok()).filter(|width|width.is_finite() && *width>0.0).unwrap_or(inherited_width);
-  let paths=if tag.starts_with("path "){svg_line_paths(svg_attribute(tag,"d").unwrap_or(""))}
-   else if tag.starts_with("rect "){svg_rectangle(tag).into_iter().collect()}
-   else{vec![points(tag)]};
-  paths.into_iter().map(move |points|PaintPath{points,filled:tag.starts_with("polygon "),color,width})
- }).collect()
+fn paint_paths(svg: &str) -> Vec<PaintPath> {
+    let root = svg.split('<').find(|tag| tag.split_whitespace().next() == Some("svg")).unwrap_or("");
+    let inherited_width =
+        svg_attribute(root, "stroke-width").and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.7);
+    svg.split('<')
+        .filter(|tag| {
+            ["polygon ", "polyline ", "path ", "rect "].iter().any(|prefix| tag.starts_with(prefix))
+        })
+        .flat_map(|tag| {
+            let color = tag
+                .split("=\"#")
+                .nth(1)
+                .and_then(|value| value.split('"').next())
+                .filter(|value| value.len() == 6)
+                .and_then(|value| u32::from_str_radix(value, 16).ok())
+                .map(|rgb| egui::Color32::from_rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8));
+            let width = tag
+                .split("stroke-width=\"")
+                .nth(1)
+                .and_then(|value| value.split('"').next())
+                .and_then(|value| value.parse::<f32>().ok())
+                .filter(|width| width.is_finite() && *width > 0.0)
+                .unwrap_or(inherited_width);
+            let paths = if tag.starts_with("path ") {
+                svg_line_paths(svg_attribute(tag, "d").unwrap_or(""))
+            } else if tag.starts_with("rect ") {
+                svg_rectangle(tag).into_iter().collect()
+            } else {
+                vec![points(tag)]
+            };
+            paths.into_iter().map(move |points| PaintPath {
+                points,
+                filled: tag.starts_with("polygon "),
+                color,
+                width,
+            })
+        })
+        .collect()
 }
 /// Cache embedded SVG lines and rounded rectangles once; no bitmap rasterizer.
-pub fn paint_icon(ui:&egui::Ui,rect:egui::Rect,index:usize){
- static PATHS:std::sync::OnceLock<Vec<Vec<PaintPath>>>=std::sync::OnceLock::new();
- let icons=PATHS.get_or_init(||PAINT_SVGS.iter().map(|svg|paint_paths(svg)).collect());
- let scale=rect.width()/24.0;
- for path in &icons[index]{
-  let points=path.points.iter().map(|p|rect.min+p.to_vec2()*scale).collect();
-  let color=path.color.unwrap_or_else(||ui.visuals().text_color());
-  if path.filled{ui.painter().add(egui::Shape::convex_polygon(points,color,Stroke::NONE));}
-  else{ui.painter().add(egui::Shape::line(points,Stroke::new(path.width*scale,color)));}
- }
+pub fn paint_icon(ui: &egui::Ui, rect: egui::Rect, index: usize) {
+    static PATHS: std::sync::OnceLock<Vec<Vec<PaintPath>>> = std::sync::OnceLock::new();
+    let icons = PATHS.get_or_init(|| PAINT_SVGS.iter().map(|svg| paint_paths(svg)).collect());
+    let scale = rect.width() / 24.0;
+    for path in &icons[index] {
+        let points = path.points.iter().map(|p| rect.min + p.to_vec2() * scale).collect();
+        let color = path.color.unwrap_or_else(|| ui.visuals().text_color());
+        if path.filled {
+            ui.painter().add(egui::Shape::convex_polygon(points, color, Stroke::NONE));
+        } else {
+            ui.painter().add(egui::Shape::line(points, Stroke::new(path.width * scale, color)));
+        }
+    }
 }
-#[cfg(test)] mod paint_tests {
- use super::*;
- #[test] fn bold_tool_icons_respect_svg_stroke_width(){
-  assert!(paint_paths(PAINT_SVGS[11]).iter().all(|path|path.width==3.2));
-  for index in [6,8]{assert!(paint_paths(PAINT_SVGS[index]).iter().all(|path|path.width==2.8));}
- }
- #[test] fn all_paint_svg_paths_are_valid(){for svg in PAINT_SVGS {let paths=paint_paths(svg);assert!(!paths.is_empty());for path in paths {assert!(path.points.len()>=2);assert!(path.points.iter().all(|p|p.x>=0.0&&p.x<=24.0&&p.y>=0.0&&p.y<=24.0));}}}
- #[test] fn updated_bandages_keep_lines_dots_and_rounded_rectangles(){
-  let heal=paint_paths(PAINT_SVGS[2]);let remove=paint_paths(PAINT_SVGS[13]);
-  assert_eq!(heal.len(),7);assert_eq!(remove.len(),9);
-  for (a,b) in heal.iter().zip(&remove){
-   assert_eq!(a.width,2.0);assert_eq!(a.points.len(),b.points.len());
-   for (a,b) in a.points.iter().zip(&b.points){assert!((a.x-b.x).abs()<0.001);assert!((b.y-a.y-2.0).abs()<0.001);}
-  }
-  assert_eq!(heal[6].points.first(),heal[6].points.last());
-  assert!(heal[6].points.len()>20);
- }
- #[test] fn svg_paths_handle_relative_commands_and_separate_subpaths(){
-  let paths=svg_line_paths("M2 3h4v5H2z M10 12.01h.01");
-  assert_eq!(paths.len(),2);
-  assert_eq!(paths[0],vec![Pos2::new(2.0,3.0),Pos2::new(6.0,3.0),Pos2::new(6.0,8.0),Pos2::new(2.0,8.0),Pos2::new(2.0,3.0)]);
-  assert!((paths[1][1].x-10.01).abs()<0.001);
-  assert!(svg_line_paths("M1 2 C3 4 5 6 7 8").is_empty());
- }
+#[cfg(test)]
+mod paint_tests {
+    use super::*;
+    #[test]
+    fn bold_tool_icons_respect_svg_stroke_width() {
+        assert!(paint_paths(PAINT_SVGS[11]).iter().all(|path| path.width == 3.2));
+        for index in [6, 8] {
+            assert!(paint_paths(PAINT_SVGS[index]).iter().all(|path| path.width == 2.8));
+        }
+    }
+    #[test]
+    fn all_paint_svg_paths_are_valid() {
+        for svg in PAINT_SVGS {
+            let paths = paint_paths(svg);
+            assert!(!paths.is_empty());
+            for path in paths {
+                assert!(path.points.len() >= 2);
+                assert!(path.points.iter().all(|p| p.x >= 0.0 && p.x <= 24.0 && p.y >= 0.0 && p.y <= 24.0));
+            }
+        }
+    }
+    #[test]
+    fn updated_bandages_keep_lines_dots_and_rounded_rectangles() {
+        let heal = paint_paths(PAINT_SVGS[2]);
+        let remove = paint_paths(PAINT_SVGS[13]);
+        assert_eq!(heal.len(), 7);
+        assert_eq!(remove.len(), 9);
+        for (a, b) in heal.iter().zip(&remove) {
+            assert_eq!(a.width, 2.0);
+            assert_eq!(a.points.len(), b.points.len());
+            for (a, b) in a.points.iter().zip(&b.points) {
+                assert!((a.x - b.x).abs() < 0.001);
+                assert!((b.y - a.y - 2.0).abs() < 0.001);
+            }
+        }
+        assert_eq!(heal[6].points.first(), heal[6].points.last());
+        assert!(heal[6].points.len() > 20);
+    }
+    #[test]
+    fn svg_paths_handle_relative_commands_and_separate_subpaths() {
+        let paths = svg_line_paths("M2 3h4v5H2z M10 12.01h.01");
+        assert_eq!(paths.len(), 2);
+        assert_eq!(
+            paths[0],
+            vec![
+                Pos2::new(2.0, 3.0),
+                Pos2::new(6.0, 3.0),
+                Pos2::new(6.0, 8.0),
+                Pos2::new(2.0, 8.0),
+                Pos2::new(2.0, 3.0)
+            ]
+        );
+        assert!((paths[1][1].x - 10.01).abs() < 0.001);
+        assert!(svg_line_paths("M1 2 C3 4 5 6 7 8").is_empty());
+    }
 }

@@ -10,7 +10,8 @@ fn main() {
     let icon = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("assets/lumeview.ico");
     let comic_icon =
         PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("assets/lumeview-cbz.ico");
-    let image_icon = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("assets/lumeview-image.ico");
+    let image_icon =
+        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("assets/lumeview-image.ico");
     let rc = out.join("lumeview.rc");
     std::fs::write(
         &rc,
@@ -27,11 +28,7 @@ fn main() {
     let status = if gnu {
         Command::new("windres").arg(&rc).arg(&obj).status()
     } else {
-        Command::new("rc.exe")
-            .arg("/nologo")
-            .arg(format!("/fo{}", obj.display()))
-            .arg(&rc)
-            .status()
+        Command::new("rc.exe").arg("/nologo").arg(format!("/fo{}", obj.display())).arg(&rc).status()
     }
     .expect("Windows resource compiler required");
     assert!(status.success());

@@ -43,16 +43,15 @@ pub fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option
         Win32::{
             Foundation::{ERROR_CANCELLED, HWND},
             System::Com::{
-                CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize,
-                CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
+                CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER,
+                COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
             },
             UI::Shell::{
                 Common::COMDLG_FILTERSPEC, FileSaveDialog, IFileDialog, IFileDialogCustomize,
-                IFileDialogEvents, IFileDialogEvents_Impl, IFileSaveDialog,
-                IShellItem, SHCreateItemFromParsingName, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT,
-                FOS_PATHMUSTEXIST, FOS_STRICTFILETYPES, SIGDN_FILESYSPATH, CDCS_ENABLEDVISIBLE,
-                CDCS_INACTIVE, FDE_OVERWRITE_RESPONSE, FDE_SHAREVIOLATION_RESPONSE, FDEOR_DEFAULT,
-                FDESVR_DEFAULT,
+                IFileDialogEvents, IFileDialogEvents_Impl, IFileSaveDialog, IShellItem,
+                SHCreateItemFromParsingName, CDCS_ENABLEDVISIBLE, CDCS_INACTIVE, FDEOR_DEFAULT,
+                FDESVR_DEFAULT, FDE_OVERWRITE_RESPONSE, FDE_SHAREVIOLATION_RESPONSE, FOS_FORCEFILESYSTEM,
+                FOS_OVERWRITEPROMPT, FOS_PATHMUSTEXIST, FOS_STRICTFILETYPES, SIGDN_FILESYSPATH,
             },
         },
     };
@@ -68,11 +67,29 @@ pub fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option
     struct FormatEvents;
 
     impl IFileDialogEvents_Impl for FormatEvents_Impl {
-        fn OnFileOk(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> { Ok(()) }
-        fn OnFolderChanging(&self, _: Option<&IFileDialog>, _: Option<&IShellItem>) -> windows::core::Result<()> { Ok(()) }
-        fn OnFolderChange(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> { Ok(()) }
-        fn OnSelectionChange(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> { Ok(()) }
-        fn OnShareViolation(&self, _: Option<&IFileDialog>, _: Option<&IShellItem>) -> windows::core::Result<FDE_SHAREVIOLATION_RESPONSE> { Ok(FDESVR_DEFAULT) }
+        fn OnFileOk(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> {
+            Ok(())
+        }
+        fn OnFolderChanging(
+            &self,
+            _: Option<&IFileDialog>,
+            _: Option<&IShellItem>,
+        ) -> windows::core::Result<()> {
+            Ok(())
+        }
+        fn OnFolderChange(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> {
+            Ok(())
+        }
+        fn OnSelectionChange(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> {
+            Ok(())
+        }
+        fn OnShareViolation(
+            &self,
+            _: Option<&IFileDialog>,
+            _: Option<&IShellItem>,
+        ) -> windows::core::Result<FDE_SHAREVIOLATION_RESPONSE> {
+            Ok(FDESVR_DEFAULT)
+        }
         fn OnTypeChange(&self, dialog: Option<&IFileDialog>) -> windows::core::Result<()> {
             if let Some(dialog) = dialog {
                 let custom = dialog.cast()?;
@@ -81,7 +98,13 @@ pub fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option
             }
             Ok(())
         }
-        fn OnOverwrite(&self, _: Option<&IFileDialog>, _: Option<&IShellItem>) -> windows::core::Result<FDE_OVERWRITE_RESPONSE> { Ok(FDEOR_DEFAULT) }
+        fn OnOverwrite(
+            &self,
+            _: Option<&IFileDialog>,
+            _: Option<&IShellItem>,
+        ) -> windows::core::Result<FDE_OVERWRITE_RESPONSE> {
+            Ok(FDEOR_DEFAULT)
+        }
     }
 
     struct Apartment;
@@ -97,8 +120,7 @@ pub fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option
         unsafe {
             CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE).ok()?;
             let _apartment = Apartment;
-            let dialog: IFileSaveDialog =
-                CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER)?;
+            let dialog: IFileSaveDialog = CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER)?;
             dialog.SetOptions(
                 FOS_FORCEFILESYSTEM | FOS_OVERWRITEPROMPT | FOS_PATHMUSTEXIST | FOS_STRICTFILETYPES,
             )?;
@@ -130,11 +152,7 @@ pub fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option
                 .and_then(Path::file_stem)
                 .filter(|s| !s.is_empty())
                 .unwrap_or(std::ffi::OsStr::new("LumeView"));
-            dialog.SetFileName(&HSTRING::from(format!(
-                "{}.{}",
-                stem.to_string_lossy(),
-                format.ext()
-            )))?;
+            dialog.SetFileName(&HSTRING::from(format!("{}.{}", stem.to_string_lossy(), format.ext())))?;
             if let Some(parent) = path.and_then(Path::parent).filter(|p| p.is_dir()) {
                 let folder: IShellItem =
                     SHCreateItemFromParsingName(&HSTRING::from(parent.as_os_str()), None)?;
@@ -174,20 +192,16 @@ pub fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option
             CoTaskMemFree(Some(name.0.cast()));
             let path = PathBuf::from(value?);
             let selected = selected_format(dialog.GetFileTypeIndex()?);
-            let actual = match path
-                .extension()
-                .and_then(|s| s.to_str())
-                .map(str::to_ascii_lowercase)
-                .as_deref()
-            {
-                Some("jpg" | "jpeg") => Format::Jpeg,
-                Some("png") => Format::Png,
-                Some("webp") => Format::Webp,
-                Some("jxl") => Format::Jxl,
-                _ => selected,
-            };
-            let preserve_metadata = source_present
-                && custom.GetCheckButtonState(PRESERVE_METADATA)?.as_bool();
+            let actual =
+                match path.extension().and_then(|s| s.to_str()).map(str::to_ascii_lowercase).as_deref() {
+                    Some("jpg" | "jpeg") => Format::Jpeg,
+                    Some("png") => Format::Png,
+                    Some("webp") => Format::Webp,
+                    Some("jxl") => Format::Jxl,
+                    _ => selected,
+                };
+            let preserve_metadata =
+                source_present && custom.GetCheckButtonState(PRESERVE_METADATA)?.as_bool();
             let quality = if actual == Format::Png {
                 None
             } else {
@@ -200,11 +214,7 @@ pub fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option
     run().map_err(|error| error.to_string())
 }
 #[cfg(not(windows))]
-pub fn choose(
-    _path: Option<&Path>,
-    _format: Format,
-    _quality: u8,
-) -> Result<Option<Choice>, String> {
+pub fn choose(_path: Option<&Path>, _format: Format, _quality: u8) -> Result<Option<Choice>, String> {
     Ok(None)
 }
 #[cfg(test)]

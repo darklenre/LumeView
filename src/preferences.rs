@@ -19,11 +19,19 @@ fn color_control(ui: &mut egui::Ui, label: &str, color: &mut [u8; 3], swatch: bo
         };
         #[cfg(windows)]
         let response = if swatch {
-            let accessible_label=if label.is_empty(){crate::i18n::t("Cor")}else{label.to_owned()};
-            let response = ui.add_sized([22.0,22.0],egui::Button::new("").fill(preview)
-                .stroke(egui::Stroke::new(1.0_f32,ui.visuals().widgets.noninteractive.fg_stroke.color)));
-            response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button,ui.is_enabled(),&accessible_label));
-            if !label.is_empty(){ui.label(label);}
+            let accessible_label = if label.is_empty() { crate::i18n::t("Cor") } else { label.to_owned() };
+            let response = ui.add_sized(
+                [22.0, 22.0],
+                egui::Button::new("")
+                    .fill(preview)
+                    .stroke(egui::Stroke::new(1.0_f32, ui.visuals().widgets.noninteractive.fg_stroke.color)),
+            );
+            response.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), &accessible_label)
+            });
+            if !label.is_empty() {
+                ui.label(label);
+            }
             response.on_hover_text(accessible_label)
         } else {
             ui.add(egui::Button::new(egui::RichText::new(label).color(text)).fill(preview))
@@ -42,18 +50,17 @@ fn color_control(ui: &mut egui::Ui, label: &str, color: &mut [u8; 3], swatch: bo
             dialog.lpCustColors = custom.as_mut_ptr();
             dialog.Flags = CC_FULLOPEN | CC_RGBINIT;
             if unsafe { ChooseColorW(&mut dialog) } != 0 {
-                *color = [
-                    dialog.rgbResult as u8,
-                    (dialog.rgbResult >> 8) as u8,
-                    (dialog.rgbResult >> 16) as u8,
-                ];
+                *color =
+                    [dialog.rgbResult as u8, (dialog.rgbResult >> 8) as u8, (dialog.rgbResult >> 16) as u8];
             }
         }
         #[cfg(not(windows))]
         {
             let _ = swatch;
             ui.color_edit_button_srgb(color);
-            if !label.is_empty(){ui.label(label);}
+            if !label.is_empty() {
+                ui.label(label);
+            }
         }
     });
 }

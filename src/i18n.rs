@@ -32,16 +32,25 @@ pub fn system_language() -> Language {
         let mut locale = [0u16; 85];
         let length = unsafe {
             use windows_sys::Win32::Globalization::{GetUserDefaultUILanguage, LCIDToLocaleName};
-            LCIDToLocaleName(u32::from(GetUserDefaultUILanguage()), locale.as_mut_ptr(), locale.len() as i32, 0)
+            LCIDToLocaleName(
+                u32::from(GetUserDefaultUILanguage()),
+                locale.as_mut_ptr(),
+                locale.len() as i32,
+                0,
+            )
         };
-        if length > 1 { return language_for_locale(&String::from_utf16_lossy(&locale[..length as usize - 1])); }
+        if length > 1 {
+            return language_for_locale(&String::from_utf16_lossy(&locale[..length as usize - 1]));
+        }
     }
     #[cfg(not(windows))]
     {
         // POSIX precedence: LC_ALL overrides LC_MESSAGES, which overrides LANG. "C"/"POSIX" mean no preference.
         for name in ["LC_ALL", "LC_MESSAGES", "LANG"] {
             if let Some(value) = std::env::var(name).ok().filter(|v| !v.is_empty()) {
-                if value == "C" || value == "POSIX" || value.starts_with("C.") { break; }
+                if value == "C" || value == "POSIX" || value.starts_with("C.") {
+                    break;
+                }
                 return language_for_locale(&value);
             }
         }
@@ -70,17 +79,34 @@ mod locale_tests {
 pub fn t(text: &str) -> String {
     let text = text.trim_end_matches("...").trim_end_matches('…');
     let language = LANGUAGE.get();
-    if language == Language::Portuguese { return text.to_owned(); }
+    if language == Language::Portuguese {
+        return text.to_owned();
+    }
     let value = english(text);
-    if language == Language::English { return value; }
-    static TRANSLATIONS: std::sync::OnceLock<std::collections::HashMap<String, [String; 3]>> = std::sync::OnceLock::new();
-    let translations = TRANSLATIONS.get_or_init(|| serde_json::from_str(include_str!("translations.json")).expect("Valid translations"));
+    if language == Language::English {
+        return value;
+    }
+    static TRANSLATIONS: std::sync::OnceLock<std::collections::HashMap<String, [String; 3]>> =
+        std::sync::OnceLock::new();
+    let translations = TRANSLATIONS
+        .get_or_init(|| serde_json::from_str(include_str!("translations.json")).expect("Valid translations"));
     // translations.json maps each English text to [Spanish, French, Italian].
-    let index = match language { Language::Spanish => 0, Language::French => 1, _ => 2 };
+    let index = match language {
+        Language::Spanish => 0,
+        Language::French => 1,
+        _ => 2,
+    };
     let translate = |key: &str| translations.get(key).map(|v| v[index].as_str());
-    if let Some(translated) = translate(&value) { return translated.to_owned(); }
+    if let Some(translated) = translate(&value) {
+        return translated.to_owned();
+    }
     if let Some(rest) = value.strip_prefix("Export ") {
-        return format!("{} {}", translate("Export").unwrap(), rest.replace("Qlt", translate("Qlt").unwrap()).replace("lossless", translate("lossless").unwrap()));
+        return format!(
+            "{} {}",
+            translate("Export").unwrap(),
+            rest.replace("Qlt", translate("Qlt").unwrap())
+                .replace("lossless", translate("lossless").unwrap())
+        );
     }
     if let Some(rest) = value.strip_prefix("Selection saved: ") {
         return format!("{}: {rest}", translate("Selection saved").unwrap());
@@ -88,11 +114,14 @@ pub fn t(text: &str) -> String {
     if let Some(rest) = value.strip_prefix("Manual zoom") {
         return format!("{}{rest}", translate("Manual zoom").unwrap());
     }
-    value.replace(" · lossless JPEG · aspect ratio ", match language {
-        Language::Spanish => " · JPEG sin pérdidas · proporción ",
-        Language::French => " · JPEG sans perte · rapport ",
-        _ => " · JPEG senza perdita · proporzioni ",
-    })
+    value.replace(
+        " · lossless JPEG · aspect ratio ",
+        match language {
+            Language::Spanish => " · JPEG sin pérdidas · proporción ",
+            Language::French => " · JPEG sans perte · rapport ",
+            _ => " · JPEG senza perdita · proporzioni ",
+        },
+    )
 }
 
 fn english(text: &str) -> String {
@@ -526,20 +555,14 @@ fn english(text: &str) -> String {
             "Drop a file here • Ctrl+O open • Ctrl+V paste",
         ),
     ];
-    if let Some((_, english)) = pairs
-        .iter()
-        .find(|(pt, _)| pt.trim_end_matches('…') == text)
-    {
+    if let Some((_, english)) = pairs.iter().find(|(pt, _)| pt.trim_end_matches('…') == text) {
         return english.trim_end_matches('…').to_owned();
     }
     if let Some(label) = text.strip_suffix('…') {
         return format!("{}…", t(label));
     }
     if let Some(rest) = text.strip_prefix("Exportar ") {
-        return format!(
-            "Export {}",
-            rest.replace("Qld", "Qlt").replace("sem perdas", "lossless")
-        );
+        return format!("Export {}", rest.replace("Qld", "Qlt").replace("sem perdas", "lossless"));
     }
     if let Some(rest) = text.strip_prefix("Recorte salvo: ") {
         return format!("Selection saved: {rest}");
@@ -548,10 +571,7 @@ fn english(text: &str) -> String {
         return format!("Manual zoom{rest}");
     }
     if text.contains(" · JPEG sem perdas · proporção ") {
-        return text.replace(
-            " · JPEG sem perdas · proporção ",
-            " · lossless JPEG · aspect ratio ",
-        );
+        return text.replace(" · JPEG sem perdas · proporção ", " · lossless JPEG · aspect ratio ");
     }
     text.to_owned()
 }
@@ -571,7 +591,10 @@ mod tests {
         set_language(Language::French);
         assert_eq!(t("Arquivo"), "Fichier");
         assert_eq!(t("Exportar WebP (Qld 80%)"), "Exporter WebP (Qual. 80%)");
-        assert_eq!(t("Não há uma imagem na área de transferência."), "Le presse-papiers ne contient aucune image.");
+        assert_eq!(
+            t("Não há uma imagem na área de transferência."),
+            "Le presse-papiers ne contient aucune image."
+        );
         for language in [Language::Spanish, Language::French] {
             let saved = serde_json::to_string(&language).unwrap();
             assert!(serde_json::from_str::<Language>(&saved).unwrap() == language);
@@ -579,7 +602,9 @@ mod tests {
         assert_eq!(t("Excluir arquivo"), "Supprimer le fichier");
         assert_eq!(t("Imagens"), "Images");
         set_language(Language::English);
-        for (source, english) in [("Renomear arquivo", "Rename file"), ("LumeView · Atalhos", "LumeView · Shortcuts")] {
+        for (source, english) in
+            [("Renomear arquivo", "Rename file"), ("LumeView · Atalhos", "LumeView · Shortcuts")]
+        {
             assert_eq!(t(source), english);
         }
         set_language(Language::Italian);
