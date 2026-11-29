@@ -21,13 +21,14 @@ fn solve(mut matrix: [[f64;3];3],mut values: [[f64;4];3]) -> Option<[[f64;4];3]>
         if matrix[pivot][column].abs()<1e-10 { return None; }
         matrix.swap(column,pivot);values.swap(column,pivot);
         let divisor = matrix[column][column];
-        for j in column..3 { matrix[column][j]/=divisor; }
-        for c in 0..4 { values[column][c]/=divisor; }
+        for value in &mut matrix[column][column..3] { *value/=divisor; }
+        for value in &mut values[column] { *value/=divisor; }
         for row in 0..3 {
             if row==column {continue;}
             let factor=matrix[row][column];
-            for j in column..3 {matrix[row][j]-=factor*matrix[column][j];}
-            for c in 0..4 {values[row][c]-=factor*values[column][c];}
+            let (pivot_row,pivot_values)=(matrix[column],values[column]);
+            for (value,pivot) in matrix[row][column..3].iter_mut().zip(&pivot_row[column..3]) {*value-=factor*pivot;}
+            for (value,pivot) in values[row].iter_mut().zip(&pivot_values) {*value-=factor*pivot;}
         }
     }
     Some(values)

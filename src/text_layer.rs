@@ -345,6 +345,7 @@ impl TextLayer {
             }
         }
     }
+    #[allow(clippy::too_many_arguments)]
     pub fn canvas(
         &mut self,
         ctx: &egui::Context,

@@ -63,7 +63,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("animated.gif");
         let mut encoder = image::codecs::gif::GifEncoder::new(std::fs::File::create(&path).unwrap());
-        encoder.encode_frames([image::Frame::from_parts(RgbaImage::from_pixel(2,2,image::Rgba([255,0,0,255])),0,0,image::Delay::from_numer_denom_ms(100,1)),image::Frame::from_parts(RgbaImage::from_pixel(2,2,image::Rgba([0,255,0,255])),0,0,image::Delay::from_numer_denom_ms(200,1))].into_iter()).unwrap();
+        encoder.encode_frames([image::Frame::from_parts(RgbaImage::from_pixel(2,2,image::Rgba([255,0,0,255])),0,0,image::Delay::from_numer_denom_ms(100,1)),image::Frame::from_parts(RgbaImage::from_pixel(2,2,image::Rgba([0,255,0,255])),0,0,image::Delay::from_numer_denom_ms(200,1))]).unwrap();
         drop(encoder);
         let a = load(&path).unwrap();
         assert_eq!(a.frames.len(),2);

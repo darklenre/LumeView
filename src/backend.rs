@@ -558,6 +558,7 @@ pub fn save_lossless_crop(path: &Path, crop: Crop) -> Result<PathBuf> {
 }
 
 #[cfg(test)]
+#[allow(clippy::items_after_test_module)]
 mod tests {
     use super::*;
     #[cfg(unix)]

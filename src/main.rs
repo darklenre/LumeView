@@ -1547,6 +1547,7 @@ impl App {
             Err(e) => self.fail(e),
         }
     }
+    #[allow(clippy::too_many_arguments)]
     fn start_batch(&mut self, files: Vec<PathBuf>, dest: PathBuf, format: Format, quality: u8, resize: Option<batch::Resize>, naming: Option<batch::Naming>, convert: bool, preserve_ai: bool) {
         if files.is_empty() {
             return;
@@ -1672,7 +1673,7 @@ impl App {
                 continue;
             }
             if key==Key::F12 && !m.ctrl && !m.alt && !m.shift && !repeat {
-                if !self.busy && self.editor.start.is_none(){self.editor.enabled=!self.editor.enabled;}
+                if !self.busy && self.editor.start.is_none(){self.editor.enabled = !self.editor.enabled;}
                 continue;
             }
             if ctx.wants_keyboard_input() {
@@ -2194,7 +2195,7 @@ impl App {
                                 }
                             });
                             ui.menu_button(t("Exibir"), |ui| {
-                                if self.animation.is_some() { if ui.checkbox(&mut self.animation_paused,t("Pausar animação GIF")).changed() {self.animation_loops=0;} }
+                                if self.animation.is_some() && ui.checkbox(&mut self.animation_paused,t("Pausar animação GIF")).changed() {self.animation_loops=0;}
                                 ui.checkbox(
                                     &mut self.settings.show_toolbar,
                                     t("Barra de ferramentas"),
@@ -2443,6 +2444,7 @@ impl App {
             });
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn paint_input(&mut self,ctx:&egui::Context,ui:&egui::Ui,response:&egui::Response,shown:Rect,source_shown:Rect,sx:f32,sy:f32) {
         if self.busy || self.loading.is_some() || self.dialog.is_some() || self.error.is_some(){return;}
         if self.editor.tool == paint::Tool::Hand {
@@ -2896,7 +2898,7 @@ impl App {
                         i.consume_key(egui::Modifiers::NONE,Key::Tab)||i.consume_key(egui::Modifiers::SHIFT,Key::Tab)
                         ||i.consume_key(egui::Modifiers::NONE,Key::ArrowLeft)||i.consume_key(egui::Modifiers::NONE,Key::ArrowRight),
                         i.consume_key(egui::Modifiers::NONE,Key::Enter)));
-                    if switch {*close_selected=!*close_selected;}
+                    if switch {*close_selected = !*close_selected;}
                     ui.horizontal(|ui| {
                         let wait=ui.button(t("Aguardar"));
                         if !*close_selected {wait.request_focus();}

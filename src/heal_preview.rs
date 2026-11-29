@@ -54,6 +54,7 @@ impl Preview {
         self.processed = path.len();
         dirty
     }
+    #[allow(clippy::too_many_arguments)]
     pub fn paint(&mut self, ctx: &egui::Context, painter: &egui::Painter, path: &[[f32;2]],
         diameter: f32, dimensions: (u32,u32), source: Rect, shown: Rect, scale: Vec2,
         rotation: crate::view_rotation::Rotation) {
@@ -106,6 +107,6 @@ mod tests {
         assert_eq!(tile.get_pixel(30,30)[3],255);
         assert_eq!(tile.get_pixel(39,39)[3],0);
         assert!(tile.get_pixel(40,30)[3]>0);
-        assert!(OPACITY>0 && OPACITY<255);
+        const _: () = assert!(OPACITY>0 && OPACITY<255);
     }
 }

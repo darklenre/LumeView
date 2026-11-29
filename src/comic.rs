@@ -208,6 +208,7 @@ mod tests {
         assert!(!book.pages[0].exists());
     }
     #[test]
+    #[allow(clippy::single_element_loop)]
     fn zip_pages_are_lazy_cached_and_naturally_sorted() {
         for name in ["sample.cbz"] {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

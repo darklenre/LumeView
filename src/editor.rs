@@ -446,6 +446,7 @@ pub struct Floating {
     pub grab: Option<([f32; 2], [i32; 2])>,
 }
 impl Editor {
+    #[allow(clippy::too_many_arguments)]
     pub fn selection_input(
         &mut self,
         ctx: &egui::Context,
