@@ -23,7 +23,6 @@ mod paint;
 mod panorama;
 mod platform;
 mod preferences;
-#[cfg(not(windows))]
 mod publish;
 mod remove;
 mod save_dialog;
