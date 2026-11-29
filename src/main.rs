@@ -34,7 +34,9 @@ mod tiles;
 mod ui_fonts;
 mod view_rotation;
 use app::{
-    dialogs::{Delete, Dialog, GoTo, ManualRatio, PendingAction, Rename, Resize, Unsaved},
+    dialogs::{
+        Batch, Delete, Dialog, GoTo, ManualRatio, Panorama, PendingAction, Rename, Resize, SaveAs, Unsaved,
+    },
     messages::Message,
     settings::{SettingsPage, TOOLBAR_BUTTON_SIZE},
     ui::widgets::{human_bytes, item, key_number, tool_button},
@@ -324,8 +326,12 @@ impl App {
         if self.confirm_abandon(PendingAction::Panorama) {
             return;
         }
-        self.feedback.dialog =
-            Some(Dialog::Panorama { files: Vec::new(), vertical: false, gap: "0".into(), color: [0, 0, 0] });
+        self.feedback.dialog = Some(Dialog::Panorama(Panorama {
+            files: Vec::new(),
+            vertical: false,
+            gap: "0".into(),
+            color: [0, 0, 0],
+        }));
     }
     fn dimensions(&self) -> (u32, u32) {
         self.document.image.as_ref().map(|i| i.dimensions()).unwrap_or((1, 1))
@@ -662,7 +668,7 @@ impl App {
             return;
         }
         self.feedback.dialog =
-            Some(Dialog::SaveAs { format, quality: last_quality, preserve_metadata: false });
+            Some(Dialog::SaveAs(SaveAs { format, quality: last_quality, preserve_metadata: false }));
     }
 
     fn export_dialog(&mut self, format: Format) {
@@ -1523,7 +1529,7 @@ impl App {
                                     }
                                 });
                                 if item(ui, "Converter em lote", "") {
-                                    self.feedback.dialog = Some(Dialog::Batch {
+                                    self.feedback.dialog = Some(Dialog::Batch(Batch {
                                         files: vec![],
                                         dest: self
                                             .document
@@ -1546,7 +1552,7 @@ impl App {
                                         start: "1".into(),
                                         convert: true,
                                         preserve_ai: false,
-                                    });
+                                    }));
                                 }
                                 ui.separator();
                                 if item(ui, "Mover arquivo", "F7") {
