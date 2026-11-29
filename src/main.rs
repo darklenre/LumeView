@@ -22,6 +22,7 @@ mod model;
 mod paint;
 mod panorama;
 mod parent_window;
+mod platform;
 mod preferences;
 #[cfg(not(windows))]
 mod print;

@@ -1,4 +1,6 @@
 //! Floating text uses one supersampled raster for both preview and final compositing.
+#[cfg(not(windows))]
+use crate::platform::fontconfig;
 use crate::{i18n::t, preferences};
 use ab_glyph::{point, Font, FontArc, ScaleFont};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
@@ -29,23 +31,11 @@ pub fn fonts() -> Vec<(String, PathBuf)> {
 /// (Debian: truetype/dejavu, Arch: TTF or noto), so fixed paths are only a fallback.
 #[cfg(not(windows))]
 fn unix_fonts() -> Vec<(String, PathBuf)> {
-    let loadable = |path: &std::path::Path| {
-        path.extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| ["ttf", "otf", "ttc"].contains(&e.to_ascii_lowercase().as_str()))
-    };
     let mut fonts: Vec<(String, PathBuf)> = Vec::new();
     for generic in ["sans-serif", "serif", "monospace"] {
-        let Ok(output) =
-            std::process::Command::new("fc-match").args(["-f", "%{family[0]}\n%{file}", generic]).output()
-        else {
-            break;
-        };
-        let text = String::from_utf8_lossy(&output.stdout);
-        if let Some((family, file)) = text.split_once('\n') {
-            let path = PathBuf::from(file.trim());
-            if output.status.success() && loadable(&path) && !fonts.iter().any(|(_, p)| *p == path) {
-                fonts.push((family.trim().to_owned(), path));
+        if let Some(font) = fontconfig::best_match(generic) {
+            if !fonts.iter().any(|(_, p)| *p == font.path) {
+                fonts.push((font.family, font.path));
             }
         }
     }
