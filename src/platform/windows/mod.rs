@@ -1,6 +1,9 @@
 //! Windows: Win32 locale, fonts directory, Win32 windows.
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-use std::path::PathBuf;
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 /// Platform name for diagnostics.
 #[allow(dead_code)]
@@ -45,4 +48,22 @@ pub fn file_dialog() -> rfd::FileDialog {
 pub fn supports_file_drop(window: &impl HasWindowHandle) -> bool {
     let _ = window;
     true
+}
+
+/// Child processes start without a console window.
+pub fn hide_console(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+}
+
+/// Move a file without replacing an existing target.
+pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    let from: Vec<u16> = source.as_os_str().encode_wide().chain(Some(0)).collect();
+    let to: Vec<u16> = target.as_os_str().encode_wide().chain(Some(0)).collect();
+    // Unlike std::fs::rename, MoveFileW refuses to overwrite an existing file.
+    if unsafe { windows_sys::Win32::Storage::FileSystem::MoveFileW(from.as_ptr(), to.as_ptr()) } == 0 {
+        return Err(std::io::Error::last_os_error().to_string());
+    }
+    Ok(())
 }

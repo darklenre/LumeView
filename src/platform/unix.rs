@@ -2,7 +2,10 @@
 use super::fontconfig;
 pub use super::parent_window::{file_dialog, remember_parent};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use std::path::PathBuf;
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 /// Platform name for diagnostics.
 #[allow(dead_code)]
@@ -70,6 +73,24 @@ pub fn fallback_ui_fonts() -> Vec<(PathBuf, u32)> {
         }
     }
     fonts
+}
+
+/// Child processes need no console handling outside Windows.
+pub fn hide_console(command: &mut Command) {
+    let _ = command;
+}
+
+/// Move a file without replacing an existing target. A byte-identical copy is published next to
+/// the target with the source permissions, then the source is removed.
+pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Result<()> {
+    let temporary = crate::publish::stage_in(source.parent().unwrap_or(Path::new(".")), "")?;
+    std::fs::copy(source, temporary.path()).map_err(|e| e.to_string())?;
+    let permissions = std::fs::metadata(source).ok().map(|m| m.permissions());
+    crate::publish::publish(temporary, target, crate::publish::Collision::Refuse)?;
+    if let Some(permissions) = permissions {
+        let _ = std::fs::set_permissions(target, permissions);
+    }
+    std::fs::remove_file(source).map_err(|e| e.to_string())
 }
 
 /// winit 0.30 implements file drag and drop on X11 but not on Wayland.

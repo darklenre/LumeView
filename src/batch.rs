@@ -42,30 +42,8 @@ pub fn rename_file(source: &Path, name: &str) -> backend::Result<PathBuf> {
     if source == target {
         return Ok(target);
     }
-    #[cfg(windows)]
-    {
-        use std::os::windows::ffi::OsStrExt;
-        let from: Vec<u16> = source.as_os_str().encode_wide().chain(Some(0)).collect();
-        let to: Vec<u16> = target.as_os_str().encode_wide().chain(Some(0)).collect();
-        // Unlike std::fs::rename, MoveFileW refuses to overwrite an existing file.
-        if unsafe { windows_sys::Win32::Storage::FileSystem::MoveFileW(from.as_ptr(), to.as_ptr()) } == 0 {
-            return Err(std::io::Error::last_os_error().to_string());
-        }
-        Ok(target)
-    }
-    #[cfg(not(windows))]
-    {
-        // Publish a byte-identical copy without replacing any existing destination.
-        let temporary = crate::publish::stage_in(source.parent().unwrap_or(Path::new(".")), "")?;
-        std::fs::copy(source, temporary.path()).map_err(|e| e.to_string())?;
-        let permissions = std::fs::metadata(source).ok().map(|m| m.permissions());
-        crate::publish::publish(temporary, &target, crate::publish::Collision::Refuse)?;
-        if let Some(permissions) = permissions {
-            let _ = std::fs::set_permissions(&target, permissions);
-        }
-        std::fs::remove_file(source).map_err(|e| e.to_string())?;
-        Ok(target)
-    }
+    crate::platform::move_file_no_clobber(source, &target)?;
+    Ok(target)
 }
 pub fn export_resized_original(
     pixels: &image::RgbaImage,

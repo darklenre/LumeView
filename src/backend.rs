@@ -37,7 +37,7 @@ pub fn tool(name: &str) -> PathBuf {
         return path.into();
     }
     let exe = std::env::current_exe().unwrap_or_default();
-    let filename = if cfg!(windows) { format!("{name}.exe") } else { name.to_owned() };
+    let filename = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     for base in [exe.parent().unwrap_or(Path::new(".")).to_owned(), PathBuf::from(env!("CARGO_MANIFEST_DIR"))]
     {
         for relative in [format!("tools/{name}/{filename}"), format!("tools/{filename}")] {
@@ -57,13 +57,8 @@ pub fn tool(name: &str) -> PathBuf {
 }
 
 pub(crate) fn command(name: &str) -> Command {
-    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut c = Command::new(tool(name));
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        c.creation_flags(0x08000000); // CREATE_NO_WINDOW
-    }
+    crate::platform::hide_console(&mut c);
     c
 }
 
