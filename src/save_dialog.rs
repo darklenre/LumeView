@@ -1,18 +1,21 @@
-//! Windows Save As with native format filters and an inline quality selector.
+//! Windows Save As with native format filters and a single quality selector.
 use crate::backend::Format;
 use std::path::{Path, PathBuf};
 pub struct Choice {
     pub path: PathBuf,
     pub format: Format,
-    pub quality: u8,
+    pub quality: Option<u8>,
     pub preserve_metadata: bool,
 }
-pub const QUALITY_PRESETS: [u8; 4] = [60, 75, 80, 90];
 
-pub fn parse_quality(text: &str) -> Option<u8> {
-    let text = text.trim();
-    let number = text.strip_suffix('%').unwrap_or(text).trim().parse().ok()?;
-    (1..=100).contains(&number).then_some(number)
+pub const QUALITY_PRESETS: [u8; 5] = [90, 80, 75, 60, 100];
+pub const DEFAULT_QUALITY: u8 = 80;
+
+pub fn quality_label(quality: u8) -> String {
+    match quality {
+        100 => format!("100% · {}", crate::i18n::t("Sem perdas (WebP / JPEG XL)")),
+        value => format!("{value}%"),
+    }
 }
 
 fn selected_format(index: u32) -> Format {
@@ -32,7 +35,7 @@ fn format_index(format: Format) -> u32 {
     }
 }
 #[cfg(windows)]
-pub fn choose(path: Option<&Path>, format: Format, quality_for: impl Fn(Format) -> u8) -> Result<Option<Choice>, String> {
+pub fn choose(path: Option<&Path>, format: Format, quality: u8) -> Result<Option<Choice>, String> {
     use windows::{
         core::{Interface, HSTRING, PCWSTR},
         Win32::{
@@ -42,12 +45,43 @@ pub fn choose(path: Option<&Path>, format: Format, quality_for: impl Fn(Format) 
                 CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
             },
             UI::Shell::{
-                Common::COMDLG_FILTERSPEC, FileSaveDialog, IFileDialogCustomize, IFileSaveDialog,
+                Common::COMDLG_FILTERSPEC, FileSaveDialog, IFileDialog, IFileDialogCustomize,
+                IFileDialogEvents, IFileDialogEvents_Impl, IFileSaveDialog,
                 IShellItem, SHCreateItemFromParsingName, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT,
-                FOS_PATHMUSTEXIST, FOS_STRICTFILETYPES, SIGDN_FILESYSPATH,
+                FOS_PATHMUSTEXIST, FOS_STRICTFILETYPES, SIGDN_FILESYSPATH, CDCS_ENABLEDVISIBLE,
+                CDCS_INACTIVE, FDE_OVERWRITE_RESPONSE, FDE_SHAREVIOLATION_RESPONSE, FDEOR_DEFAULT,
+                FDESVR_DEFAULT,
             },
         },
     };
+    const QUALITY_GROUP: u32 = 100;
+    const QUALITY: u32 = 101;
+
+    fn set_quality_visibility(custom: &IFileDialogCustomize, format: Format) -> windows::core::Result<()> {
+        let state = if format == Format::Png { CDCS_INACTIVE } else { CDCS_ENABLEDVISIBLE };
+        unsafe { custom.SetControlState(QUALITY_GROUP, state) }
+    }
+
+    #[windows::core::implement(IFileDialogEvents)]
+    struct FormatEvents;
+
+    impl IFileDialogEvents_Impl for FormatEvents_Impl {
+        fn OnFileOk(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> { Ok(()) }
+        fn OnFolderChanging(&self, _: Option<&IFileDialog>, _: Option<&IShellItem>) -> windows::core::Result<()> { Ok(()) }
+        fn OnFolderChange(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> { Ok(()) }
+        fn OnSelectionChange(&self, _: Option<&IFileDialog>) -> windows::core::Result<()> { Ok(()) }
+        fn OnShareViolation(&self, _: Option<&IFileDialog>, _: Option<&IShellItem>) -> windows::core::Result<FDE_SHAREVIOLATION_RESPONSE> { Ok(FDESVR_DEFAULT) }
+        fn OnTypeChange(&self, dialog: Option<&IFileDialog>) -> windows::core::Result<()> {
+            if let Some(dialog) = dialog {
+                let custom = dialog.cast()?;
+                let format = selected_format(unsafe { dialog.GetFileTypeIndex()? });
+                set_quality_visibility(&custom, format)?;
+            }
+            Ok(())
+        }
+        fn OnOverwrite(&self, _: Option<&IFileDialog>, _: Option<&IShellItem>) -> windows::core::Result<FDE_OVERWRITE_RESPONSE> { Ok(FDEOR_DEFAULT) }
+    }
+
     struct Apartment;
     impl Drop for Apartment {
         fn drop(&mut self) {
@@ -104,39 +138,29 @@ pub fn choose(path: Option<&Path>, format: Format, quality_for: impl Fn(Format) 
                     SHCreateItemFromParsingName(&HSTRING::from(parent.as_os_str()), None)?;
                 dialog.SetFolder(&folder)?;
             }
-            const CUSTOM: u32 = 1011;
-            const LOSSLESS: u32 = 1012;
             let custom: IFileDialogCustomize = dialog.cast()?;
-            custom.StartVisualGroup(100, &HSTRING::from(crate::i18n::t("Qualidade")))?;
-            custom.AddComboBox(101)?;
-            for value in QUALITY_PRESETS.into_iter().rev() {
-                custom.AddControlItem(101, u32::from(value), &HSTRING::from(format!("{value}%")))?;
+            custom.StartVisualGroup(QUALITY_GROUP, &HSTRING::from(crate::i18n::t("Qualidade")))?;
+            custom.AddComboBox(QUALITY)?;
+            for value in QUALITY_PRESETS {
+                custom.AddControlItem(QUALITY, u32::from(value), &HSTRING::from(quality_label(value)))?;
             }
-            custom.AddControlItem(101, LOSSLESS, &HSTRING::from(crate::i18n::t("Sem perdas (WebP / JPEG XL)")))?;
-            custom.AddControlItem(101, CUSTOM, &HSTRING::from(crate::i18n::t("Personalizada (digite abaixo)")))?;
-            let initial_format = if format == Format::Png { Format::Jpeg } else { format };
-            let initial_quality = quality_for(initial_format).clamp(1, 100);
-            let initial_choice = if QUALITY_PRESETS.contains(&initial_quality) {
-                u32::from(initial_quality)
-            } else if initial_quality == 100 && matches!(initial_format, Format::Webp | Format::Jxl) {
-                LOSSLESS
-            } else {
-                CUSTOM
-            };
-            custom.SetSelectedControlItem(101, initial_choice)?;
-            custom.AddEditBox(102, &HSTRING::from(initial_quality.to_string()))?;
-            custom.AddText(103, &HSTRING::from(crate::i18n::t("PNG preserva a imagem sem perdas; não usa qualidade percentual.")))?;
+            custom.SetSelectedControlItem(QUALITY, u32::from(quality))?;
             custom.EndVisualGroup()?;
+            set_quality_visibility(&custom, format)?;
             const PRESERVE_METADATA: u32 = 104;
-            if path.is_some() {
+            if source_present {
                 custom.AddCheckButton(
                     PRESERVE_METADATA,
                     &HSTRING::from(crate::i18n::t("Preservar metadados")),
                     false,
                 )?;
             }
+            let events: IFileDialogEvents = FormatEvents.into();
+            let cookie = dialog.Advise(&events)?;
             let owner = HWND(windows_sys::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow());
-            if let Err(error) = dialog.Show(owner) {
+            let result = dialog.Show(owner);
+            let _ = dialog.Unadvise(cookie);
+            if let Err(error) = result {
                 if error.code() == windows::core::HRESULT::from_win32(ERROR_CANCELLED.0) {
                     return Ok(None);
                 }
@@ -160,27 +184,14 @@ pub fn choose(path: Option<&Path>, format: Format, quality_for: impl Fn(Format) 
                 Some("jxl") => Format::Jxl,
                 _ => selected,
             };
-            let invalid = |message: &str| windows::core::Error::new(
-                windows::Win32::Foundation::E_INVALIDARG,
-                crate::i18n::t(message),
-            );
-            let quality = if actual == Format::Png {
-                100
-            } else {
-                match custom.GetSelectedControlItem(101)? {
-                    CUSTOM => {
-                        let raw = custom.GetEditBoxText(102)?;
-                        let text = windows::core::PWSTR(raw).to_string();
-                        CoTaskMemFree(Some(raw.cast()));
-                        parse_quality(&text?).ok_or_else(|| invalid("Digite uma qualidade de 1 a 100."))?
-                    }
-                    LOSSLESS if actual == Format::Jpeg => return Err(invalid("A opção sem perdas está disponível para WebP e JPEG XL.")),
-                    LOSSLESS => 100,
-                    value => value as u8,
-                }
-            };
             let preserve_metadata = source_present
                 && custom.GetCheckButtonState(PRESERVE_METADATA)?.as_bool();
+            let quality = if actual == Format::Png {
+                None
+            } else {
+                let selected_quality = custom.GetSelectedControlItem(QUALITY)?;
+                QUALITY_PRESETS.into_iter().find(|&value| u32::from(value) == selected_quality)
+            };
             Ok(Some(Choice { path, format: actual, quality, preserve_metadata }))
         }
     };
@@ -190,7 +201,7 @@ pub fn choose(path: Option<&Path>, format: Format, quality_for: impl Fn(Format) 
 pub fn choose(
     _path: Option<&Path>,
     _format: Format,
-    _quality_for: impl Fn(Format) -> u8,
+    _quality: u8,
 ) -> Result<Option<Choice>, String> {
     Ok(None)
 }

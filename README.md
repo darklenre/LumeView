@@ -10,7 +10,7 @@ LumeView is available for **64-bit Windows**. Choose one of these installation o
 
 - **Microsoft Store:** [Install LumeView from the Microsoft Store](https://apps.microsoft.com/detail/9n0wr4v1nxkf).
 - **EXE installer:** Open the [latest GitHub release](https://github.com/flavw/LumeView/releases/latest), download **LumeView-Setup.exe**, and run it. The installer creates a Start menu shortcut and registers LumeView in **Open with**; your default apps are not changed.
-- **Manual ZIP:** Open the [latest GitHub release](https://github.com/flavw/LumeView/releases/latest), download **LumeView-0.38.9-Windows-x64.zip**, extract it, and run **LumeView/lumeview.exe**. Keep the `tools` folder beside the executable. No automatic installer or registry changes are performed; file associations are configured manually.
+- **Manual ZIP:** Open the [latest GitHub release](https://github.com/flavw/LumeView/releases/latest), download the **Windows x64 ZIP**, extract it, and run **LumeView/lumeview.exe**. Keep the `tools` folder beside the executable. No automatic installer or registry changes are performed; file associations are configured manually.
 
 See the [manual installation instructions](docs/manual-installation.md).
 
@@ -28,6 +28,8 @@ See the [manual installation instructions](docs/manual-installation.md).
 ![LumeView Paint dialog](docs/screenshot-paint.jpg)
 
 The floppy-disk button beside AI metadata copies the current image to WebP at 80% quality with its generation text in EXIF UserComment. Batch conversion also offers an optional **Preserve AI parameters (EXIF)** checkbox for WebP and JPEG XL and uses the selected batch quality (80% by default). Large prompts and workflows are kept as Unicode text; automatic workflow import by other apps depends on their metadata support. **Save image** also offers **Preserve metadata** for compatible EXIF fields and AI prompts, including PNG text fields when saving as PNG.
+
+**Save image** remembers the last file format and quality preset independently of export preferences. PNG hides the quality selector and keeps the last preset for other formats.
 
 ## Quick controls
 

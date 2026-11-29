@@ -62,7 +62,7 @@ const FITS: [(&str, Fit); 7] = [
     ("7  Ajustar lado menor", Fit::SmallSide),
 ];
 const TOOLBAR_BUTTON_SIZE: f32 = 30.0;
-const REQUIRED_TOOLBAR_BUTTONS: usize = 6;
+const REQUIRED_TOOLBAR_BUTTONS: usize = 4;
 
 #[derive(Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 enum Theme {
@@ -81,6 +81,8 @@ struct ToolbarButtons {
     save: bool,
     previous: bool,
     next: bool,
+    zoom_out: bool,
+    zoom_in: bool,
     recycle: bool,
     information: bool,
 }
@@ -92,6 +94,8 @@ impl Default for ToolbarButtons {
             save: false,
             previous: false,
             next: false,
+            zoom_out: true,
+            zoom_in: true,
             recycle: true,
             information: true,
         }
@@ -105,6 +109,8 @@ impl ToolbarButtons {
             self.save,
             self.previous,
             self.next,
+            self.zoom_out,
+            self.zoom_in,
             self.recycle,
             self.information,
         ]
@@ -143,6 +149,8 @@ struct Settings {
     jpeg_quality: u8,
     webp_quality: u8,
     jxl_quality: u8,
+    save_quality: u8,
+    save_format: Option<Format>,
     ratio: usize,
     slide_seconds: f32,
     show_toolbar: bool,
@@ -166,12 +174,10 @@ impl Settings {
         }
     }
 
-    fn set_export_quality(&mut self, format: Format, quality: u8) {
-        match format {
-            Format::Jpeg => self.jpeg_quality = quality,
-            Format::Webp => self.webp_quality = quality,
-            Format::Jxl => self.jxl_quality = quality,
-            Format::Png => {}
+    fn remember_save(&mut self, format: Format, quality: Option<u8>) {
+        self.save_format = Some(format);
+        if let Some(quality) = quality {
+            self.save_quality = quality;
         }
     }
 }
@@ -193,6 +199,8 @@ impl Default for Settings {
             jpeg_quality: 80,
             webp_quality: 80,
             jxl_quality: backend::DEFAULT_JXL_QUALITY,
+            save_quality: save_dialog::DEFAULT_QUALITY,
+            save_format: None,
             ratio: 3,
             slide_seconds: 4.0,
             show_toolbar: true,
@@ -248,7 +256,7 @@ enum Dialog {
     SaveOriginal(PathBuf),
     SaveAs {
         format: Format,
-        quality: String,
+        quality: u8,
         preserve_metadata: bool,
     },
     Dependencies,
@@ -1198,14 +1206,20 @@ impl App {
             Some("jxl") => Format::Jxl,
             _ => Format::Png,
         };
-        let quality = self.settings.export_quality(format);
+        let format = self.settings.save_format.unwrap_or(format);
         let source = self.path.clone().or_else(|| {
             self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned())
         });
+        let last_quality = if save_dialog::QUALITY_PRESETS.contains(&self.settings.save_quality) {
+            self.settings.save_quality
+        } else {
+            save_dialog::DEFAULT_QUALITY
+        };
         if cfg!(windows) {
-            match save_dialog::choose(source.as_deref(), format, |selected| self.settings.export_quality(selected)) {
+            match save_dialog::choose(source.as_deref(), format, last_quality) {
                 Ok(Some(choice)) => {
-                    self.settings.set_export_quality(choice.format, choice.quality);
+                    self.settings.remember_save(choice.format, choice.quality);
+                    let quality = if choice.format == Format::Png { 100 } else { choice.quality.unwrap_or(last_quality) };
                     let pixels = self.image.clone().unwrap();
                     let tx = self.tx.clone();
                     let context = self.loader.context();
@@ -1213,8 +1227,8 @@ impl App {
                     self.saves.begin();
                     std::thread::spawn(move || {
                         let result = match source.as_deref().filter(|_| choice.preserve_metadata) {
-                            Some(source) => save_metadata::save(&pixels, source, &choice.path, choice.format, choice.quality),
-                            None => backend::export(&pixels, &choice.path, choice.format, choice.quality),
+                            Some(source) => save_metadata::save(&pixels, source, &choice.path, choice.format, quality),
+                            None => backend::export(&pixels, &choice.path, choice.format, quality),
                         };
                         let _ = tx.send(Message::Saved(choice.path, result));
                         context.request_repaint();
@@ -1225,16 +1239,16 @@ impl App {
             }
             return;
         }
-        self.dialog = Some(Dialog::SaveAs { format, quality: quality.to_string(), preserve_metadata: false });
+        self.dialog = Some(Dialog::SaveAs { format, quality: last_quality, preserve_metadata: false });
     }
 
     fn export_dialog(&mut self, format: Format) {
-        self.export_dialog_with_metadata(format, false);
+        self.export_dialog_with_metadata(format, false, None);
     }
 
-    fn export_dialog_with_metadata(&mut self, format: Format, preserve_metadata: bool) {
+    fn export_dialog_with_metadata(&mut self, format: Format, preserve_metadata: bool, quality: Option<u8>) -> bool {
         if self.image.is_none() || self.busy {
-            return;
+            return false;
         }
         let stem = self
             .path
@@ -1250,18 +1264,20 @@ impl App {
                 d = d.set_directory(parent);
             }
         }
-        if let Some(p) = d.save_file() {
-            // The native dialog already confirms replacement of this exact path.
-            self.export_to(p, format, preserve_metadata);
-        }
+        let Some(p) = d.save_file() else {
+            return false;
+        };
+        // The native dialog already confirms replacement of this exact path.
+        self.export_to(p, format, preserve_metadata, quality);
+        true
     }
-    fn export_to(&mut self, p: PathBuf, format: Format, preserve_metadata: bool) {
+    fn export_to(&mut self, p: PathBuf, format: Format, preserve_metadata: bool, quality: Option<u8>) {
         let Some(im) = self.image.clone() else {
             return;
         };
         self.busy = true;self.saves.begin();
         let tx = self.tx.clone();
-        let q = self.settings.export_quality(format);
+        let q = quality.unwrap_or_else(|| self.settings.export_quality(format));
         let source = preserve_metadata.then(|| self.path.clone().or_else(|| {
             self.book.as_ref().and_then(|book| book.pages.get(self.index).cloned())
         })).flatten();
@@ -2305,10 +2321,14 @@ impl App {
                                     {
                                         self.navigate(1);
                                     }
-                                    if tool_button(ui, "−", loaded) {
+                                    if self.settings.toolbar_buttons.zoom_out
+                                        && tool_button(ui, "−", loaded)
+                                    {
                                         self.zoom_by(0.8);
                                     }
-                                    if tool_button(ui, "+", loaded) {
+                                    if self.settings.toolbar_buttons.zoom_in
+                                        && tool_button(ui, "+", loaded)
+                                    {
                                         self.zoom_by(1.25);
                                     }
                                     if self.settings.toolbar_buttons.recycle
@@ -3057,43 +3077,31 @@ impl App {
                 Dialog::SaveAs {format,quality,preserve_metadata}=>{
                     ui.set_width(430.0);
                     ui.label(t("Formato"));
-                    let previous_format=*format;
                     ui.horizontal(|ui| {
                         ui.radio_value(format,Format::Jpeg,"JPG");
                         ui.radio_value(format,Format::Png,"PNG");
                         ui.radio_value(format,Format::Webp,"WebP");
                         ui.radio_value(format,Format::Jxl,"JPEG XL");
                     });
-                    if previous_format!=*format {
-                        *quality=self.settings.export_quality(*format).to_string();
+                    if *format != Format::Png {
+                        egui::ComboBox::from_label(t("Qualidade"))
+                            .selected_text(save_dialog::quality_label(*quality))
+                            .show_ui(ui, |ui| {
+                                for preset in save_dialog::QUALITY_PRESETS {
+                                    ui.selectable_value(quality, preset, save_dialog::quality_label(preset));
+                                }
+                            });
                     }
-                    ui.add_space(8.0);
-                    let value=if *format==Format::Png {
-                        ui.small(t("PNG preserva a imagem sem perdas; não usa qualidade percentual."));
-                        Some(100)
-                    } else {
-                        ui.horizontal(|ui| {
-                            ui.label(t("Qualidade"));
-                            ui.add(egui::TextEdit::singleline(quality).desired_width(56.0));
-                            ui.label("%");
-                        });
-                        ui.horizontal_wrapped(|ui| {
-                            for preset in save_dialog::QUALITY_PRESETS {
-                                if ui.button(format!("{preset}%")).clicked(){*quality=preset.to_string();}
-                            }
-                            if matches!(*format,Format::Webp|Format::Jxl) && ui.button(t("Sem perdas")).clicked() {
-                                *quality="100".into();
-                            }
-                        });
-                        save_dialog::parse_quality(quality)
-                    };
                     ui.separator();
                     if self.path.is_some() || self.book.is_some() {
                         ui.checkbox(preserve_metadata,t("Preservar metadados"));
                     }
-                    if ui.add_enabled(value.is_some(),egui::Button::new(t("Salvar"))).clicked() {
-                        self.settings.set_export_quality(*format,value.unwrap());
-                        self.export_dialog_with_metadata(*format,*preserve_metadata);keep=false;
+                    if ui.button(t("Salvar")).clicked() {
+                        let quality = (*format != Format::Png).then_some(*quality);
+                        if self.export_dialog_with_metadata(*format, *preserve_metadata, quality) {
+                            self.settings.remember_save(*format, quality);
+                        }
+                        keep = false;
                     }
                     if let Some(path)=self.path.clone() {
                         if ui.button(t("Salvar no formato original")).clicked(){self.dialog=Some(Dialog::SaveOriginal(path));keep=false;}
@@ -3150,6 +3158,8 @@ impl App {
                                         ui.checkbox(&mut buttons.save, t("Salvar"));
                                         ui.checkbox(&mut buttons.previous, t("Anterior"));
                                         ui.checkbox(&mut buttons.next, t("Próxima"));
+                                        ui.checkbox(&mut buttons.zoom_out, t("Reduzir"));
+                                        ui.checkbox(&mut buttons.zoom_in, t("Ampliar"));
                                         ui.checkbox(&mut buttons.recycle, t("Enviar à lixeira"));
                                         ui.checkbox(&mut buttons.information, t("Informações da imagem"));
                                     }
@@ -3179,6 +3189,7 @@ impl App {
                                         ui.heading(t("Qualidade de exportação"));ui.separator();
                                         ui.label("JPEG");ui.add(egui::Slider::new(&mut self.settings.jpeg_quality,1..=100).suffix("%"));
                                         ui.label("WebP");ui.add(egui::Slider::new(&mut self.settings.webp_quality,1..=100).suffix("%"));
+                                        ui.label("JPEG XL");ui.add(egui::Slider::new(&mut self.settings.jxl_quality,1..=100).suffix("%"));
                                     }
                                     SettingsPage::Shortcuts => {
                                         ui.heading(t("Atalhos personalizáveis"));ui.separator();
@@ -3723,6 +3734,23 @@ fn main() -> eframe::Result<()> {
 #[cfg(test)]
 mod settings_tests {
     use super::*;
+
+    #[test]
+    fn save_format_and_quality_persist_independently_of_export() {
+        let mut settings: Settings = serde_json::from_str(r#"{"jpeg_quality":75}"#).unwrap();
+        assert_eq!(settings.save_quality, save_dialog::DEFAULT_QUALITY);
+        assert_eq!(settings.save_format, None);
+        settings.remember_save(Format::Jxl, Some(60));
+        let saved = serde_json::to_string(&settings).unwrap();
+        let mut restored: Settings = serde_json::from_str(&saved).unwrap();
+        assert_eq!(restored.save_format, Some(Format::Jxl));
+        restored.remember_save(Format::Png, None);
+        let saved = serde_json::to_string(&restored).unwrap();
+        let restored: Settings = serde_json::from_str(&saved).unwrap();
+        assert_eq!(restored.save_format, Some(Format::Png));
+        assert_eq!(restored.save_quality, 60);
+        assert_eq!(restored.export_quality(Format::Jpeg), 75);
+    }
     #[test]
     fn toolbar_button_defaults_apply_to_existing_settings() {
         let settings: Settings = serde_json::from_str(r#"{"show_toolbar":true}"#).unwrap();
@@ -3730,6 +3758,7 @@ mod settings_tests {
         assert!(settings.show_toolbar);
         assert!(buttons.open && buttons.recycle && buttons.information);
         assert!(!buttons.save && !buttons.previous && !buttons.next);
+        assert!(buttons.zoom_out && buttons.zoom_in);
         assert_eq!(buttons.width(), 9.0 * TOOLBAR_BUTTON_SIZE);
 
         let saved: Settings = serde_json::from_str(
@@ -3739,6 +3768,7 @@ mod settings_tests {
         assert!(!saved.toolbar_buttons.open);
         assert!(saved.toolbar_buttons.next && saved.toolbar_buttons.recycle);
         assert!(!saved.toolbar_buttons.previous);
+        assert!(saved.toolbar_buttons.zoom_out && saved.toolbar_buttons.zoom_in);
     }
 
     #[test]
@@ -3749,6 +3779,8 @@ mod settings_tests {
                 save: true,
                 previous: true,
                 next: false,
+                zoom_out: false,
+                zoom_in: true,
                 recycle: false,
                 information: false,
             },
@@ -3759,7 +3791,8 @@ mod settings_tests {
         let buttons = restored.toolbar_buttons;
         assert!(buttons.save && buttons.previous);
         assert!(!buttons.open && !buttons.next && !buttons.recycle && !buttons.information);
-        assert_eq!(buttons.width(), 8.0 * TOOLBAR_BUTTON_SIZE);
+        assert!(!buttons.zoom_out && buttons.zoom_in);
+        assert_eq!(buttons.width(), 7.0 * TOOLBAR_BUTTON_SIZE);
     }
 
     #[test]

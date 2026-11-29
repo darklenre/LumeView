@@ -194,7 +194,8 @@ pub fn load_magick(path: &Path, jpeg: Option<JpegInfo>) -> Result<Loaded> {
     })
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Format {
     Jpeg,
     Webp,
