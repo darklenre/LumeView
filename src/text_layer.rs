@@ -1,5 +1,5 @@
 //! Floating text uses one supersampled raster for both preview and final compositing.
-use crate::{error::Error, i18n::t, preferences};
+use crate::{editor::ImagePlacement, error::Error, i18n::t, preferences};
 use ab_glyph::{point, Font, FontArc, ScaleFont};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use image::{GrayImage, Luma, RgbaImage};
@@ -248,18 +248,15 @@ impl TextLayer {
             }
         }
     }
-    #[allow(clippy::too_many_arguments)]
-    pub fn canvas(
+    pub(crate) fn canvas(
         &mut self,
         ctx: &egui::Context,
         ui: &egui::Ui,
         response: &egui::Response,
-        source_rect: Rect,
-        shown: Rect,
-        scale: Vec2,
-        rotation: crate::view_rotation::Rotation,
+        placement: &ImagePlacement,
         dimensions: (u32, u32),
     ) {
+        let &ImagePlacement { shown, source_rect, scale, rotation } = placement;
         let source_point = |p: Pos2| {
             let p = rotation.inverse().point(p, shown.center());
             [(p.x - source_rect.left()) / scale.x, (p.y - source_rect.top()) / scale.y]

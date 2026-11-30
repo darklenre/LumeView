@@ -1,7 +1,7 @@
 //! Pointer input of the paint tools on the canvas.
 
 use crate::{
-    app::{messages::Message, App},
+    app::{messages::Message, ui::ImageLayout, App},
     editor::{CanvasBackdrop, ImagePlacement},
     paint, remove, text_layer, view_rotation,
 };
@@ -10,16 +10,13 @@ use image::RgbaImage;
 use std::{ops::ControlFlow, sync::Arc};
 
 impl App {
-    #[allow(clippy::too_many_arguments)]
+    /// Paint tool input for one frame on the image laid out as `layout`.
     pub(crate) fn paint_input(
         &mut self,
         ctx: &egui::Context,
         ui: &egui::Ui,
         response: &egui::Response,
-        shown: Rect,
-        source_shown: Rect,
-        sx: f32,
-        sy: f32,
+        layout: &ImageLayout,
     ) {
         if self.background.busy
             || self.document.loading.is_some()
@@ -41,52 +38,14 @@ impl App {
         let Some(im) = self.document.image.clone() else {
             return;
         };
-        let (scale_x, scale_y) = if self.view.rotation.swapped() { (sy, sx) } else { (sx, sy) };
-        let unfocused = ctx.input(|i| i.viewport().focused == Some(false));
-        let fallback = self.edits.editor.last.map(|p| {
-            self.view
-                .rotation
-                .point(source_shown.min + Vec2::new(p[0] * scale_x, p[1] * scale_y), shown.center())
-        });
-        let pointer = ctx.input(|i| i.pointer.interact_pos()).or(fallback);
-        let pressed = ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
-        let released = unfocused || ctx.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
-        let hovered = response.hovered() && pointer.is_some_and(|p| shown.contains(p));
+        let frame = self.paint_frame(ctx, response, layout, &im);
+        let PaintFrame { sx, sy, pressed, hovered, .. } = frame;
         if self.edits.editor.adjust_brush(ctx, ui, hovered, sx.abs().max(0.001), sy.abs().max(0.001)) {
             return;
         }
         if hovered {
-            if let Some(p) = pointer {
-                if !(self.edits.editor.start.is_some()
-                    && self.edits.editor.tool == paint::Tool::Brush
-                    && ctx.input(|i| i.modifiers.shift))
-                {
-                    self.edits.editor.cursor(ui.painter(), p, sx, sy);
-                }
-            }
-            if matches!(
-                self.edits.editor.tool,
-                paint::Tool::Brush | paint::Tool::Heal | paint::Tool::Remove | paint::Tool::Clone
-            ) {
-                ctx.set_cursor_icon(egui::CursorIcon::None);
-            } else {
-                ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
-            }
+            self.paint_cursor(ctx, ui, &frame);
         }
-        let frame = PaintFrame {
-            shown,
-            source_shown,
-            rotation: self.view.rotation,
-            size: im.dimensions(),
-            sx,
-            sy,
-            scale_x,
-            scale_y,
-            pointer,
-            pressed,
-            released,
-            hovered,
-        };
         if self.edits.editor.tool == paint::Tool::Text {
             self.text_input(ctx, ui, response, &im, &frame);
             return;
@@ -103,6 +62,61 @@ impl App {
         }
         self.drag_gesture(ctx, ui, im, &frame);
     }
+    /// Reads the pointer for this frame over the image laid out as `layout`.
+    fn paint_frame(
+        &self,
+        ctx: &egui::Context,
+        response: &egui::Response,
+        layout: &ImageLayout,
+        im: &RgbaImage,
+    ) -> PaintFrame {
+        let ImageLayout { shown, source_shown, sx, sy, .. } = *layout;
+        let (scale_x, scale_y) = if self.view.rotation.swapped() { (sy, sx) } else { (sx, sy) };
+        let unfocused = ctx.input(|i| i.viewport().focused == Some(false));
+        let fallback = self.edits.editor.last.map(|p| {
+            self.view
+                .rotation
+                .point(source_shown.min + Vec2::new(p[0] * scale_x, p[1] * scale_y), shown.center())
+        });
+        let pointer = ctx.input(|i| i.pointer.interact_pos()).or(fallback);
+        let pressed = ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
+        let released = unfocused || ctx.input(|i| i.pointer.button_released(egui::PointerButton::Primary));
+        let hovered = response.hovered() && pointer.is_some_and(|p| shown.contains(p));
+        PaintFrame {
+            shown,
+            source_shown,
+            rotation: self.view.rotation,
+            size: im.dimensions(),
+            sx,
+            sy,
+            scale_x,
+            scale_y,
+            pointer,
+            pressed,
+            released,
+            hovered,
+        }
+    }
+    /// Draws the brush outline at the pointer and sets the pointer icon of the tool.
+    fn paint_cursor(&self, ctx: &egui::Context, ui: &egui::Ui, frame: &PaintFrame) {
+        let PaintFrame { sx, sy, pointer, .. } = *frame;
+        if let Some(p) = pointer {
+            if !(self.edits.editor.start.is_some()
+                && self.edits.editor.tool == paint::Tool::Brush
+                && ctx.input(|i| i.modifiers.shift))
+            {
+                self.edits.editor.cursor(ui.painter(), p, sx, sy);
+            }
+        }
+        if matches!(
+            self.edits.editor.tool,
+            paint::Tool::Brush | paint::Tool::Heal | paint::Tool::Remove | paint::Tool::Clone
+        ) {
+            ctx.set_cursor_icon(egui::CursorIcon::None);
+        } else {
+            ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+        }
+    }
     /// Text tool: places a new text layer on press and lets the floating layer handle input.
     fn text_input(
         &mut self,
@@ -112,7 +126,7 @@ impl App {
         im: &Arc<RgbaImage>,
         frame: &PaintFrame,
     ) {
-        let PaintFrame { shown, source_shown, scale_x, scale_y, pointer, pressed, hovered, .. } = *frame;
+        let PaintFrame { pointer, pressed, hovered, .. } = *frame;
         let source_point = |p: Pos2| frame.source_point(p);
         if self.edits.editor.text.is_none() && pressed && hovered {
             let p = source_point(pointer.unwrap());
@@ -133,16 +147,7 @@ impl App {
             self.edits.editor.text = None;
         }
         if let Some(text) = &mut self.edits.editor.text {
-            text.canvas(
-                ctx,
-                ui,
-                response,
-                source_shown,
-                shown,
-                Vec2::new(scale_x, scale_y),
-                self.view.rotation,
-                im.dimensions(),
-            );
+            text.canvas(ctx, ui, response, &frame.placement(), im.dimensions());
         }
     }
     /// Select tool: the editor handles the floating selection and its preview.
@@ -154,18 +159,13 @@ impl App {
         im: &Arc<RgbaImage>,
         frame: &PaintFrame,
     ) {
-        let PaintFrame { shown, source_shown, scale_x, scale_y, pressed, hovered, .. } = *frame;
+        let PaintFrame { pressed, hovered, .. } = *frame;
         self.edits.selection = None;
         if pressed && hovered {
             self.slideshow.active = false;
             self.animation.paused = true;
         }
-        let placement = ImagePlacement {
-            shown,
-            source_rect: source_shown,
-            scale: Vec2::new(scale_x, scale_y),
-            rotation: self.view.rotation,
-        };
+        let placement = frame.placement();
         let backdrop = CanvasBackdrop {
             checker: &self.checker_texture,
             color: Color32::from_rgb(
@@ -179,7 +179,6 @@ impl App {
     }
     /// Clone tool: forgets an origin taken from another image and draws the origin marker.
     fn draw_clone_origin(&mut self, ui: &egui::Ui, im: &Arc<RgbaImage>, frame: &PaintFrame) {
-        let PaintFrame { shown, source_shown, scale_x, scale_y, .. } = *frame;
         if !self
             .edits
             .editor
@@ -199,10 +198,7 @@ impl App {
             } else {
                 origin
             };
-            let pos = self.view.rotation.point(
-                source_shown.min + Vec2::new(source[0] * scale_x, source[1] * scale_y),
-                shown.center(),
-            );
+            let pos = frame.screen_point(source);
             for (width, color) in [(3.0_f32, Color32::BLACK), (1.0_f32, Color32::WHITE)] {
                 let stroke = Stroke::new(width, color);
                 ui.painter().line_segment([pos - Vec2::new(6.0, 0.0), pos + Vec2::new(6.0, 0.0)], stroke);
@@ -278,42 +274,11 @@ impl App {
     }
     /// Continues the gesture in progress: constrains the point, paints or previews, and finishes on release.
     fn drag_gesture(&mut self, ctx: &egui::Context, ui: &egui::Ui, im: Arc<RgbaImage>, frame: &PaintFrame) {
-        let PaintFrame { shown, source_shown, sx, sy, scale_x, scale_y, pointer, released, .. } = *frame;
+        let PaintFrame { sx, sy, pointer, released, .. } = *frame;
         let source_point = |p: Pos2| frame.source_point(p);
         if let (Some(start), Some(p)) = (self.edits.editor.start, pointer) {
             let shift = ctx.input(|i| i.modifiers.shift);
-            let mut screen_point = p;
-            if shift && matches!(self.edits.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
-                let a = self.view.rotation.point(
-                    source_shown.min + Vec2::new(start[0] * scale_x, start[1] * scale_y),
-                    shown.center(),
-                );
-                let snapped = paint::constrain([a.x, a.y], [p.x, p.y], true);
-                screen_point = Pos2::new(snapped[0], snapped[1]);
-            }
-            if shift && self.edits.editor.tool == paint::Tool::Brush {
-                let anchor = *self.edits.editor.constraint_anchor.get_or_insert_with(|| {
-                    let last = self.edits.editor.last.unwrap_or(start);
-                    let a = self.view.rotation.point(
-                        source_shown.min + Vec2::new(last[0] * scale_x, last[1] * scale_y),
-                        shown.center(),
-                    );
-                    [a.x, a.y]
-                });
-                let dx = p.x - anchor[0];
-                let dy = p.y - anchor[1];
-                if self.edits.editor.constraint_axis.is_none() && dx.abs().max(dy.abs()) > 1.0 {
-                    self.edits.editor.constraint_axis = Some(dx.abs() >= dy.abs());
-                }
-                screen_point = if self.edits.editor.constraint_axis.unwrap_or(true) {
-                    Pos2::new(p.x, anchor[1])
-                } else {
-                    Pos2::new(anchor[0], p.y)
-                };
-            } else {
-                self.edits.editor.constraint_anchor = None;
-                self.edits.editor.constraint_axis = None;
-            }
+            let screen_point = self.constrained_screen_point(frame, start, p, shift);
             let mut point = source_point(screen_point);
             if ctx.input(|i| i.modifiers.shift)
                 && matches!(self.edits.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse)
@@ -324,73 +289,115 @@ impl App {
                 point = [start[0] + side * dx.signum(), start[1] + side * dy.signum()];
             }
             if shift && self.edits.editor.tool == paint::Tool::Brush {
-                let cursor = self.view.rotation.point(
-                    source_shown.min + Vec2::new(point[0] * scale_x, point[1] * scale_y),
-                    shown.center(),
-                );
+                let cursor = frame.screen_point(point);
                 self.edits.editor.cursor(ui.painter(), cursor, sx, sy);
             }
-            if let Some(last) = self.edits.editor.last {
-                if point != last {
-                    if matches!(self.edits.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
-                        self.edits.editor.stroke(&im, last, point);
-                    }
-                    if matches!(self.edits.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
-                        self.edits.editor.path.push(point);
-                    }
-                }
-            }
-            self.edits.editor.last = Some(point);
-            if matches!(self.edits.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse) {
-                let a = source_shown.min + Vec2::new(start[0] * scale_x, start[1] * scale_y);
-                let b = source_shown.min + Vec2::new(point[0] * scale_x, point[1] * scale_y);
-                let bounds = self.view.rotation.rect(Rect::from_two_pos(a, b), shown.center());
-                self.edits.editor.shape_preview(ui.painter(), bounds, (scale_x * scale_y).sqrt());
-            }
-            if matches!(self.edits.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
-                self.edits.editor.heal_preview.paint(
-                    ctx,
-                    ui.painter(),
-                    &self.edits.editor.path,
-                    self.edits.editor.diameter,
-                    im.dimensions(),
-                    source_shown,
-                    shown,
-                    Vec2::new(scale_x, scale_y),
-                    self.view.rotation,
-                );
-            }
-            if matches!(self.edits.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
-                let segments = if self.edits.editor.tool == paint::Tool::Line {
-                    vec![[start, point]]
-                } else {
-                    paint::arrow_segments(start, point, self.edits.editor.diameter)
-                };
-                for [a, b] in segments {
-                    let a = self
-                        .view
-                        .rotation
-                        .point(source_shown.min + Vec2::new(a[0] * scale_x, a[1] * scale_y), shown.center());
-                    let b = self
-                        .view
-                        .rotation
-                        .point(source_shown.min + Vec2::new(b[0] * scale_x, b[1] * scale_y), shown.center());
-                    ui.painter().line_segment(
-                        [a, b],
-                        Stroke::new(
-                            self.edits.editor.diameter * (scale_x * scale_y).sqrt(),
-                            Color32::from_rgb(
-                                self.edits.editor.color[0],
-                                self.edits.editor.color[1],
-                                self.edits.editor.color[2],
-                            ),
-                        ),
-                    );
-                }
-            }
+            self.extend_gesture(&im, point);
+            self.preview_gesture(ctx, ui, &im, frame, start, point);
             ctx.request_repaint();
             if released {
                 self.finish_gesture(ctx, im, start, point);
+            }
+        }
+    }
+    /// The screen point the pointer `p` stands for: with Shift, Arrow and Line snap their angle from `start`
+    /// and Brush locks to the axis it first moves along. Without Shift the Brush axis lock is released.
+    fn constrained_screen_point(
+        &mut self,
+        frame: &PaintFrame,
+        start: [f32; 2],
+        p: Pos2,
+        shift: bool,
+    ) -> Pos2 {
+        let mut screen_point = p;
+        if shift && matches!(self.edits.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
+            let a = frame.screen_point(start);
+            let snapped = paint::constrain([a.x, a.y], [p.x, p.y], true);
+            screen_point = Pos2::new(snapped[0], snapped[1]);
+        }
+        if shift && self.edits.editor.tool == paint::Tool::Brush {
+            let anchor = *self.edits.editor.constraint_anchor.get_or_insert_with(|| {
+                let last = self.edits.editor.last.unwrap_or(start);
+                let a = frame.screen_point(last);
+                [a.x, a.y]
+            });
+            let dx = p.x - anchor[0];
+            let dy = p.y - anchor[1];
+            if self.edits.editor.constraint_axis.is_none() && dx.abs().max(dy.abs()) > 1.0 {
+                self.edits.editor.constraint_axis = Some(dx.abs() >= dy.abs());
+            }
+            screen_point = if self.edits.editor.constraint_axis.unwrap_or(true) {
+                Pos2::new(p.x, anchor[1])
+            } else {
+                Pos2::new(anchor[0], p.y)
+            };
+        } else {
+            self.edits.editor.constraint_anchor = None;
+            self.edits.editor.constraint_axis = None;
+        }
+        screen_point
+    }
+    /// Extends the gesture to `point`: strokes the brush or clone, or adds to the heal or remove path.
+    fn extend_gesture(&mut self, im: &RgbaImage, point: [f32; 2]) {
+        if let Some(last) = self.edits.editor.last {
+            if point != last {
+                if matches!(self.edits.editor.tool, paint::Tool::Brush | paint::Tool::Clone) {
+                    self.edits.editor.stroke(im, last, point);
+                }
+                if matches!(self.edits.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
+                    self.edits.editor.path.push(point);
+                }
+            }
+        }
+        self.edits.editor.last = Some(point);
+    }
+    /// Draws the preview of a shape, heal, remove, arrow or line gesture from `start` to `point`.
+    fn preview_gesture(
+        &mut self,
+        ctx: &egui::Context,
+        ui: &egui::Ui,
+        im: &RgbaImage,
+        frame: &PaintFrame,
+        start: [f32; 2],
+        point: [f32; 2],
+    ) {
+        let PaintFrame { shown, source_shown, scale_x, scale_y, .. } = *frame;
+        if matches!(self.edits.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse) {
+            let a = source_shown.min + Vec2::new(start[0] * scale_x, start[1] * scale_y);
+            let b = source_shown.min + Vec2::new(point[0] * scale_x, point[1] * scale_y);
+            let bounds = self.view.rotation.rect(Rect::from_two_pos(a, b), shown.center());
+            self.edits.editor.shape_preview(ui.painter(), bounds, (scale_x * scale_y).sqrt());
+        }
+        if matches!(self.edits.editor.tool, paint::Tool::Heal | paint::Tool::Remove) {
+            self.edits.editor.heal_preview.paint(
+                ctx,
+                ui.painter(),
+                &self.edits.editor.path,
+                self.edits.editor.diameter,
+                im.dimensions(),
+                &frame.placement(),
+            );
+        }
+        if matches!(self.edits.editor.tool, paint::Tool::Arrow | paint::Tool::Line) {
+            let segments = if self.edits.editor.tool == paint::Tool::Line {
+                vec![[start, point]]
+            } else {
+                paint::arrow_segments(start, point, self.edits.editor.diameter)
+            };
+            for [a, b] in segments {
+                let a = frame.screen_point(a);
+                let b = frame.screen_point(b);
+                ui.painter().line_segment(
+                    [a, b],
+                    Stroke::new(
+                        self.edits.editor.diameter * (scale_x * scale_y).sqrt(),
+                        Color32::from_rgb(
+                            self.edits.editor.color[0],
+                            self.edits.editor.color[1],
+                            self.edits.editor.color[2],
+                        ),
+                    ),
+                );
             }
         }
     }
@@ -466,6 +473,22 @@ struct PaintFrame {
 }
 
 impl PaintFrame {
+    /// Where the image is drawn.
+    fn placement(&self) -> ImagePlacement {
+        ImagePlacement {
+            shown: self.shown,
+            source_rect: self.source_shown,
+            scale: Vec2::new(self.scale_x, self.scale_y),
+            rotation: self.rotation,
+        }
+    }
+    /// The screen position of the source pixel position `p`.
+    fn screen_point(&self, p: [f32; 2]) -> Pos2 {
+        self.rotation.point(
+            self.source_shown.min + Vec2::new(p[0] * self.scale_x, p[1] * self.scale_y),
+            self.shown.center(),
+        )
+    }
     /// The source pixel position under the screen position `p`, clamped to the image.
     fn source_point(&self, p: Pos2) -> [f32; 2] {
         let p = self.rotation.inverse().point(p, self.shown.center());

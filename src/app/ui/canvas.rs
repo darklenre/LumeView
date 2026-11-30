@@ -11,6 +11,7 @@ use crate::{
     model::{self, Crop, Fit},
     paint,
     shortcuts::{self, Action},
+    tiles::TilePlacement,
 };
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use image::RgbaImage;
@@ -34,13 +35,10 @@ impl App {
                     rect,
                     if self.document.loading.is_none() { Sense::click_and_drag() } else { Sense::hover() },
                 );
-                let editing = self.edits.editor.enabled
-                    && !self.chrome.fullscreen
-                    && self.edits.editor.tool != paint::Tool::Crop;
                 let display_image = self.document.image.clone();
                 let display_texture = self.document.texture.clone();
                 if let (Some(im), Some(texture)) = (&display_image, &display_texture) {
-                    self.canvas_image(ctx, ui, &response, rect, editing, im, texture);
+                    self.canvas_image(ctx, ui, &response, rect, im, texture);
                 } else if !self.background.busy
                     && self.document.loading.is_none()
                     && self.feedback.error.is_none()
@@ -56,21 +54,46 @@ impl App {
             });
     }
     /// Draws the image and handles the crop selection, paint input, wheel, double click and context menu.
-    #[allow(clippy::too_many_arguments)]
     fn canvas_image(
         &mut self,
         ctx: &egui::Context,
         ui: &mut egui::Ui,
         response: &egui::Response,
         rect: Rect,
-        editing: bool,
         im: &Arc<RgbaImage>,
         texture: &egui::TextureHandle,
     ) {
+        let editing = self.edits.editor.enabled
+            && !self.chrome.fullscreen
+            && self.edits.editor.tool != paint::Tool::Crop;
         let source_dimensions = im.dimensions();
+        let layout = self.place_image(ctx, response, rect, editing, source_dimensions);
+        self.draw_checkerboard(ui, &layout);
+        self.draw_image(ctx, ui, im, texture, source_dimensions, &layout);
+        self.crop_selection_input(ctx, ui, response, editing, source_dimensions, &layout);
+        if editing {
+            self.paint_input(ctx, ui, response, &layout);
+        }
+        self.canvas_wheel(ctx, response, layout.pan_limit);
+        if !editing && response.double_clicked() {
+            self.toggle_fullscreen(ctx);
+        }
+        if !(editing && (self.edits.editor.suppress_context || ctx.input(|i| i.modifiers.alt))) {
+            response.context_menu(|ui| {
+                self.canvas_context_menu(ctx, ui, editing);
+            });
+        }
+    }
+    /// Lays out the image on the canvas `rect`: zoom, initial alignment, Hand tool drag and clamped pan.
+    fn place_image(
+        &mut self,
+        ctx: &egui::Context,
+        response: &egui::Response,
+        rect: Rect,
+        editing: bool,
+        source_dimensions: (u32, u32),
+    ) -> ImageLayout {
         let (w, h) = self.view.rotation.dimensions(source_dimensions);
-        let mut view_selection = self.edits.selection.map(|c| self.view.rotation.crop(c, source_dimensions));
-        let mut view_ratio = self.edits.ratio.map(|r| if self.view.rotation.swapped() { 1.0 / r } else { r });
         let (sx, sy) = model::display_scale(
             self.view.fit,
             (w, h),
@@ -112,6 +135,17 @@ impl App {
             shown.size(),
         );
         self.view.shown = shown;
+        let source_shown = if self.view.rotation.swapped() {
+            Rect::from_center_size(shown.center(), Vec2::new(size.y, size.x))
+        } else {
+            shown
+        };
+        ImageLayout { rect, shown, source_shown, w, h, sx, sy, pan_limit: limit }
+    }
+    /// Paints the checkerboard behind a transparent image when the setting is on.
+    fn draw_checkerboard(&self, ui: &egui::Ui, layout: &ImageLayout) {
+        let ImageLayout { shown, w, h, sx, sy, .. } = *layout;
+        let size = Vec2::new(w as f32 * sx, h as f32 * sy);
         if self.settings.checkerboard && self.document.has_alpha {
             ui.painter().image(
                 self.checker_texture.id(),
@@ -120,13 +154,21 @@ impl App {
                 Color32::WHITE,
             );
         }
-        let source_shown = if self.view.rotation.swapped() {
-            Rect::from_center_size(shown.center(), Vec2::new(size.y, size.x))
-        } else {
-            shown
-        };
-        let layout = ImageLayout { rect, shown, source_shown, w, h, sx, sy };
-        self.draw_image(ctx, ui, im, texture, source_dimensions, &layout);
+    }
+    /// Crop selection input outside paint mode: a click outside the selection clears it, a drag starts,
+    /// moves or resizes it, and the result is stored in source image coordinates.
+    fn crop_selection_input(
+        &mut self,
+        ctx: &egui::Context,
+        ui: &egui::Ui,
+        response: &egui::Response,
+        editing: bool,
+        source_dimensions: (u32, u32),
+        layout: &ImageLayout,
+    ) {
+        let ImageLayout { shown, w, h, sx, sy, .. } = *layout;
+        let mut view_selection = self.edits.selection.map(|c| self.view.rotation.crop(c, source_dimensions));
+        let mut view_ratio = self.edits.ratio.map(|r| if self.view.rotation.swapped() { 1.0 / r } else { r });
         if !editing && response.clicked_by(egui::PointerButton::Primary) {
             if let (Some(crop), Some(pointer)) = (view_selection, response.interact_pointer_pos()) {
                 let selection_rect = Rect::from_min_size(
@@ -142,7 +184,7 @@ impl App {
             }
         }
         let free_selection_started =
-            self.start_free_selection(ctx, response, editing, &layout, &mut view_selection, &mut view_ratio);
+            self.start_free_selection(ctx, response, editing, layout, &mut view_selection, &mut view_ratio);
         if !editing {
             if let Some(c) = view_selection {
                 let sel = Rect::from_min_size(
@@ -151,7 +193,7 @@ impl App {
                 );
                 self.draw_selection(ui, shown, sel, c);
                 self.begin_selection_drag(response, sel, c, free_selection_started);
-                if let Some(c) = self.drag_selection(ctx, response, &layout, view_ratio) {
+                if let Some(c) = self.drag_selection(ctx, response, layout, view_ratio) {
                     view_selection = Some(c);
                 }
             } else if response.dragged() {
@@ -164,18 +206,6 @@ impl App {
                 view_selection.map(|c| self.view.rotation.inverse().crop(c.bounded(w, h), (w, h)));
             self.edits.ratio = view_ratio.map(|r| if self.view.rotation.swapped() { 1.0 / r } else { r });
             self.align_selection();
-        }
-        if editing {
-            self.paint_input(ctx, ui, response, shown, source_shown, sx, sy);
-        }
-        self.canvas_wheel(ctx, response, limit);
-        if !editing && response.double_clicked() {
-            self.toggle_fullscreen(ctx);
-        }
-        if !(editing && (self.edits.editor.suppress_context || ctx.input(|i| i.modifiers.alt))) {
-            response.context_menu(|ui| {
-                self.canvas_context_menu(ctx, ui, editing);
-            });
         }
     }
     /// Paints the image, through original-resolution tiles when the preview texture is too coarse.
@@ -208,10 +238,8 @@ impl App {
                 ctx,
                 ui.painter(),
                 im.clone(),
-                source_shown,
-                rect,
                 texture.id(),
-                self.view.rotation,
+                &TilePlacement { shown: source_shown, view: rect, rotation: self.view.rotation },
             );
         } else {
             self.view.rotation.paint(
@@ -664,17 +692,20 @@ impl App {
 
 /// Where the image is drawn on the canvas.
 #[derive(Clone, Copy)]
-struct ImageLayout {
+pub(crate) struct ImageLayout {
     /// The canvas.
-    rect: Rect,
+    pub(crate) rect: Rect,
     /// The rotated image on screen.
-    shown: Rect,
+    pub(crate) shown: Rect,
     /// The unrotated image rectangle that the view rotation maps onto `shown`.
-    source_shown: Rect,
+    pub(crate) source_shown: Rect,
     /// Image size in pixels after the view rotation.
-    w: u32,
-    h: u32,
+    pub(crate) w: u32,
+    pub(crate) h: u32,
     /// Screen points per image pixel.
-    sx: f32,
-    sy: f32,
+    pub(crate) sx: f32,
+    pub(crate) sy: f32,
+    /// Largest pan offset on each axis: zero where the image fits the canvas, otherwise how far the
+    /// image moves before its edge enters the canvas.
+    pub(crate) pan_limit: Vec2,
 }
