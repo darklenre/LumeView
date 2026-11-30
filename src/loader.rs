@@ -294,8 +294,10 @@ impl Loader {
         state.speculative_keys.clear();
         for path in paths {
             let key = Key::new(path, state.revision, self.limit);
+            // In a two-file folder the next and the previous file are the same.
             if state.cache.iter().any(|(k, _)| k == &key)
                 || state.target.as_ref().map(|j| j.key == key).unwrap_or(false)
+                || state.speculative_keys.contains(&key)
             {
                 continue;
             }
@@ -471,5 +473,15 @@ mod tests {
         assert_eq!(estimated_bytes(&file, 4096), Some(2 * 300 * 20 * 4));
         assert_eq!(estimated_bytes(&file, 100), Some((300 * 20 + 100 * 100) * 4));
         assert_eq!(estimated_bytes(&dir.path().join("missing.png"), 4096), None);
+    }
+
+    #[test]
+    fn a_neighbour_is_queued_once() {
+        let mut loader = Loader::new(egui::Context::default(), None);
+        loader.cancel();
+        loader.prefetch(vec!["b.png".into(), "b.png".into(), "c.png".into()]);
+        let state = loader.shared.0.lock().unwrap();
+        let queued: Vec<_> = state.speculative_keys.iter().map(|k| k.path.clone()).collect();
+        assert_eq!(queued, [PathBuf::from("b.png"), PathBuf::from("c.png")]);
     }
 }
