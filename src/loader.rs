@@ -2,7 +2,6 @@
 //! Navigation supersedes pending requests; stale results never replace the selected file.
 use crate::backend::{self, Loaded};
 use eframe::egui;
-use image::RgbaImage;
 use std::{
     collections::VecDeque,
     path::{Path, PathBuf},
@@ -53,7 +52,7 @@ impl Prepared {
         if !current() {
             return None;
         }
-        let (display, has_alpha) = display_image(&loaded.pixels, limit);
+        let (display, has_alpha) = crate::pixels::display_image(&loaded.pixels, limit);
         if !current() {
             return None;
         }
@@ -70,17 +69,6 @@ impl Prepared {
         self.loaded.pixels.as_raw().len() + self.display.pixels.len() * 4
     }
 }
-/// The texture for `pixels`, downscaled to `limit` × `limit` when larger, and whether any
-/// original pixel is translucent.
-pub fn display_image(pixels: &RgbaImage, limit: u32) -> (egui::ColorImage, bool) {
-    if pixels.width() > limit || pixels.height() > limit {
-        let (small, has_alpha) = crate::pixels::thumbnail(pixels, limit, limit);
-        (crate::pixels::color_image(&small).0, has_alpha)
-    } else {
-        crate::pixels::color_image(pixels)
-    }
-}
-
 /// Decoding of the image named on the command line, started before the window exists so that
 /// it overlaps window and GPU setup. The loader uses it for its first request of that file.
 pub struct Preload {

@@ -156,6 +156,17 @@ pub fn thumbnail(image: &RgbaImage, width: u32, height: u32) -> (RgbaImage, bool
     (small, bands.contains(&true))
 }
 
+/// The texture for `pixels`, downscaled to `limit` × `limit` when larger, and whether any
+/// original pixel is translucent.
+pub fn display_image(pixels: &RgbaImage, limit: u32) -> (egui::ColorImage, bool) {
+    if pixels.width() > limit || pixels.height() > limit {
+        let (small, has_alpha) = thumbnail(pixels, limit, limit);
+        (color_image(&small).0, has_alpha)
+    } else {
+        color_image(pixels)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

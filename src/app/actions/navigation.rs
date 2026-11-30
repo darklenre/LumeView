@@ -185,7 +185,7 @@ impl App {
         self.tiles.clear();
         if let Some(im) = &self.document.image {
             let limit = ctx.input(|i| i.max_texture_side) as u32;
-            let (ci, has_alpha) = loader::display_image(im, limit);
+            let (ci, has_alpha) = crate::pixels::display_image(im, limit);
             self.document.has_alpha = has_alpha;
             // Never mutate a texture retained for the original cached image.
             self.document.texture = Some(ctx.load_texture("edited", ci, egui::TextureOptions::LINEAR));

@@ -403,20 +403,8 @@ impl Editor {
     pub fn begin_brush(&mut self, ctx: &egui::Context, source: &RgbaImage) {
         self.pixels = Some(source.clone());
         let limit = ctx.input(|i| i.max_texture_side) as u32;
-        let small = if source.width() > limit || source.height() > limit {
-            Some(image::imageops::thumbnail(source, limit, limit))
-        } else {
-            None
-        };
-        let preview = small.as_ref().unwrap_or(source);
-        self.texture = Some(ctx.load_texture(
-            "paint-live",
-            egui::ColorImage::from_rgba_unmultiplied(
-                [preview.width() as usize, preview.height() as usize],
-                preview.as_raw(),
-            ),
-            egui::TextureOptions::LINEAR,
-        ));
+        let (preview, _) = crate::pixels::display_image(source, limit);
+        self.texture = Some(ctx.load_texture("paint-live", preview, egui::TextureOptions::LINEAR));
     }
     pub fn stroke(&mut self, source: &RgbaImage, a: [f32; 2], b: [f32; 2]) {
         if let (Some(pixels), Some(texture)) = (&mut self.pixels, &mut self.texture) {
@@ -690,19 +678,8 @@ impl Editor {
                 if released {
                     let patch = image::imageops::crop_imm(&**im, x, y, w, h).to_image();
                     let limit = ctx.input(|i| i.max_texture_side) as u32;
-                    let patch = if w > limit || h > limit {
-                        image::imageops::thumbnail(&patch, limit, limit)
-                    } else {
-                        patch
-                    };
-                    let texture = ctx.load_texture(
-                        "floating-selection",
-                        egui::ColorImage::from_rgba_unmultiplied(
-                            [patch.width() as usize, patch.height() as usize],
-                            patch.as_raw(),
-                        ),
-                        egui::TextureOptions::LINEAR,
-                    );
+                    let (patch, _) = crate::pixels::display_image(&patch, limit);
+                    let texture = ctx.load_texture("floating-selection", patch, egui::TextureOptions::LINEAR);
                     self.floating = Some(Floating {
                         source: c,
                         offset: [0, 0],
