@@ -2,6 +2,7 @@
 
 use crate::{
     app::{messages::Message, App},
+    editor::{CanvasBackdrop, ImagePlacement},
     paint, remove, text_layer, view_rotation,
 };
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
@@ -159,23 +160,22 @@ impl App {
             self.slideshow.active = false;
             self.animation.paused = true;
         }
-        self.edits.editor.selection_input(
-            ctx,
-            ui,
-            response,
-            im,
+        let placement = ImagePlacement {
             shown,
-            source_shown,
-            Vec2::new(scale_x, scale_y),
-            self.view.rotation,
-            &self.checker_texture,
-            Color32::from_rgb(
+            source_rect: source_shown,
+            scale: Vec2::new(scale_x, scale_y),
+            rotation: self.view.rotation,
+        };
+        let backdrop = CanvasBackdrop {
+            checker: &self.checker_texture,
+            color: Color32::from_rgb(
                 self.settings.screen_color[0],
                 self.settings.screen_color[1],
                 self.settings.screen_color[2],
             ),
-            self.settings.checkerboard,
-        );
+            checkerboard: self.settings.checkerboard,
+        };
+        self.edits.editor.selection_input(ctx, ui, response, im, &placement, &backdrop);
     }
     /// Clone tool: forgets an origin taken from another image and draws the origin marker.
     fn draw_clone_origin(&mut self, ui: &egui::Ui, im: &Arc<RgbaImage>, frame: &PaintFrame) {
