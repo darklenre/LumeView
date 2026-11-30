@@ -15,13 +15,13 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui) -> Outcome {
                 ui.label(format!("{} · {} bits", env!("CARGO_PKG_VERSION"), usize::BITS));
                 ui.hyperlink_to("GitHub", "https://github.com/flavw/LumeView");
             });
-            ui.label(t("Um visualizador de imagens simples e rápido."));
-            ui.label(t("Este gatinho se chama Lume."));
-            ui.label(t("Criado por flavw · CC0 1.0"));
+            ui.label(t("A simple, fast image viewer."));
+            ui.label(t("This kitten is called Lume."));
+            ui.label(t("Created by flavw · CC0 1.0"));
         });
     });
     ui.add_space(8.0);
-    if ui.button(t("Dependências")).clicked() {
+    if ui.button(t("Dependencies")).clicked() {
         app.feedback.dialog = Some(Dialog::Dependencies);
         outcome = Outcome::Close;
     }

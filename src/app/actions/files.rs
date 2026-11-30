@@ -38,7 +38,7 @@ impl App {
             return;
         }
         if dest.exists() {
-            self.fail(Error::Message("Já existe um arquivo com esse nome. Nenhum arquivo foi substituído."));
+            self.fail(Error::Message("A file with this name already exists. No file was replaced."));
             return;
         }
         match std::fs::rename(&p, &dest) {
@@ -51,7 +51,7 @@ impl App {
                 self.document.files = model::folder_files(&dest);
                 self.document.index = self.document.files.iter().position(|f| f == &dest).unwrap_or(0);
                 self.document.path = Some(dest);
-                self.toast("Arquivo renomeado. O conteúdo e o formato não foram convertidos.");
+                self.toast("File renamed. Its content and format were not converted.");
             }
             Err(e) => self.fail(e),
         }
@@ -61,12 +61,12 @@ impl App {
             return;
         };
         if let Some(dir) = platform::file_dialog()
-            .set_title(if copy { "Copiar para pasta" } else { "Mover para pasta" })
+            .set_title(if copy { "Copy to folder" } else { "Move to folder" })
             .pick_folder()
         {
             let dest = dir.join(p.file_name().unwrap_or_default());
             if dest.exists() {
-                self.fail(Error::Message("O destino já existe. Nenhum arquivo foi substituído."));
+                self.fail(Error::Message("The destination already exists. No file was replaced."));
                 return;
             }
             let result = (|| -> std::io::Result<()> {
@@ -90,7 +90,7 @@ impl App {
                         }
                         self.open(dest);
                     }
-                    self.toast(if copy { "Arquivo copiado." } else { "Arquivo movido." });
+                    self.toast(if copy { "File copied." } else { "File moved." });
                 }
                 Err(e) => self.fail(e),
             }
@@ -145,7 +145,7 @@ impl App {
         let source = self.source_path();
         let stem = source.as_deref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
         let mut dialog = platform::file_dialog()
-            .set_title(t("Salvar WebP com parâmetros de IA (80%)"))
+            .set_title(t("Save WebP with AI parameters (80%)"))
             .set_file_name(format!("{stem}-ai.webp"))
             .add_filter("WebP", &["webp"]);
         if let Some(parent) = source.as_deref().and_then(|p| p.parent()) {
@@ -311,7 +311,7 @@ impl App {
                 })
             })();
             match r {
-                Ok(()) => self.toast("Imagem copiada."),
+                Ok(()) => self.toast("Image copied."),
                 Err(e) => self.fail(Error::Other(e.to_string())),
             }
         }
@@ -348,9 +348,9 @@ impl App {
                 }
             }
             Err(arboard::Error::ContentNotAvailable) => {
-                self.fail(Error::Message("Não há uma imagem na área de transferência."));
+                self.fail(Error::Message("There is no image on the clipboard."));
             }
-            Err(_) => self.fail(Error::Message("Não foi possível acessar a área de transferência.")),
+            Err(_) => self.fail(Error::Message("Could not access the clipboard.")),
         }
     }
     pub(crate) fn print_image(&mut self) {
@@ -410,7 +410,7 @@ pub(crate) struct BatchJob {
 fn batch_file(job: &BatchJob, n: usize, p: &Path, reporter: &Reporter<Message>) -> Result<(), Error> {
     let &BatchJob { ref dest, format, quality, resize, ref naming, convert, preserve_ai, .. } = job;
     if !convert && resize.is_none() {
-        let naming = naming.as_ref().ok_or(Error::Message("Nome ou numeração inválidos."))?;
+        let naming = naming.as_ref().ok_or(Error::Message("Invalid name or numbering."))?;
         let extension = p.extension().unwrap_or_default().to_string_lossy();
         let name = naming.filename(n, &extension)?;
         let new = batch::rename_file(p, &name)?;
@@ -455,7 +455,7 @@ fn batch_target(
     let mut count = 1;
     while exists(&target) {
         if numbered {
-            return Err(Error::Message("O destino já existe. Nenhum arquivo foi substituído."));
+            return Err(Error::Message("The destination already exists. No file was replaced."));
         }
         let stem = Path::new(filename).file_stem().unwrap_or_default().to_string_lossy();
         target = dest.join(format!("{stem}-{count}.{extension}"));

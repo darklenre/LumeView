@@ -18,7 +18,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut ManualRatio) ->
     let ctx = &ui.ctx().clone();
     let mut outcome = Outcome::Keep;
     ui.set_width(420.0);
-    ui.label(t("Proporção largura : altura"));
+    ui.label(t("Width : height ratio"));
     ui.horizontal(|ui| {
         ui.add(egui::TextEdit::singleline(width).desired_width(100.0));
         if icons::invert_ratio_button(ui).clicked() {
@@ -27,7 +27,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut ManualRatio) ->
         ui.add(egui::TextEdit::singleline(height).desired_width(100.0));
     });
     let parsed = parse_ratio(width, height);
-    let apply = ui.add_enabled(parsed.is_some(), egui::Button::new(t("Aplicar"))).clicked()
+    let apply = ui.add_enabled(parsed.is_some(), egui::Button::new(t("Apply"))).clicked()
         || ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Enter));
     if let Some((w, h)) = parsed.filter(|_| apply) {
         app.settings.manual_ratio = [w, h];

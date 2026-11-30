@@ -41,15 +41,15 @@ impl Book {
         }
         let file = std::fs::File::open(&source)?;
         let mut archive = zip::ZipArchive::new(file).map_err(|_| {
-            Error::Message(
-                "Não foi possível abrir o CBZ. O arquivo está corrompido ou não é um arquivo ZIP válido.",
-            )
+            Error::Message("Could not open the CBZ. The file is corrupted or is not a valid ZIP archive.")
         })?;
         let mut entries = Vec::new();
         for index in 0..archive.len() {
-            let entry = archive
-                .by_index(index)
-                .map_err(|_| Error::Message("Não foi possível ler as páginas do CBZ. O arquivo pode estar corrompido ou protegido por senha."))?;
+            let entry = archive.by_index(index).map_err(|_| {
+                Error::Message(
+                    "Could not read the CBZ pages. The file may be corrupted or password-protected.",
+                )
+            })?;
             // An entry whose name cannot be decoded is skipped like any other non-image entry.
             let Ok(name) = entry.name() else { continue };
             if !entry.is_dir()
@@ -63,7 +63,7 @@ impl Book {
         entries.sort_by_cached_key(|(name, _)| model::natural_key(name));
         let (names, indices): (Vec<String>, Vec<usize>) = entries.into_iter().unzip();
         if names.is_empty() {
-            return Err(Error::Message("O quadrinho não contém imagens compatíveis."));
+            return Err(Error::Message("The comic contains no supported images."));
         }
         let temp = tempfile::Builder::new().prefix("lumeview-comic-").tempdir()?;
         let pages = names
@@ -84,8 +84,7 @@ impl Book {
     }
     fn open_ico(source: PathBuf) -> backend::Result<Arc<Self>> {
         let data = std::fs::read(&source)?;
-        let invalid =
-            || Error::Message("Não foi possível abrir o ICO. O arquivo está inválido ou corrompido.");
+        let invalid = || Error::Message("Could not open the ICO. The file is invalid or corrupted.");
         if data.get(..4) != Some(&[0, 0, 1, 0]) {
             return Err(invalid());
         }
@@ -132,9 +131,9 @@ impl Book {
         let _guard = self.locks[i].lock().map_err(poisoned)?;
         if stamp(&self.source) != self.stamp {
             if self.ico_entries.is_some() {
-                return Err(Error::Message("O arquivo ICO mudou no disco. Use F5 para reabrir."));
+                return Err(Error::Message("The ICO file has changed on disk. Press F5 to reopen it."));
             }
-            return Err(Error::Message("O quadrinho mudou no disco. Use F5 para reabrir."));
+            return Err(Error::Message("The comic file has changed on disk. Press F5 to reopen it."));
         }
         if self.pages[i].is_file() {
             return Ok(());
@@ -142,7 +141,7 @@ impl Book {
         if let Some(entries) = &self.ico_entries {
             let (offset, length, mut entry) = entries[i];
             let data = std::fs::read(&self.source)?;
-            let payload = data.get(offset..offset + length).ok_or(Error::Message("ICO inválido."))?;
+            let payload = data.get(offset..offset + length).ok_or(Error::Message("Invalid ICO."))?;
             entry[12..16].copy_from_slice(&22u32.to_le_bytes());
             let mut temp = tempfile::NamedTempFile::new_in(self.temp.path())?;
             temp.write_all(&[0, 0, 1, 0, 1, 0])
@@ -159,11 +158,11 @@ impl Book {
         let count =
             std::io::copy(&mut entry.take(MAX_PAGE + 1), &mut temp).map_err(|e| {
                 if e.to_string().eq_ignore_ascii_case("Invalid checksum") {
-                    Error::Message("Falha na verificação de integridade da página (CRC). Provavelmente há um erro ou corrupção no arquivo ZIP/CBZ. Teste o arquivo com o 7-Zip ou obtenha uma nova cópia.")
+                    Error::Message("Page integrity check failed (CRC). The ZIP/CBZ archive probably contains an error or corrupted data. Test the archive with 7-Zip or obtain a new copy.")
                 } else { Error::Io(e) }
             })?;
         if count > MAX_PAGE {
-            return Err(Error::Message("Página grande demais."));
+            return Err(Error::Message("The page is too large."));
         }
         temp.flush()?;
         temp.persist(&self.pages[i])?;

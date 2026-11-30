@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 /// Crop ratio presets with their labels; `-1.0` stands for the original image ratio.
 pub const RATIOS: [(&str, Option<f32>); 7] = [
-    ("Livre", None),
+    ("Free", None),
     ("1:1", Some(1.0)),
     ("16:9", Some(16.0 / 9.0)),
     ("9:16", Some(9.0 / 16.0)),
@@ -370,7 +370,7 @@ pub fn validate_filename(name: &str) -> crate::error::Result<()> {
         || name.ends_with([' ', '.'])
         || name.chars().any(|c| c.is_control() || "<>:\"/\\|?*".contains(c))
     {
-        return Err(Error::Message("Use um nome de arquivo válido, sem caminhos ou caracteres reservados."));
+        return Err(Error::Message("Use a valid file name, without paths or reserved characters."));
     }
     let base = name.split('.').next().unwrap_or("").to_uppercase();
     if matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
@@ -378,7 +378,7 @@ pub fn validate_filename(name: &str) -> crate::error::Result<()> {
             && (base.starts_with("COM") || base.starts_with("LPT"))
             && matches!(base.as_bytes()[3], b'1'..=b'9'))
     {
-        return Err(Error::Message("Este nome é reservado pelo Windows."));
+        return Err(Error::Message("This name is reserved by Windows."));
     }
     Ok(())
 }

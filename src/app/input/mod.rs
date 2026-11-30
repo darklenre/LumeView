@@ -296,7 +296,7 @@ impl App {
     fn cancel(&mut self, ctx: &egui::Context) {
         if let Some(cancel) = &self.background.batch_cancel {
             cancel.store(true, Ordering::Relaxed);
-            self.toast("Cancelando após a imagem atual");
+            self.toast("Canceling after the current image");
             return;
         }
         if self.edits.selection.take().is_some() {

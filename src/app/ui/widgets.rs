@@ -23,7 +23,7 @@ pub(crate) fn dialog_header(ui: &mut egui::Ui, title: &str) -> bool {
                 Stroke::new(1.5_f32, color),
             );
             close = response.clicked_by(egui::PointerButton::Primary);
-            response.on_hover_text(t("Fechar"));
+            response.on_hover_text(t("Close"));
         });
     });
     ui.add_space(6.0);

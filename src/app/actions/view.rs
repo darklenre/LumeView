@@ -11,13 +11,13 @@ use std::time::Instant;
 
 /// Fit modes with their menu labels, in the order of the 1–7 shortcuts.
 pub(crate) const FITS: [(&str, Fit); 7] = [
-    ("1  Tamanho original (1:1)", Fit::Original),
-    ("2  Ajustar apenas imagens grandes", Fit::Large),
-    ("3  Ajustar todas à janela", Fit::All),
-    ("4  Esticar à janela", Fit::Stretch),
-    ("5  Ajustar largura", Fit::Width),
-    ("6  Ajustar altura", Fit::Height),
-    ("7  Ajustar lado menor", Fit::SmallSide),
+    ("1  Original size (1:1)", Fit::Original),
+    ("2  Fit large images only", Fit::Large),
+    ("3  Fit all images to window", Fit::All),
+    ("4  Stretch to window", Fit::Stretch),
+    ("5  Fit width", Fit::Width),
+    ("6  Fit height", Fit::Height),
+    ("7  Fit shorter side", Fit::SmallSide),
 ];
 
 impl App {
@@ -101,8 +101,7 @@ impl App {
         self.settings.zoom_top_left = !self.settings.zoom_top_left;
         self.view.pan = Vec2::ZERO;
         self.view.align = true;
-        let label =
-            if self.settings.zoom_top_left { "Zoom: canto superior esquerdo" } else { "Zoom: centro" };
+        let label = if self.settings.zoom_top_left { "Zoom: top-left corner" } else { "Zoom: center" };
         self.view.zoom_notice = Some((t(label), Instant::now()));
     }
     pub(crate) fn set_fit(&mut self, fit: Fit) {
@@ -119,7 +118,7 @@ impl App {
             .iter()
             .find(|(_, fit)| *fit == self.view.fit)
             .map(|(label, _)| label.to_string())
-            .unwrap_or_else(|| format!("Zoom manual · {:.0}%", self.view.zoom * 100.0));
+            .unwrap_or_else(|| format!("Manual zoom · {:.0}%", self.view.zoom * 100.0));
         self.view.zoom_notice = Some((label, Instant::now()));
     }
 }

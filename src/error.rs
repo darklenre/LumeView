@@ -25,7 +25,7 @@ pub enum Error {
     },
     /// A desktop or system service (the XDG portals, the Windows Shell) failed with this text.
     Portal(String),
-    /// A fixed text, written in Portuguese and translated by [`t`].
+    /// A fixed text, written in English and translated by [`t`].
     Message(&'static str),
     /// A fixed text, translated by [`t`], followed by the details of the failure behind it.
     Detailed { message: &'static str, detail: String },
@@ -35,7 +35,7 @@ pub enum Error {
 
 impl Error {
     /// The text the error dialog shows, translated into the language of the calling thread (the
-    /// interface language on the UI thread, Portuguese on other threads).
+    /// interface language on the UI thread, English on other threads).
     ///
     /// A `Detailed` message ending in a period is followed by a space and the detail, any other
     /// message by a colon and the detail.
@@ -46,8 +46,8 @@ impl Error {
             Self::Archive(error) => error.to_string(),
             Self::ToolMissing { tool, source } => format!(
                 "{} {tool:?}: {source}. {}",
-                t("Não foi possível executar"),
-                t("Consulte Ajuda → Sobre → Dependências.")
+                t("Could not run"),
+                t("See Help → About → Dependencies.")
             ),
             Self::ToolFailed { stderr, .. } => stderr.clone(),
             Self::Portal(text) | Self::Other(text) => text.clone(),
@@ -117,9 +117,9 @@ mod tests {
     #[test]
     fn message_is_translated() {
         set_language(Language::English);
-        assert_eq!(Error::Message("Imagem vazia.").user_message(), "Empty image.");
+        assert_eq!(Error::Message("Empty image.").user_message(), "Empty image.");
         set_language(Language::Portuguese);
-        assert_eq!(Error::Message("Imagem vazia.").user_message(), "Imagem vazia.");
+        assert_eq!(Error::Message("Empty image.").user_message(), "Imagem vazia.");
     }
 
     #[test]
@@ -164,11 +164,12 @@ mod tests {
     #[test]
     fn detailed_joins_message_and_detail() {
         set_language(Language::Portuguese);
-        let error = Error::Detailed { message: "Salvar destino", detail: "x".into() };
+        let error = Error::Detailed { message: "Save destination", detail: "x".into() };
         assert_eq!(error.user_message(), "Salvar destino: x");
         let rotation =
-            "Não foi possível girar este JPEG sem perdas e sem cortar bordas. O original foi preservado.";
+            "Could not rotate this JPEG losslessly without trimming its edges. The original was preserved.";
         let error = Error::Detailed { message: rotation, detail: "x".into() };
+        set_language(Language::English);
         assert_eq!(error.user_message(), format!("{rotation} x"));
         set_language(Language::Italian);
         assert_eq!(error.user_message(), format!("{} x", t(rotation)));
@@ -179,11 +180,11 @@ mod tests {
     #[test]
     fn tool_failed_portal_and_other_keep_their_text() {
         set_language(Language::English);
-        let failed = Error::ToolFailed { tool: "magick".into(), stderr: "Imagem vazia.".into() };
-        assert_eq!(failed.user_message(), "Imagem vazia.");
-        assert_eq!(Error::Portal("Imagem vazia.".into()).user_message(), "Imagem vazia.");
-        assert_eq!(Error::Other("Imagem vazia.".into()).user_message(), "Imagem vazia.");
-        assert_eq!(Error::Other("Imagem vazia.".into()).to_string(), "Imagem vazia.");
+        let failed = Error::ToolFailed { tool: "magick".into(), stderr: "Empty image.".into() };
+        assert_eq!(failed.user_message(), "Empty image.");
+        assert_eq!(Error::Portal("Empty image.".into()).user_message(), "Empty image.");
+        assert_eq!(Error::Other("Empty image.".into()).user_message(), "Empty image.");
+        assert_eq!(Error::Other("Empty image.".into()).to_string(), "Empty image.");
         set_language(Language::Portuguese);
     }
 

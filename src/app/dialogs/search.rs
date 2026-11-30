@@ -8,11 +8,7 @@ use eframe::egui;
 pub(super) fn show(app: &mut App, ui: &mut egui::Ui, query: &mut String) -> Outcome {
     let mut outcome = Outcome::Keep;
     ui.set_width(480.0);
-    ui.add(
-        egui::TextEdit::singleline(query)
-            .desired_width(f32::INFINITY)
-            .hint_text(t("Parte do nome do arquivo")),
-    );
+    ui.add(egui::TextEdit::singleline(query).desired_width(f32::INFINITY).hint_text(t("Part of filename")));
     let q = query.to_lowercase();
     let matches: Vec<_> = app
         .document

@@ -53,9 +53,9 @@ impl Editor {
                 .interactable(false)
                 .show(ctx, |ui| {
                     egui::Frame::popup(ui.style()).show(ui, |ui| {
-                        ui.label(format!("{}: {:.0} px", t("Tamanho"), self.diameter));
+                        ui.label(format!("{}: {:.0} px", t("Size"), self.diameter));
                         if self.tool == Tool::Brush {
-                            ui.label(format!("{}: {:.0}%", t("Dureza"), self.hardness * 100.0));
+                            ui.label(format!("{}: {:.0}%", t("Hardness"), self.hardness * 100.0));
                         }
                     });
                 });

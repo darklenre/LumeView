@@ -14,10 +14,11 @@ pub fn load(path: &Path) -> Result<Animation> {
     let mut bytes = 0usize;
     for frame in decoder.into_frames() {
         let frame = frame?;
-        bytes =
-            bytes.checked_add(frame.buffer().as_raw().len()).ok_or(Error::Message("GIF grande demais."))?;
+        bytes = bytes
+            .checked_add(frame.buffer().as_raw().len())
+            .ok_or(Error::Message("GIF exceeds the animation memory or frame limit."))?;
         if bytes > 256 * 1024 * 1024 || frames.len() >= 2000 {
-            return Err(Error::Message("GIF grande demais."));
+            return Err(Error::Message("GIF exceeds the animation memory or frame limit."));
         }
         let (ms, denominator) = frame.delay().numer_denom_ms();
         // Zero delays are common; clamp only those to avoid a busy redraw loop.
@@ -26,7 +27,7 @@ pub fn load(path: &Path) -> Result<Animation> {
         frames.push((Arc::new(frame.into_buffer()), delay));
     }
     if frames.is_empty() {
-        return Err(Error::Message("GIF sem quadros."));
+        return Err(Error::Message("GIF contains no frames."));
     }
     Ok(Animation { frames, loops })
 }

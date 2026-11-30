@@ -12,7 +12,7 @@ pub(super) fn show(
     information_height: f32,
 ) -> Outcome {
     ui.set_width(information_width);
-    if ui.button(t("Copiar tudo")).clicked() {
+    if ui.button(t("Copy all")).clicked() {
         let text = app
             .document
             .image_info
@@ -21,7 +21,7 @@ pub(super) fn show(
             .collect::<Vec<_>>()
             .join("\n\n");
         match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(text)) {
-            Ok(()) => app.toast(t("Metadados copiados.")),
+            Ok(()) => app.toast(t("Metadata copied.")),
             Err(e) => app.fail(Error::Other(e.to_string())),
         }
     }
@@ -30,7 +30,7 @@ pub(super) fn show(
         match information_panel::show(ui, &app.document.image_info, app.background.busy) {
             Some(information_panel::Action::Copy(text)) => {
                 match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(text)) {
-                    Ok(()) => app.toast(t("Conteúdo de IA copiado.")),
+                    Ok(()) => app.toast(t("AI content copied.")),
                     Err(e) => app.fail(Error::Other(e.to_string())),
                 }
             }

@@ -17,7 +17,7 @@ impl App {
                     ui.horizontal(|ui| {
                         if self.background.busy || self.document.loading.is_some() {
                             ui.spinner();
-                            ui.label(t("Carregando"));
+                            ui.label(t("Loading"));
                         }
                         if let Some(im) = &self.document.image {
                             let (w, h) = im.dimensions();
@@ -54,25 +54,25 @@ impl App {
                             });
                             ui.separator();
                             if let Some(bytes) = self.document.file_bytes {
-                                ui.label(format!("{}: {}", t("Arquivo"), human_bytes(bytes)));
+                                ui.label(format!("{}: {}", t("File"), human_bytes(bytes)));
                             }
                             ui.label(format!("RAM: {}", human_bytes(w as u64 * h as u64 * 4)));
                             ui.separator();
                             ui.label(format!(
                                 "{}: {}",
-                                t("Criado em"),
+                                t("Created"),
                                 self.document.created.as_deref().unwrap_or("—")
                             ))
-                            .on_hover_text(t("Data de criação do arquivo no sistema"));
+                            .on_hover_text(t("File creation time on the filesystem"));
                             if self.document.has_alpha {
-                                ui.label(t("Transparência"));
+                                ui.label(t("Transparency"));
                             }
                             if self.edits.dirty {
                                 ui.separator();
-                                ui.label(t("Modificada"));
+                                ui.label(t("Modified"));
                             }
                         } else {
-                            ui.label(t("Nenhuma imagem aberta"));
+                            ui.label(t("No image open"));
                         }
                     });
                 });

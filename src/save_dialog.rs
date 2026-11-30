@@ -13,7 +13,7 @@ pub const DEFAULT_QUALITY: u8 = 80;
 
 pub fn quality_label(quality: u8) -> String {
     match quality {
-        100 => format!("100% · {}", crate::i18n::t("Sem perdas (WebP / JPEG XL)")),
+        100 => format!("100% · {}", crate::i18n::t("Lossless (WebP / JPEG XL)")),
         value => format!("{value}%"),
     }
 }

@@ -17,7 +17,7 @@ pub fn batch_resize(pixels: &RgbaImage, width: u32, height: u32, proportional: b
         || height > 30000
         || u64::from(width) * u64::from(height) > 100_000_000
     {
-        return Err(Error::Message("Limite desta versão: 100 megapixels."));
+        return Err(Error::Message("Limit in this version: 100 megapixels."));
     }
     let (w, h) = if proportional {
         let ratio = (width as f64 / pixels.width() as f64).min(height as f64 / pixels.height() as f64);
@@ -154,14 +154,14 @@ pub fn load_magick(path: &Path, jpeg: Option<JpegInfo>) -> Result<Loaded> {
             "rgba:-",
         ]),
     )?;
-    let newline = raw.iter().position(|b| *b == b'\n').ok_or(Error::Message("Dimensões ausentes"))?;
+    let newline = raw.iter().position(|b| *b == b'\n').ok_or(Error::Message("Missing dimensions"))?;
     let header = String::from_utf8_lossy(&raw[..newline]);
     let dims: Vec<u32> = header.split_whitespace().filter_map(|v| v.parse().ok()).collect();
     if dims.len() != 2 {
-        return Err(Error::Message("Dimensões inválidas"));
+        return Err(Error::Message("Invalid dimensions"));
     }
     let pixels = RgbaImage::from_raw(dims[0], dims[1], raw[newline + 1..].to_vec())
-        .ok_or(Error::Message("Dados RGBA inválidos"))?;
+        .ok_or(Error::Message("Invalid RGBA data"))?;
     Ok(Loaded { pixels: Arc::new(pixels), jpeg })
 }
 
@@ -212,12 +212,12 @@ fn export_impl(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8, ove
     let input = tempfile::Builder::new()
         .suffix(".png")
         .tempfile()
-        .map_err(|e| Error::Detailed { message: "Criar PNG temporário", detail: e.to_string() })?;
+        .map_err(|e| Error::Detailed { message: "Create temporary PNG", detail: e.to_string() })?;
     pixels
         .save_with_format(input.path(), image::ImageFormat::Png)
-        .map_err(|e| Error::Detailed { message: "Gravar PNG temporário", detail: e.to_string() })?;
+        .map_err(|e| Error::Detailed { message: "Write temporary PNG", detail: e.to_string() })?;
     let temp = crate::publish::stage_in(dest.parent().unwrap_or(Path::new(".")), ".tmp")
-        .map_err(|e| Error::Detailed { message: "Criar arquivo de saída", detail: e.to_string() })?;
+        .map_err(|e| Error::Detailed { message: "Create output file", detail: e.to_string() })?;
     let target = format!("{}:{}", format.coder(), temp.path().to_string_lossy());
     let mut c = command("magick");
     c.arg(input.path());
@@ -231,13 +231,13 @@ fn export_impl(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8, ove
     checked(c.arg(target))?;
     temp.as_file()
         .sync_all()
-        .map_err(|e| Error::Detailed { message: "Sincronizar saída", detail: e.to_string() })?;
+        .map_err(|e| Error::Detailed { message: "Sync output", detail: e.to_string() })?;
     if overwrite {
         publish(temp, dest, Collision::Replace)
-            .map_err(|e| Error::Detailed { message: "Substituir destino", detail: e.to_string() })
+            .map_err(|e| Error::Detailed { message: "Replace destination", detail: e.to_string() })
     } else {
         publish(temp, dest, Collision::Refuse)
-            .map_err(|e| Error::Detailed { message: "Salvar destino", detail: e.to_string() })
+            .map_err(|e| Error::Detailed { message: "Save destination", detail: e.to_string() })
     }
 }
 
@@ -251,7 +251,7 @@ pub struct JpegInfo {
 
 pub fn jpeg_info(data: &[u8]) -> Result<JpegInfo> {
     if data.get(..2) != Some(&[0xff, 0xd8]) {
-        return Err(Error::Message("Não é um JPEG."));
+        return Err(Error::Message("Not a JPEG."));
     }
     let orientation = exif::Reader::new()
         .read_from_container(&mut std::io::Cursor::new(data))
@@ -263,12 +263,12 @@ pub fn jpeg_info(data: &[u8]) -> Result<JpegInfo> {
     let mut pos = 2;
     while pos + 4 <= data.len() {
         if data[pos] != 0xff {
-            return Err(Error::Message("Cabeçalho JPEG inválido."));
+            return Err(Error::Message("Invalid JPEG header."));
         }
         while pos < data.len() && data[pos] == 0xff {
             pos += 1;
         }
-        let marker = *data.get(pos).ok_or(Error::Message("JPEG truncado"))?;
+        let marker = *data.get(pos).ok_or(Error::Message("Truncated JPEG"))?;
         pos += 1;
         if marker == 0xda || marker == 0xd9 {
             break;
@@ -277,16 +277,16 @@ pub fn jpeg_info(data: &[u8]) -> Result<JpegInfo> {
             continue;
         }
         let len = u16::from_be_bytes([
-            *data.get(pos).ok_or(Error::Message("JPEG truncado"))?,
-            *data.get(pos + 1).ok_or(Error::Message("JPEG truncado"))?,
+            *data.get(pos).ok_or(Error::Message("Truncated JPEG"))?,
+            *data.get(pos + 1).ok_or(Error::Message("Truncated JPEG"))?,
         ]) as usize;
         if len < 2 || pos + len > data.len() {
-            return Err(Error::Message("Segmento JPEG inválido."));
+            return Err(Error::Message("Invalid JPEG segment."));
         }
         if matches!(marker, 0xc0..=0xc2) {
             let s = &data[pos + 2..pos + len];
             if s.len() < 6 || s.len() < 6 + s[5] as usize * 3 {
-                return Err(Error::Message("SOF inválido"));
+                return Err(Error::Message("Invalid SOF"));
             }
             let h = u16::from_be_bytes([s[1], s[2]]) as u32;
             let w = u16::from_be_bytes([s[3], s[4]]) as u32;
@@ -297,13 +297,13 @@ pub fn jpeg_info(data: &[u8]) -> Result<JpegInfo> {
                 my = my.max((component[1] & 15) as u32);
             }
             if w == 0 || h == 0 || mx > 4 || my > 4 {
-                return Err(Error::Message("Dimensões JPEG inválidas"));
+                return Err(Error::Message("Invalid JPEG dimensions"));
             }
             return Ok(JpegInfo { width: w, height: h, mcu: (mx * 8, my * 8), orientation });
         }
         pos += len;
     }
-    Err(Error::Message("JPEG sem cabeçalho compatível."))
+    Err(Error::Message("JPEG without a compatible header."))
 }
 
 // Undo retains the bytes on disk, independent of image re-encoding.
@@ -322,7 +322,7 @@ impl FileUndo {
     pub fn restore(self) -> Result<PathBuf> {
         let current = std::fs::read(&self.path)?;
         if fingerprint(&current) != self.expected {
-            return Err(Error::Message("O arquivo foi alterado por outro programa após o crop. A restauração foi cancelada para preservar essas alterações."));
+            return Err(Error::Message("The file was changed by another program after the crop. The restore was canceled to preserve those changes."));
         }
         let temp = stage_in(self.path.parent().unwrap_or(Path::new(".")), ".tmp")?;
         std::fs::copy(self.backup.path(), temp.path())?;
@@ -335,7 +335,7 @@ pub fn lossless_crop(path: &Path, crop: Crop) -> Result<FileUndo> {
     let original = std::fs::read(path)?;
     let info = jpeg_info(&original)?;
     if info.orientation != 1 {
-        return Err(Error::Message("Este JPEG tem orientação EXIF. O crop sem perdas desta versão exige orientação normal (1). Use o recorte comum para esta imagem."));
+        return Err(Error::Message("This JPEG has an EXIF orientation. Lossless selections in this version require normal orientation (1). Use a regular selection for this image."));
     }
     let crop = crop.aligned(info.width, info.height, info.mcu);
     let mut backup = tempfile::NamedTempFile::new()?;
@@ -349,12 +349,12 @@ pub fn lossless_crop(path: &Path, crop: Crop) -> Result<FileUndo> {
     let actual = jpeg_info(&result)?;
     if actual.width != crop.w || actual.height != crop.h {
         return Err(Error::Message(
-            "O codec produziu um recorte diferente da seleção. O original foi preservado.",
+            "The codec produced a crop that differs from the selection. The original was preserved.",
         ));
     }
     // Do not overwrite a file changed by another program during processing.
     if std::fs::read(path)? != original {
-        return Err(Error::Message("O arquivo foi alterado por outro programa. O recorte foi cancelado."));
+        return Err(Error::Message("The file was changed by another program. The crop was canceled."));
     }
     publish(temp, path, Collision::Replace)?;
     Ok(FileUndo { path: path.to_owned(), backup, expected: fingerprint(&result) })
@@ -363,12 +363,14 @@ pub fn lossless_crop(path: &Path, crop: Crop) -> Result<FileUndo> {
 /// Rotate JPEG coefficients and save a numbered copy, preserving the source.
 pub fn save_lossless_rotation(path: &Path, degrees: u16) -> Result<PathBuf> {
     if !matches!(degrees, 90 | 180 | 270) {
-        return Err(Error::Message("Rotação inválida."));
+        return Err(Error::Message("Invalid rotation."));
     }
     let original = std::fs::read(path)?;
     let info = jpeg_info(&original)?;
     if info.orientation != 1 {
-        return Err(Error::Message("Este JPEG tem orientação EXIF. Use a rotação comum para esta imagem."));
+        return Err(Error::Message(
+            "This JPEG has an EXIF orientation. Use regular rotation for this image.",
+        ));
     }
     let parent = path.parent().unwrap_or(Path::new("."));
     let temp = stage_in(parent, "")?;
@@ -380,16 +382,16 @@ pub fn save_lossless_rotation(path: &Path, degrees: u16) -> Result<PathBuf> {
     )
     .map_err(|e| Error::Detailed {
         message:
-            "Não foi possível girar este JPEG sem perdas e sem cortar bordas. O original foi preservado.",
+            "Could not rotate this JPEG losslessly without trimming its edges. The original was preserved.",
         detail: e.to_string(),
     })?;
     let result = jpeg_info(&std::fs::read(temp.path())?)?;
     let expected = if degrees == 180 { (info.width, info.height) } else { (info.height, info.width) };
     if (result.width, result.height) != expected {
-        return Err(Error::Message("Dimensões inesperadas. O original foi preservado."));
+        return Err(Error::Message("Unexpected dimensions. The original was preserved."));
     }
     if std::fs::read(path)? != original {
-        return Err(Error::Message("O arquivo foi alterado por outro programa. Rotação cancelada."));
+        return Err(Error::Message("The file was changed by another program. Rotation canceled."));
     }
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let ext = path.extension().unwrap_or(std::ffi::OsStr::new("jpg")).to_string_lossy();

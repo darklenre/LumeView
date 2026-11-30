@@ -1,5 +1,5 @@
-//! The interface language and the translation of interface text. Text is written in Portuguese;
-//! `translations.json` maps each Portuguese text to its English, Spanish, French, German, Italian
+//! The interface language and the translation of interface text. Text is written in English;
+//! `translations.json` maps each English text to its Portuguese, Spanish, French, German, Italian
 //! and Japanese versions.
 
 use std::{cell::Cell, collections::HashMap, sync::OnceLock};
@@ -16,7 +16,7 @@ pub enum Language {
     Japanese,
 }
 
-thread_local! { static LANGUAGE: Cell<Language> = const { Cell::new(Language::Portuguese) }; }
+thread_local! { static LANGUAGE: Cell<Language> = const { Cell::new(Language::English) }; }
 pub fn set_language(language: Language) {
     LANGUAGE.set(language);
 }
@@ -59,10 +59,10 @@ mod locale_tests {
     }
 }
 
-/// The versions of one Portuguese text in the other languages.
+/// The versions of one English text in the other languages.
 #[derive(serde::Deserialize)]
 struct Entry {
-    en: String,
+    pt: String,
     es: String,
     fr: String,
     de: String,
@@ -80,8 +80,8 @@ fn table() -> &'static HashMap<String, Entry> {
 fn translate(source: &str, language: Language) -> Option<&str> {
     let entry = table().get(source)?;
     Some(match language {
-        Language::Portuguese => source,
-        Language::English => &entry.en,
+        Language::English => source,
+        Language::Portuguese => &entry.pt,
         Language::Spanish => &entry.es,
         Language::French => &entry.fr,
         Language::German => &entry.de,
@@ -95,7 +95,7 @@ fn translate(source: &str, language: Language) -> Option<&str> {
 pub fn t(text: &str) -> String {
     let text = text.trim_end_matches("...").trim_end_matches('…');
     let language = LANGUAGE.get();
-    if language == Language::Portuguese {
+    if language == Language::English {
         return text.to_owned();
     }
     translate(text, language).map_or_else(|| template(text, language), str::to_owned)
@@ -105,29 +105,29 @@ pub fn t(text: &str) -> String {
 /// rest is kept. Text that matches no template comes back unchanged.
 fn template(text: &str, language: Language) -> String {
     let part = |source| translate(source, language).unwrap_or(source);
-    if let Some(rest) = text.strip_prefix("Exportar ") {
-        // "Exportar WebP (Qld 80%)", "Exportar PNG (sem perdas)"; German and Japanese put the verb
-        // after its object.
-        let rest = rest.replace("Qld", part("Qld")).replace("sem perdas", part("sem perdas"));
+    if let Some(rest) = text.strip_prefix("Export ") {
+        // "Export WebP (Qlt 80%)", "Export PNG (lossless)"; German and Japanese put the verb after
+        // its object.
+        let rest = rest.replace("Qlt", part("Qlt")).replace("lossless", part("lossless"));
         return match language {
             Language::German => format!("{rest} exportieren"),
             Language::Japanese => format!("{rest}を書き出し"),
-            _ => format!("{} {rest}", part("Exportar")),
+            _ => format!("{} {rest}", part("Export")),
         };
     }
-    if let Some(rest) = text.strip_prefix("Imagem salva: ") {
-        // The notice after a lossless crop or rotation: "Imagem salva: photo_crop.jpg"
-        return format!("{}: {rest}", part("Imagem salva"));
+    if let Some(rest) = text.strip_prefix("Image saved: ") {
+        // The notice after a lossless crop or rotation: "Image saved: photo_crop.jpg"
+        return format!("{}: {rest}", part("Image saved"));
     }
-    if let Some(rest) = text.strip_prefix("Convertendo ") {
-        // The batch progress: "Convertendo 3/10"
-        return format!("{} {rest}", part("Convertendo"));
+    if let Some(rest) = text.strip_prefix("Converting ") {
+        // The batch progress: "Converting 3/10"
+        return format!("{} {rest}", part("Converting"));
     }
-    if let Some(rest) = text.strip_prefix("Zoom manual") {
-        return format!("{}{rest}", part("Zoom manual"));
+    if let Some(rest) = text.strip_prefix("Manual zoom") {
+        return format!("{}{rest}", part("Manual zoom"));
     }
-    // The selection size: "1920 × 1080 · JPEG sem perdas · proporção 1.7778"
-    text.replace(" · JPEG sem perdas · proporção ", &format!(" · {} ", part("JPEG sem perdas · proporção")))
+    // The selection size: "1920 × 1080 · lossless JPEG · aspect ratio 1.7778"
+    text.replace(" · lossless JPEG · aspect ratio ", &format!(" · {} ", part("lossless JPEG · aspect ratio")))
 }
 
 #[cfg(test)]
@@ -136,60 +136,59 @@ mod tests {
     #[test]
     fn language_switch_and_quality_labels() {
         set_language(Language::English);
-        assert_eq!(t("Exportar WebP (Qld 80%)…"), "Export WebP (Qlt 80%)");
-        assert_eq!(t("5  Ajustar largura"), "5  Fit width");
+        assert_eq!(t("Export WebP (Qlt 80%)…"), "Export WebP (Qlt 80%)");
+        assert_eq!(t("5  Fit width"), "5  Fit width");
         set_language(Language::Spanish);
-        assert_eq!(t("Arquivo"), "Archivo");
-        assert_eq!(t("Exportar WebP (Qld 80%)"), "Exportar WebP (Cal. 80%)");
-        assert_eq!(t("Imagem salva: photo_crop.jpg"), "Imagen guardada: photo_crop.jpg");
+        assert_eq!(t("File"), "Archivo");
+        assert_eq!(t("Export WebP (Qlt 80%)"), "Exportar WebP (Cal. 80%)");
+        assert_eq!(t("Image saved: photo_crop.jpg"), "Imagen guardada: photo_crop.jpg");
         set_language(Language::French);
-        assert_eq!(t("Arquivo"), "Fichier");
-        assert_eq!(t("Exportar WebP (Qld 80%)"), "Exporter WebP (Qual. 80%)");
-        assert_eq!(
-            t("Não há uma imagem na área de transferência."),
-            "Le presse-papiers ne contient aucune image."
-        );
+        assert_eq!(t("File"), "Fichier");
+        assert_eq!(t("Export WebP (Qlt 80%)"), "Exporter WebP (Qual. 80%)");
+        assert_eq!(t("There is no image on the clipboard."), "Le presse-papiers ne contient aucune image.");
         for language in [Language::Spanish, Language::French] {
             let saved = serde_json::to_string(&language).unwrap();
             assert!(serde_json::from_str::<Language>(&saved).unwrap() == language);
         }
-        assert_eq!(t("Excluir arquivo"), "Supprimer le fichier");
-        assert_eq!(t("Imagens"), "Images");
-        set_language(Language::English);
-        for (source, english) in
-            [("Renomear arquivo", "Rename file"), ("LumeView · Atalhos", "LumeView · Shortcuts")]
+        assert_eq!(t("Delete file"), "Supprimer le fichier");
+        assert_eq!(t("Images"), "Images");
+        set_language(Language::Portuguese);
+        for (source, portuguese) in
+            [("Rename file", "Renomear arquivo"), ("LumeView · Shortcuts", "LumeView · Atalhos")]
         {
-            assert_eq!(t(source), english);
+            assert_eq!(t(source), portuguese);
         }
         set_language(Language::Italian);
-        assert_eq!(t("Arquivo"), "File");
-        assert_eq!(t("Exportar WebP (Qld 80%)"), "Esporta WebP (Qual. 80%)");
-        assert_eq!(t("Imagem salva: photo_crop.jpg"), "Immagine salvata: photo_crop.jpg");
-        assert_eq!(t("Não há uma imagem na área de transferência."), "Non ci sono immagini negli appunti.");
-        assert_eq!(t("Pausar / continuar apresentação"), "Pausa / riprendi presentazione");
-        assert_eq!(t("Shift + setas"), "Maiusc + frecce");
-        assert_eq!(t("M ou V / C / G / T"), "M o V / C / G / T");
-        assert_eq!(t("Imagem aberta"), "Immagine aperta");
-        assert_eq!(t("Abrir imagem"), "Apri immagine");
+        assert_eq!(t("File"), "File");
+        assert_eq!(t("Export WebP (Qlt 80%)"), "Esporta WebP (Qual. 80%)");
+        assert_eq!(t("Image saved: photo_crop.jpg"), "Immagine salvata: photo_crop.jpg");
+        assert_eq!(t("There is no image on the clipboard."), "Non ci sono immagini negli appunti.");
+        assert_eq!(t("Pause / resume slideshow"), "Pausa / riprendi presentazione");
+        assert_eq!(t("Shift + arrows"), "Maiusc + frecce");
+        assert_eq!(t("M or V / C / G / T"), "M o V / C / G / T");
+        assert_eq!(t("Opened image"), "Immagine aperta");
+        assert_eq!(t("Open image"), "Apri immagine");
         let saved = serde_json::to_string(&Language::Italian).unwrap();
         assert!(serde_json::from_str::<Language>(&saved).unwrap() == Language::Italian);
         set_language(Language::German);
-        assert_eq!(t("Arquivo"), "Datei");
-        assert_eq!(t("Tamanho da tela"), "Leinwandgröße");
-        assert_eq!(t("Exportar WebP (Qld 80%)"), "WebP (Qual. 80%) exportieren");
+        assert_eq!(t("File"), "Datei");
+        assert_eq!(t("Canvas Size"), "Leinwandgröße");
+        assert_eq!(t("Export WebP (Qlt 80%)"), "WebP (Qual. 80%) exportieren");
         set_language(Language::Japanese);
-        assert_eq!(t("Arquivo"), "ファイル");
-        assert_eq!(t("Tamanho da tela"), "カンバスサイズ");
-        assert_eq!(t("Exportar WebP (Qld 80%)"), "WebP (品質 80%)を書き出し");
+        assert_eq!(t("File"), "ファイル");
+        assert_eq!(t("Canvas Size"), "カンバスサイズ");
+        assert_eq!(t("Export WebP (Qlt 80%)"), "WebP (品質 80%)を書き出し");
         for language in [Language::German, Language::Japanese] {
             let saved = serde_json::to_string(&language).unwrap();
             assert!(serde_json::from_str::<Language>(&saved).unwrap() == language);
         }
         set_language(Language::Portuguese);
-        assert_eq!(t("Arquivo"), "Arquivo");
+        assert_eq!(t("File"), "Arquivo");
+        set_language(Language::English);
+        assert_eq!(t("File"), "File");
     }
 
-    /// The notice shown after a lossless crop or rotation: "Imagem salva: <file name>".
+    /// The notice shown after a lossless crop or rotation: "Image saved: <file name>".
     #[test]
     fn lossless_save_notice_is_translated() {
         for (language, expected) in [
@@ -200,14 +199,13 @@ mod tests {
             (Language::Italian, "Immagine salvata: photo_crop.jpg"),
         ] {
             set_language(language);
-            assert_eq!(t("Imagem salva: photo_crop.jpg"), expected);
+            assert_eq!(t("Image saved: photo_crop.jpg"), expected);
         }
-        set_language(Language::English);
-        assert_eq!(t("Imagem salva."), "Image saved.");
         set_language(Language::Portuguese);
+        assert_eq!(t("Image saved."), "Imagem salva.");
     }
 
-    /// The batch progress shown on the canvas: "Convertendo <n>/<total>".
+    /// The batch progress shown on the canvas: "Converting <n>/<total>".
     #[test]
     fn batch_progress_is_translated() {
         for (language, expected) in [
@@ -218,7 +216,7 @@ mod tests {
             (Language::Italian, "Conversione 3/10"),
         ] {
             set_language(language);
-            assert_eq!(t("Convertendo 3/10"), expected);
+            assert_eq!(t("Converting 3/10"), expected);
         }
         set_language(Language::Portuguese);
     }
@@ -232,10 +230,10 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let mut differences = Vec::new();
         for (source, expected) in &golden {
-            set_language(Language::Portuguese);
+            set_language(Language::English);
             assert_eq!(t(source), source.trim_end_matches("...").trim_end_matches('…'));
             for (code, language) in [
-                ("en", Language::English),
+                ("pt", Language::Portuguese),
                 ("es", Language::Spanish),
                 ("fr", Language::French),
                 ("de", Language::German),
@@ -370,7 +368,7 @@ mod tests {
     #[test]
     fn every_ui_string_has_all_languages() {
         for (source, entry) in table() {
-            for text in [&entry.en, &entry.es, &entry.fr, &entry.de, &entry.it, &entry.ja] {
+            for text in [&entry.pt, &entry.es, &entry.fr, &entry.de, &entry.it, &entry.ja] {
                 assert!(!text.is_empty(), "{source:?} has an empty translation");
             }
         }
@@ -421,7 +419,7 @@ mod tests {
                 untranslated.push(text.as_str());
             }
         }
-        set_language(Language::Portuguese);
+        set_language(Language::English);
         assert!(untranslated.is_empty(), "untranslated interface text: {untranslated:#?}");
     }
 }

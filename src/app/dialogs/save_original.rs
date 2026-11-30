@@ -13,10 +13,10 @@ use std::path::Path;
 pub(super) fn show(app: &mut App, ui: &mut egui::Ui, path: &Path) -> Outcome {
     let mut outcome = Outcome::Keep;
     ui.set_width(440.0);
-    ui.label(t("Substituir o arquivo atual pelas alterações?"));
+    ui.label(t("Replace the current file with your changes?"));
     dialog_file(ui, path);
-    ui.small(t("O formato real será mantido. Formatos com perdas serão recomprimidos e os metadados serão removidos."));
-    if ui.button(t("Salvar")).clicked() {
+    ui.small(t("The actual format will be retained. Lossy formats will be recompressed and metadata will be removed."));
+    if ui.button(t("Save")).clicked() {
         if let Some(pixels) = app.document.image.clone() {
             let path = path.to_path_buf();
             let quality =

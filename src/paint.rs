@@ -194,7 +194,7 @@ pub fn heal(im: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<()> 
     }
     let bounds = Bounds::around(a, b, diameter * 0.5 + 2.0, im);
     if u64::from(bounds.w) * u64::from(bounds.h) > 2_000_000 {
-        return Err(Error::Message("Use a correção localizada em uma área menor."));
+        return Err(Error::Message("Use spot healing on a smaller area."));
     }
     let mut mask = RgbaImage::new(bounds.w, bounds.h);
     let local: Vec<_> = path.iter().map(|p| [p[0] - bounds.x as f32, p[1] - bounds.y as f32]).collect();

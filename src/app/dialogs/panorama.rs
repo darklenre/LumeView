@@ -23,10 +23,10 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Panorama) -> Ou
     let Panorama { files, vertical, gap, color } = state;
     let mut outcome = Outcome::Keep;
     ui.set_width(520.0);
-    if ui.button(t("Adicionar imagens")).clicked() {
+    if ui.button(t("Add images")).clicked() {
         if let Some(selected) = platform::file_dialog()
             .add_filter(
-                t("Imagens"),
+                t("Images"),
                 &[
                     "jpg", "jpeg", "png", "webp", "avif", "gif", "bmp", "tif", "tiff", "heic", "ico", "svg",
                     "svgz",
@@ -37,8 +37,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Panorama) -> Ou
             files.extend(selected.into_iter().map(panorama::Input::File));
         }
     }
-    if ui.add_enabled(app.document.image.is_some(), egui::Button::new(t("Adicionar imagem aberta"))).clicked()
-    {
+    if ui.add_enabled(app.document.image.is_some(), egui::Button::new(t("Add open image"))).clicked() {
         if let Some(pixels) = &app.document.image {
             files.push(panorama::Input::Opened {
                 pixels: pixels.clone(),
@@ -48,22 +47,22 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Panorama) -> Ou
                     .as_ref()
                     .and_then(|p| p.file_name())
                     .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| t("Documento em memória")),
+                    .unwrap_or_else(|| t("In-memory document")),
             });
         }
     }
-    ui.label(t("A ordem abaixo define a sequência das imagens."));
+    ui.label(t("The order below defines the image sequence."));
     let mut change = None;
     egui::ScrollArea::vertical().max_height(180.0).show(ui, |ui| {
         for (index, path) in files.iter().enumerate() {
             ui.horizontal(|ui| {
-                if icons::tool_button(ui, "Mover para cima", index > 0) {
+                if icons::tool_button(ui, "Move up", index > 0) {
                     change = Some((index, 0));
                 }
-                if icons::tool_button(ui, "Mover para baixo", index + 1 < files.len()) {
+                if icons::tool_button(ui, "Move down", index + 1 < files.len()) {
                     change = Some((index, 1));
                 }
-                if icons::tool_button(ui, "Remover da lista", true) {
+                if icons::tool_button(ui, "Remove from list", true) {
                     change = Some((index, 2));
                 }
                 ui.label(path.name()).on_hover_text(path.description());
@@ -85,15 +84,15 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Panorama) -> Ou
         ui.radio_value(vertical, true, t("Vertical"));
     });
     ui.horizontal(|ui| {
-        ui.label(t("Espaçamento (px)"));
+        ui.label(t("Gap (px)"));
         ui.add(egui::TextEdit::singleline(gap).desired_width(90.0));
     });
-    preferences::color_button(ui, &t("Cor do espaçamento e fundo"), color);
-    ui.label(t("Mantém o tamanho original e centraliza imagens de tamanhos diferentes."));
-    ui.label(t("O panorama abre como nova imagem. Use Salvar para gravar."));
+    preferences::color_button(ui, &t("Gap and background color"), color);
+    ui.label(t("Keeps original sizes and centers images of different sizes."));
+    ui.label(t("The panorama opens as a new image. Use Save to write it to disk."));
     let parsed_gap = gap.trim().parse::<u32>().ok().filter(|n| *n <= 10000);
     if ui
-        .add_enabled(files.len() >= 2 && parsed_gap.is_some(), egui::Button::new(t("Criar panorama")))
+        .add_enabled(files.len() >= 2 && parsed_gap.is_some(), egui::Button::new(t("Create panorama")))
         .clicked()
     {
         let (files, vertical, gap, color) = (files.clone(), *vertical, parsed_gap.unwrap(), *color);

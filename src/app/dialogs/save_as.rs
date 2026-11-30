@@ -16,7 +16,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut SaveAs) -> Outc
     let SaveAs { format, quality, preserve_metadata } = state;
     let mut outcome = Outcome::Keep;
     ui.set_width(430.0);
-    ui.label(t("Formato"));
+    ui.label(t("Format"));
     ui.horizontal(|ui| {
         ui.radio_value(format, Format::Jpeg, "JPG");
         ui.radio_value(format, Format::Png, "PNG");
@@ -24,19 +24,20 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut SaveAs) -> Outc
         ui.radio_value(format, Format::Jxl, "JPEG XL");
     });
     if *format != Format::Png {
-        egui::ComboBox::from_label(t("Qualidade"))
-            .selected_text(save_dialog::quality_label(*quality))
-            .show_ui(ui, |ui| {
+        egui::ComboBox::from_label(t("Quality")).selected_text(save_dialog::quality_label(*quality)).show_ui(
+            ui,
+            |ui| {
                 for preset in save_dialog::QUALITY_PRESETS {
                     ui.selectable_value(quality, preset, save_dialog::quality_label(preset));
                 }
-            });
+            },
+        );
     }
     ui.separator();
     if app.document.path.is_some() || app.document.book.is_some() {
-        ui.checkbox(preserve_metadata, t("Preservar metadados"));
+        ui.checkbox(preserve_metadata, t("Preserve metadata"));
     }
-    if ui.button(t("Salvar")).clicked() {
+    if ui.button(t("Save")).clicked() {
         let quality = (*format != Format::Png).then_some(*quality);
         if app.export_dialog_with_metadata(*format, *preserve_metadata, quality) {
             app.settings.remember_save(*format, quality);
@@ -44,7 +45,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut SaveAs) -> Outc
         outcome = Outcome::Close;
     }
     if let Some(path) = app.document.path.clone() {
-        if ui.button(t("Salvar no formato original")).clicked() {
+        if ui.button(t("Save in original format")).clicked() {
             app.feedback.dialog = Some(Dialog::SaveOriginal(path));
             outcome = Outcome::Close;
         }

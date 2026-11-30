@@ -26,19 +26,20 @@ impl Adjustment {
         let mut changed = false;
         match &mut self.effect {
             Effect::BrightnessContrast { brightness, contrast } => {
-                changed |= ui.add(egui::Slider::new(brightness, -100.0..=100.0).text(t("Brilho"))).changed();
-                changed |= ui.add(egui::Slider::new(contrast, -100.0..=100.0).text(t("Contraste"))).changed();
+                changed |=
+                    ui.add(egui::Slider::new(brightness, -100.0..=100.0).text(t("Brightness"))).changed();
+                changed |= ui.add(egui::Slider::new(contrast, -100.0..=100.0).text(t("Contrast"))).changed();
             }
             Effect::Saturation(value) => {
                 changed |=
-                    ui.add(egui::Slider::new(value, 0.0..=200.0).suffix("%").text(t("Saturação"))).changed();
+                    ui.add(egui::Slider::new(value, 0.0..=200.0).suffix("%").text(t("Saturation"))).changed();
             }
             Effect::Temperature(value) => {
-                changed |= ui.add(egui::Slider::new(value, -100.0..=100.0).text(t("Temperatura"))).changed();
-                ui.small(t("Negativo: frio · Positivo: quente"));
+                changed |= ui.add(egui::Slider::new(value, -100.0..=100.0).text(t("Temperature"))).changed();
+                ui.small(t("Negative: cool · Positive: warm"));
             }
             Effect::Posterize(levels) => {
-                changed |= ui.add(egui::Slider::new(levels, 2..=32).text(t("Níveis por canal"))).changed();
+                changed |= ui.add(egui::Slider::new(levels, 2..=32).text(t("Levels per channel"))).changed();
             }
             _ => {}
         }
@@ -58,7 +59,7 @@ impl Adjustment {
         if let Some(texture) = &self.preview {
             ui.image((texture.id(), texture.size_vec2()));
         }
-        ui.button(t("Aplicar")).clicked()
+        ui.button(t("Apply")).clicked()
     }
 }
 

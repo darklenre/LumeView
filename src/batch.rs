@@ -15,10 +15,10 @@ pub struct Naming {
 impl Naming {
     pub fn filename(&self, index: usize, extension: &str) -> backend::Result<String> {
         if !(1..=12).contains(&self.digits) || self.base.trim().is_empty() {
-            return Err(Error::Message("Nome ou numeração inválidos."));
+            return Err(Error::Message("Invalid name or numbering."));
         }
         let number =
-            self.start.checked_add(index as u64).ok_or(Error::Message("Nome ou numeração inválidos."))?;
+            self.start.checked_add(index as u64).ok_or(Error::Message("Invalid name or numbering."))?;
         let name = format!("{}{:0width$}.{}", self.base, number, extension, width = self.digits);
         model::validate_filename(&name)?;
         Ok(name)
@@ -29,7 +29,7 @@ pub fn resized(pixels: &image::RgbaImage, resize: Resize) -> backend::Result<ima
         Resize::Pixels(w, h, p) => backend::batch_resize(pixels, w, h, p),
         Resize::Percent(percent) => {
             if !percent.is_finite() || percent <= 0.0 || percent > 1000.0 {
-                return Err(Error::Message("Porcentagem inválida."));
+                return Err(Error::Message("Invalid percentage."));
             }
             let w = (pixels.width() as f64 * percent / 100.0).round().max(1.0) as u32;
             let h = (pixels.height() as f64 * percent / 100.0).round().max(1.0) as u32;

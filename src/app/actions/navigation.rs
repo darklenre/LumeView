@@ -35,7 +35,7 @@ impl App {
             .as_ref()
             .and_then(|p| p.file_name())
             .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_else(|| t("Novo documento"))
+            .unwrap_or_else(|| t("Untitled image"))
     }
     pub(crate) fn confirm_abandon(&mut self, action: PendingAction) -> bool {
         if !self.edits.dirty {
@@ -65,7 +65,7 @@ impl App {
             return;
         }
         if !p.is_file() {
-            self.fail(Error::Message("Arquivo não encontrado."));
+            self.fail(Error::Message("File not found."));
             return;
         }
         let p = std::path::absolute(&p).unwrap_or(p);
@@ -211,13 +211,13 @@ impl App {
     pub(crate) fn choose_open(&mut self) {
         if let Some(p) = platform::file_dialog()
             .add_filter(
-                t("Imagens"),
+                t("Images"),
                 &[
                     "jpg", "jpeg", "png", "webp", "jxl", "avif", "gif", "bmp", "tif", "tiff", "heic", "ico",
                     "svg", "svgz", "cbz",
                 ],
             )
-            .add_filter(t("Formatos adicionais (ImageMagick)"), model::EXTRA_EXTENSIONS)
+            .add_filter(t("Additional formats (ImageMagick)"), model::EXTRA_EXTENSIONS)
             .pick_file()
         {
             self.open(p);
