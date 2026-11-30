@@ -50,12 +50,14 @@ impl Book {
             let entry = archive
                 .by_index(index)
                 .map_err(|_| Error::Message("Não foi possível ler as páginas do CBZ. O arquivo pode estar corrompido ou protegido por senha."))?;
+            // An entry whose name cannot be decoded is skipped like any other non-image entry.
+            let Ok(name) = entry.name() else { continue };
             if !entry.is_dir()
                 && entry.size() > 0
                 && entry.size() <= MAX_PAGE
-                && model::supported(Path::new(entry.name()))
+                && model::supported(Path::new(&*name))
             {
-                entries.push((entry.name().to_owned(), index));
+                entries.push((name.into_owned(), index));
             }
         }
         entries.sort_by_cached_key(|(name, _)| model::natural_key(name));

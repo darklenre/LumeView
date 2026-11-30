@@ -22,7 +22,7 @@ raw-window-handle = "0.6"
 moxcms = "0.8.1"
 flate2 = "1.1"
 chrono = "0.4"
-zip = { version = "0.6.6", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
 # Printing through the XDG desktop portal (same ashpd as rfd, so no new crates).
 [target.'cfg(not(windows))'.dependencies]
