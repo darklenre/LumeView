@@ -166,15 +166,12 @@ impl App {
         source_dimensions: (u32, u32),
         layout: &ImageLayout,
     ) {
-        let ImageLayout { shown, w, h, sx, sy, .. } = *layout;
+        let ImageLayout { shown, w, h, .. } = *layout;
         let mut view_selection = self.edits.selection.map(|c| self.view.rotation.crop(c, source_dimensions));
         let mut view_ratio = self.edits.ratio.map(|r| if self.view.rotation.swapped() { 1.0 / r } else { r });
         if !editing && response.clicked_by(egui::PointerButton::Primary) {
             if let (Some(crop), Some(pointer)) = (view_selection, response.interact_pointer_pos()) {
-                let selection_rect = Rect::from_min_size(
-                    shown.min + Vec2::new(crop.x as f32 * sx, crop.y as f32 * sy),
-                    Vec2::new(crop.w as f32 * sx, crop.h as f32 * sy),
-                );
+                let selection_rect = layout.screen_rect(crop);
                 // Keep the resize handles clickable just outside the border.
                 if !selection_rect.expand(10.0).contains(pointer) {
                     view_selection = None;
@@ -187,10 +184,7 @@ impl App {
             self.start_free_selection(ctx, response, editing, layout, &mut view_selection, &mut view_ratio);
         if !editing {
             if let Some(c) = view_selection {
-                let sel = Rect::from_min_size(
-                    shown.min + Vec2::new(c.x as f32 * sx, c.y as f32 * sy),
-                    Vec2::new(c.w as f32 * sx, c.h as f32 * sy),
-                );
+                let sel = layout.screen_rect(c);
                 self.draw_selection(ui, shown, sel, c);
                 self.begin_selection_drag(response, sel, c, free_selection_started);
                 if let Some(c) = self.drag_selection(ctx, response, layout, view_ratio) {
@@ -230,9 +224,12 @@ impl App {
         }
         if self.edits.editor.texture.is_none()
             && self.document.loading.is_none()
-            && ((settled && self.view.fit == Fit::Large && sx * ctx.pixels_per_point() < 0.999)
-                || sx * ctx.pixels_per_point() > preview_scale * 1.01
-                || sy * ctx.pixels_per_point() > texture.size()[1] as f32 / source_dimensions.1 as f32 * 1.01)
+            && needs_tiles(
+                self.view.fit,
+                settled,
+                (sx * ctx.pixels_per_point(), sy * ctx.pixels_per_point()),
+                (preview_scale, texture.size()[1] as f32 / source_dimensions.1 as f32),
+            )
         {
             self.tiles.draw(
                 ctx,
@@ -262,7 +259,7 @@ impl App {
         view_selection: &mut Option<Crop>,
         view_ratio: &mut Option<f32>,
     ) -> bool {
-        let ImageLayout { shown, w, h, sx, sy, .. } = *layout;
+        let ImageLayout { shown, .. } = *layout;
         let mut free_selection_started = false;
         if !editing
             && !self.chrome.fullscreen
@@ -272,23 +269,11 @@ impl App {
             && response.drag_started_by(egui::PointerButton::Primary)
         {
             if let Some(origin) = ctx.input(|i| i.pointer.press_origin()) {
-                let touches_selection = view_selection.is_some_and(|crop| {
-                    Rect::from_min_size(
-                        shown.min + Vec2::new(crop.x as f32 * sx, crop.y as f32 * sy),
-                        Vec2::new(crop.w as f32 * sx, crop.h as f32 * sy),
-                    )
-                    .expand(14.0)
-                    .contains(origin)
-                });
+                let touches_selection =
+                    view_selection.is_some_and(|crop| layout.screen_rect(crop).expand(14.0).contains(origin));
                 if shown.contains(origin) && !touches_selection {
-                    let crop = Crop {
-                        x: ((origin.x - shown.min.x) / sx).floor().clamp(0.0, w.saturating_sub(1) as f32)
-                            as u32,
-                        y: ((origin.y - shown.min.y) / sy).floor().clamp(0.0, h.saturating_sub(1) as f32)
-                            as u32,
-                        w: 1,
-                        h: 1,
-                    };
+                    let (x, y) = layout.pixel_at(origin);
+                    let crop = Crop { x, y, w: 1, h: 1 };
                     if !(self.edits.editor.enabled && self.edits.editor.tool == paint::Tool::Crop) {
                         *view_ratio = None;
                     }
@@ -376,37 +361,7 @@ impl App {
     ) {
         if response.drag_started_by(egui::PointerButton::Primary) && !free_selection_started {
             if let Some(p) = response.interact_pointer_pos() {
-                let corner = [sel.left_top(), sel.right_top(), sel.left_bottom(), sel.right_bottom()]
-                    .iter()
-                    .position(|q| q.distance(p) < 14.0);
-                let edge = if p.y >= sel.top() - 10.0
-                    && p.y <= sel.bottom() + 10.0
-                    && (p.x - sel.left()).abs() < 10.0
-                {
-                    Some(6)
-                } else if p.y >= sel.top() - 10.0
-                    && p.y <= sel.bottom() + 10.0
-                    && (p.x - sel.right()).abs() < 10.0
-                {
-                    Some(7)
-                } else if p.x >= sel.left() - 10.0
-                    && p.x <= sel.right() + 10.0
-                    && (p.y - sel.top()).abs() < 10.0
-                {
-                    Some(8)
-                } else if p.x >= sel.left() - 10.0
-                    && p.x <= sel.right() + 10.0
-                    && (p.y - sel.bottom()).abs() < 10.0
-                {
-                    Some(9)
-                } else {
-                    None
-                };
-                self.edits.drag_start = Some((
-                    p,
-                    c,
-                    corner.map(|n| n as u8 + 2).or(edge).unwrap_or(if sel.contains(p) { 1 } else { 0 }),
-                ));
+                self.edits.drag_start = Some((p, c, selection_drag_kind(sel, p)));
             }
         }
     }
@@ -418,60 +373,9 @@ impl App {
         layout: &ImageLayout,
         view_ratio: Option<f32>,
     ) -> Option<Crop> {
-        let ImageLayout { shown, w, h, sx, sy, .. } = *layout;
         if response.dragged_by(egui::PointerButton::Primary) {
-            if let (Some((start, original, kind)), Some(p)) =
-                (self.edits.drag_start, response.interact_pointer_pos())
-            {
-                let dx = ((p.x - start.x) / sx).round() as i64;
-                let dy = ((p.y - start.y) / sy).round() as i64;
-                let mut c = original;
-                if kind == 1 {
-                    c.x = (original.x as i64 + dx).clamp(0, (w - c.w) as i64) as u32;
-                    c.y = (original.y as i64 + dy).clamp(0, (h - c.h) as i64) as u32;
-                } else if (2..=9).contains(&kind) && ctx.input(|i| i.modifiers.alt) {
-                    c = original.resize_centered(kind, dx, dy, w, h, view_ratio);
-                } else if kind >= 6 {
-                    c = original.resize_side(
-                        kind,
-                        if kind == 6 || kind == 7 { dx } else { dy },
-                        w,
-                        h,
-                        view_ratio,
-                    );
-                } else {
-                    let anchor = if kind >= 2 {
-                        match kind {
-                            2 => (original.x + original.w, original.y + original.h),
-                            3 => (original.x, original.y + original.h),
-                            4 => (original.x + original.w, original.y),
-                            _ => (original.x, original.y),
-                        }
-                    } else {
-                        (
-                            ((start.x - shown.min.x) / sx).clamp(0.0, w as f32) as u32,
-                            ((start.y - shown.min.y) / sy).clamp(0.0, h as f32) as u32,
-                        )
-                    };
-                    let px = ((p.x - shown.min.x) / sx).clamp(0.0, w as f32) as u32;
-                    let py = ((p.y - shown.min.y) / sy).clamp(0.0, h as f32) as u32;
-                    let mut cw = anchor.0.abs_diff(px).max(1);
-                    let mut ch = anchor.1.abs_diff(py).max(1);
-                    if let Some(r) = view_ratio {
-                        if cw as f32 / ch as f32 > r {
-                            cw = (ch as f32 * r).round().max(1.0) as u32;
-                        } else {
-                            ch = (cw as f32 / r).round().max(1.0) as u32;
-                        }
-                    }
-                    c = Crop {
-                        x: if px < anchor.0 { anchor.0.saturating_sub(cw) } else { anchor.0 },
-                        y: if py < anchor.1 { anchor.1.saturating_sub(ch) } else { anchor.1 },
-                        w: cw,
-                        h: ch,
-                    };
-                }
-                return Some(c);
+            if let (Some(drag), Some(p)) = (self.edits.drag_start, response.interact_pointer_pos()) {
+                return Some(dragged_crop(layout, drag, p, ctx.input(|i| i.modifiers.alt), view_ratio));
             }
         }
         None
@@ -708,4 +612,242 @@ pub(crate) struct ImageLayout {
     /// Largest pan offset on each axis: zero where the image fits the canvas, otherwise how far the
     /// image moves before its edge enters the canvas.
     pub(crate) pan_limit: Vec2,
+}
+
+impl ImageLayout {
+    /// The screen rectangle of `crop`, given in view pixels.
+    fn screen_rect(&self, crop: Crop) -> Rect {
+        Rect::from_min_size(
+            self.shown.min + Vec2::new(crop.x as f32 * self.sx, crop.y as f32 * self.sy),
+            Vec2::new(crop.w as f32 * self.sx, crop.h as f32 * self.sy),
+        )
+    }
+    /// The view pixel under the screen position `p`, clamped to the image.
+    fn pixel_at(&self, p: Pos2) -> (u32, u32) {
+        (
+            ((p.x - self.shown.min.x) / self.sx).floor().clamp(0.0, self.w.saturating_sub(1) as f32) as u32,
+            ((p.y - self.shown.min.y) / self.sy).floor().clamp(0.0, self.h.saturating_sub(1) as f32) as u32,
+        )
+    }
+    /// The pixel boundary at or before the screen position `p` on each axis, from 0 to the image size.
+    fn boundary_at(&self, p: Pos2) -> (u32, u32) {
+        (
+            ((p.x - self.shown.min.x) / self.sx).clamp(0.0, self.w as f32) as u32,
+            ((p.y - self.shown.min.y) / self.sy).clamp(0.0, self.h as f32) as u32,
+        )
+    }
+}
+
+/// Whether to draw original-resolution tiles instead of the preview texture, from the screen
+/// `physical_scale` and the `preview_scale` of the texture, both in pixels per source pixel: when
+/// the preview would be magnified by more than 1 % on an axis, or when the Large fit shows the image
+/// reduced once navigation has `settled`.
+fn needs_tiles(fit: Fit, settled: bool, physical_scale: (f32, f32), preview_scale: (f32, f32)) -> bool {
+    (settled && fit == Fit::Large && physical_scale.0 < 0.999)
+        || physical_scale.0 > preview_scale.0 * 1.01
+        || physical_scale.1 > preview_scale.1 * 1.01
+}
+
+/// What a drag starting at `p` does to the selection drawn at `sel`: 2–5 for the left-top,
+/// right-top, left-bottom and right-bottom corners, 6–9 for the left, right, top and bottom edges,
+/// 1 inside to move it, and 0 outside. Corners and edges also catch a pointer slightly outside.
+fn selection_drag_kind(sel: Rect, p: Pos2) -> u8 {
+    let corner = [sel.left_top(), sel.right_top(), sel.left_bottom(), sel.right_bottom()]
+        .iter()
+        .position(|q| q.distance(p) < 14.0);
+    let edge = if p.y >= sel.top() - 10.0 && p.y <= sel.bottom() + 10.0 && (p.x - sel.left()).abs() < 10.0 {
+        Some(6)
+    } else if p.y >= sel.top() - 10.0 && p.y <= sel.bottom() + 10.0 && (p.x - sel.right()).abs() < 10.0 {
+        Some(7)
+    } else if p.x >= sel.left() - 10.0 && p.x <= sel.right() + 10.0 && (p.y - sel.top()).abs() < 10.0 {
+        Some(8)
+    } else if p.x >= sel.left() - 10.0 && p.x <= sel.right() + 10.0 && (p.y - sel.bottom()).abs() < 10.0 {
+        Some(9)
+    } else {
+        None
+    };
+    corner.map(|n| n as u8 + 2).or(edge).unwrap_or(if sel.contains(p) { 1 } else { 0 })
+}
+
+/// The selection after the drag `(start, original, kind)` reaches the screen position `p` on the
+/// image laid out as `layout`, in view pixels. `kind` is a [`selection_drag_kind`]: 1 moves the
+/// selection, corners and edges resize it (around its center with `alt`), and 0 draws a new one from
+/// `start`. `view_ratio` keeps the width-to-height ratio of a resize or a new selection.
+fn dragged_crop(
+    layout: &ImageLayout,
+    (start, original, kind): (Pos2, Crop, u8),
+    p: Pos2,
+    alt: bool,
+    view_ratio: Option<f32>,
+) -> Crop {
+    let ImageLayout { w, h, sx, sy, .. } = *layout;
+    let dx = ((p.x - start.x) / sx).round() as i64;
+    let dy = ((p.y - start.y) / sy).round() as i64;
+    let mut c = original;
+    if kind == 1 {
+        c.x = (original.x as i64 + dx).clamp(0, (w - c.w) as i64) as u32;
+        c.y = (original.y as i64 + dy).clamp(0, (h - c.h) as i64) as u32;
+    } else if (2..=9).contains(&kind) && alt {
+        c = original.resize_centered(kind, dx, dy, w, h, view_ratio);
+    } else if kind >= 6 {
+        c = original.resize_side(kind, if kind == 6 || kind == 7 { dx } else { dy }, w, h, view_ratio);
+    } else {
+        let anchor = if kind >= 2 {
+            match kind {
+                2 => (original.x + original.w, original.y + original.h),
+                3 => (original.x, original.y + original.h),
+                4 => (original.x + original.w, original.y),
+                _ => (original.x, original.y),
+            }
+        } else {
+            layout.boundary_at(start)
+        };
+        let (px, py) = layout.boundary_at(p);
+        let mut cw = anchor.0.abs_diff(px).max(1);
+        let mut ch = anchor.1.abs_diff(py).max(1);
+        if let Some(r) = view_ratio {
+            if cw as f32 / ch as f32 > r {
+                cw = (ch as f32 * r).round().max(1.0) as u32;
+            } else {
+                ch = (cw as f32 / r).round().max(1.0) as u32;
+            }
+        }
+        c = Crop {
+            x: if px < anchor.0 { anchor.0.saturating_sub(cw) } else { anchor.0 },
+            y: if py < anchor.1 { anchor.1.saturating_sub(ch) } else { anchor.1 },
+            w: cw,
+            h: ch,
+        };
+    }
+    c
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A `w` × `h` image drawn at (100, 50) with `sx` × `sy` screen points per pixel.
+    fn layout(w: u32, h: u32, sx: f32, sy: f32) -> ImageLayout {
+        let shown = Rect::from_min_size(Pos2::new(100.0, 50.0), Vec2::new(w as f32 * sx, h as f32 * sy));
+        ImageLayout {
+            rect: Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 600.0)),
+            shown,
+            source_shown: shown,
+            w,
+            h,
+            sx,
+            sy,
+            pan_limit: Vec2::ZERO,
+        }
+    }
+
+    #[test]
+    fn selection_maps_to_scaled_screen_rectangle() {
+        let rect = layout(400, 300, 2.0, 0.5).screen_rect(Crop { x: 10, y: 20, w: 30, h: 40 });
+        assert_eq!(rect, Rect::from_min_size(Pos2::new(120.0, 60.0), Vec2::new(60.0, 20.0)));
+    }
+
+    #[test]
+    fn pixel_under_pointer_floors_and_stays_inside_the_image() {
+        let l = layout(400, 300, 2.0, 2.0);
+        assert_eq!(l.pixel_at(Pos2::new(110.0, 50.0)), (5, 0));
+        assert_eq!(l.pixel_at(Pos2::new(111.9, 53.9)), (5, 1));
+        assert_eq!(l.pixel_at(Pos2::new(0.0, 0.0)), (0, 0));
+        assert_eq!(l.pixel_at(Pos2::new(900.0, 650.0)), (399, 299));
+        assert_eq!(layout(0, 0, 1.0, 1.0).pixel_at(Pos2::new(300.0, 300.0)), (0, 0));
+    }
+
+    #[test]
+    fn pixel_boundary_reaches_the_far_image_edge() {
+        let l = layout(400, 300, 2.0, 2.0);
+        assert_eq!(l.boundary_at(Pos2::new(111.9, 53.9)), (5, 1));
+        assert_eq!(l.boundary_at(Pos2::new(900.0, 650.0)), (400, 300));
+        assert_eq!(l.boundary_at(Pos2::new(-5.0, -5.0)), (0, 0));
+    }
+
+    #[test]
+    fn tiles_replace_a_magnified_preview_or_a_settled_reduced_large_fit() {
+        assert!(!needs_tiles(Fit::All, true, (0.5, 0.5), (0.5, 0.5)));
+        assert!(!needs_tiles(Fit::All, true, (0.505, 0.505), (0.5, 0.5)));
+        assert!(needs_tiles(Fit::All, true, (0.51, 0.5), (0.5, 0.5)));
+        assert!(needs_tiles(Fit::Stretch, false, (0.5, 0.51), (0.5, 0.5)));
+        assert!(needs_tiles(Fit::Large, true, (0.5, 0.5), (0.5, 0.5)));
+        assert!(!needs_tiles(Fit::Large, false, (0.5, 0.5), (0.5, 0.5)));
+        assert!(!needs_tiles(Fit::Large, true, (1.0, 1.0), (1.0, 1.0)));
+    }
+
+    #[test]
+    fn drag_kind_prefers_corners_then_edges_then_inside() {
+        let sel = Rect::from_min_max(Pos2::new(100.0, 100.0), Pos2::new(300.0, 200.0));
+        assert_eq!(selection_drag_kind(sel, Pos2::new(105.0, 105.0)), 2);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(310.0, 95.0)), 3);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(100.0, 200.0)), 4);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(299.0, 199.0)), 5);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(91.0, 150.0)), 6);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(305.0, 150.0)), 7);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(200.0, 95.0)), 8);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(200.0, 209.0)), 9);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(200.0, 150.0)), 1);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(90.0, 150.0)), 0);
+        assert_eq!(selection_drag_kind(sel, Pos2::new(200.0, 220.0)), 0);
+    }
+
+    #[test]
+    fn moving_a_selection_keeps_it_inside_the_image() {
+        let l = layout(400, 300, 2.0, 2.0);
+        let c = Crop { x: 10, y: 10, w: 100, h: 50 };
+        let start = Pos2::new(200.0, 100.0);
+        assert_eq!(
+            dragged_crop(&l, (start, c, 1), start + Vec2::new(41.0, -20.0), false, None),
+            Crop { x: 31, y: 0, ..c }
+        );
+        assert_eq!(
+            dragged_crop(&l, (start, c, 1), Pos2::new(2000.0, 2000.0), false, None),
+            Crop { x: 300, y: 250, ..c }
+        );
+    }
+
+    #[test]
+    fn new_selection_spans_from_the_press_in_any_direction() {
+        let l = layout(400, 300, 2.0, 2.0);
+        let one = Crop { x: 50, y: 25, w: 1, h: 1 };
+        let start = Pos2::new(200.0, 100.0);
+        assert_eq!(
+            dragged_crop(&l, (start, one, 0), Pos2::new(260.0, 140.0), false, None),
+            Crop { x: 50, y: 25, w: 30, h: 20 }
+        );
+        assert_eq!(
+            dragged_crop(&l, (start, one, 0), Pos2::new(0.0, 0.0), false, None),
+            Crop { x: 0, y: 0, w: 50, h: 25 }
+        );
+        assert_eq!(dragged_crop(&l, (start, one, 0), start, false, None), Crop { x: 50, y: 25, w: 1, h: 1 });
+        assert_eq!(
+            dragged_crop(&l, (start, one, 0), Pos2::new(260.0, 140.0), false, Some(1.0)),
+            Crop { x: 50, y: 25, w: 20, h: 20 }
+        );
+    }
+
+    #[test]
+    fn corner_drag_keeps_the_opposite_corner_unless_alt_centers_it() {
+        let l = layout(400, 300, 1.0, 1.0);
+        let c = Crop { x: 100, y: 100, w: 100, h: 50 };
+        let start = Pos2::new(200.0, 150.0);
+        assert_eq!(
+            dragged_crop(&l, (start, c, 2), Pos2::new(160.0, 130.0), false, None),
+            Crop { x: 60, y: 80, w: 140, h: 70 }
+        );
+        let centered = dragged_crop(&l, (start, c, 2), Pos2::new(160.0, 130.0), true, None);
+        assert_eq!(centered, c.resize_centered(2, -40, -20, 400, 300, None));
+        assert_eq!(2 * centered.x + centered.w, 2 * c.x + c.w);
+    }
+
+    #[test]
+    fn edge_drag_resizes_along_its_own_axis() {
+        let l = layout(400, 300, 2.0, 2.0);
+        let c = Crop { x: 100, y: 100, w: 100, h: 50 };
+        let start = Pos2::new(300.0, 250.0);
+        let moved = start + Vec2::new(20.0, 40.0);
+        assert_eq!(dragged_crop(&l, (start, c, 6), moved, false, None), c.resize_side(6, 10, 400, 300, None));
+        assert_eq!(dragged_crop(&l, (start, c, 9), moved, false, None), c.resize_side(9, 20, 400, 300, None));
+    }
 }
