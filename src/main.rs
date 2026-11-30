@@ -21,6 +21,7 @@ mod loader;
 mod model;
 mod paint;
 mod panorama;
+mod pixels;
 mod platform;
 mod preferences;
 mod publish;

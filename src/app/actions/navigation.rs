@@ -184,18 +184,9 @@ impl App {
     pub(crate) fn update_texture(&mut self, ctx: &egui::Context) {
         self.tiles.clear();
         if let Some(im) = &self.document.image {
-            self.document.has_alpha = im.pixels().any(|p| p[3] < 255);
             let limit = ctx.input(|i| i.max_texture_side) as u32;
-            let small = if im.width() > limit || im.height() > limit {
-                Some(image::imageops::thumbnail(&**im, limit, limit))
-            } else {
-                None
-            };
-            let display = small.as_ref().unwrap_or(im);
-            let ci = egui::ColorImage::from_rgba_unmultiplied(
-                [display.width() as usize, display.height() as usize],
-                display.as_raw(),
-            );
+            let (ci, has_alpha) = loader::display_image(im, limit);
+            self.document.has_alpha = has_alpha;
             // Never mutate a texture retained for the original cached image.
             self.document.texture = Some(ctx.load_texture("edited", ci, egui::TextureOptions::LINEAR));
         }

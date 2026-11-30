@@ -114,9 +114,8 @@ fn load_native(data: &[u8], jpeg: Option<JpegInfo>) -> Result<Loaded> {
         image::ImageReader::new(std::io::Cursor::new(data)).with_guessed_format()?.into_decoder()?;
     let orientation = decoder.orientation()?;
     let icc = decoder.icc_profile()?;
-    let mut decoded = image::DynamicImage::from_decoder(decoder)?;
-    decoded.apply_orientation(orientation);
-    let mut pixels = decoded.into_rgba8();
+    let decoded = image::DynamicImage::from_decoder(decoder)?;
+    let mut pixels = crate::pixels::orient(crate::pixels::to_rgba(decoded), orientation);
     if let Some(icc) = icc {
         // Profiles are handled in-process; ordinary JPEG/WebP never spawn ImageMagick.
         if let Ok(profile) = moxcms::ColorProfile::new_from_slice(&icc) {
@@ -127,12 +126,8 @@ fn load_native(data: &[u8], jpeg: Option<JpegInfo>) -> Result<Loaded> {
                     moxcms::Layout::Rgba,
                     moxcms::TransformOptions::default(),
                 ) {
-                    let mut output = vec![0; pixels.as_raw().len()];
-                    transform
-                        .transform(pixels.as_raw(), &mut output)
+                    pixels = crate::pixels::transform(&pixels, transform.as_ref())
                         .map_err(|error| Error::Other(error.to_string()))?;
-                    pixels = RgbaImage::from_raw(pixels.width(), pixels.height(), output)
-                        .ok_or(Error::Message("Perfil ICC inválido"))?;
                 }
             }
         }

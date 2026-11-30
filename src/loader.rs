@@ -2,6 +2,7 @@
 //! Navigation supersedes pending requests; stale results never replace the selected file.
 use crate::backend::{self, Loaded};
 use eframe::egui;
+use image::RgbaImage;
 use std::{
     collections::VecDeque,
     path::PathBuf,
@@ -52,24 +53,7 @@ impl Prepared {
         if !current() {
             return None;
         }
-        let pixels = &loaded.pixels;
-        let small = if pixels.width() > limit || pixels.height() > limit {
-            Some(image::imageops::thumbnail(&**pixels, limit, limit))
-        } else {
-            None
-        };
-        if !current() {
-            return None;
-        }
-        let display = small.as_ref().unwrap_or(pixels);
-        let display = Arc::new(egui::ColorImage::from_rgba_unmultiplied(
-            [display.width() as usize, display.height() as usize],
-            display.as_raw(),
-        ));
-        if !current() {
-            return None;
-        }
-        let has_alpha = pixels.pixels().any(|p| p[3] < 255);
+        let (display, has_alpha) = display_image(&loaded.pixels, limit);
         if !current() {
             return None;
         }
@@ -79,13 +63,24 @@ impl Prepared {
             created: None,
             has_alpha,
             loaded,
-            display,
+            display: Arc::new(display),
         })
     }
     fn bytes(&self) -> usize {
         self.loaded.pixels.as_raw().len() + self.display.pixels.len() * 4
     }
 }
+/// The texture for `pixels`, downscaled to `limit` × `limit` when larger, and whether any
+/// original pixel is translucent.
+pub fn display_image(pixels: &RgbaImage, limit: u32) -> (egui::ColorImage, bool) {
+    if pixels.width() > limit || pixels.height() > limit {
+        let (small, has_alpha) = crate::pixels::thumbnail(pixels, limit, limit);
+        (crate::pixels::color_image(&small).0, has_alpha)
+    } else {
+        crate::pixels::color_image(pixels)
+    }
+}
+
 pub struct Ready {
     pub id: u64,
     pub path: PathBuf,
