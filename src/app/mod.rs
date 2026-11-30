@@ -45,7 +45,12 @@ pub(crate) struct App {
 }
 
 impl App {
-    pub(crate) fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    /// `initial` is the file to open; `preload` may already be decoding it.
+    pub(crate) fn new(
+        cc: &eframe::CreationContext<'_>,
+        initial: Option<PathBuf>,
+        preload: Option<loader::Preload>,
+    ) -> Self {
         let settings = Settings::load(cc.storage);
         i18n::set_language(settings.language);
         ui_fonts::install(&cc.egui_ctx);
@@ -134,13 +139,13 @@ impl App {
                 last_advance: Instant::now(),
                 pause_down: false,
             },
-            loader: loader::Loader::new(cc.egui_ctx.clone()),
+            loader: loader::Loader::new(cc.egui_ctx.clone(), preload),
             last_navigation: Instant::now(),
             clipboard: None,
         };
         cc.egui_ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(app.settings.show_title_bar));
-        if let Some(p) = std::env::args_os().nth(1) {
-            app.open(PathBuf::from(p));
+        if let Some(p) = initial {
+            app.open(p);
         }
         app
     }

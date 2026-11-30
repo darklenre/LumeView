@@ -5,7 +5,7 @@ use eframe::egui;
 use image::RgbaImage;
 use std::{
     collections::VecDeque,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU64, Ordering},
         mpsc, Arc, Condvar, Mutex,
@@ -81,6 +81,33 @@ pub fn display_image(pixels: &RgbaImage, limit: u32) -> (egui::ColorImage, bool)
     }
 }
 
+/// Decoding of the image named on the command line, started before the window exists so that
+/// it overlaps window and GPU setup. The loader uses it for its first request of that file.
+pub struct Preload {
+    path: PathBuf,
+    result: mpsc::Receiver<backend::Result<Loaded>>,
+}
+impl Preload {
+    /// `None` for paths the loader does not decode directly (missing files, comic books).
+    pub fn start(path: &Path) -> Option<Self> {
+        if !path.is_file() || crate::comic::supported(path) {
+            return None;
+        }
+        let path = std::path::absolute(path).ok()?;
+        let (tx, result) = mpsc::channel();
+        let file = path.clone();
+        std::thread::spawn(move || {
+            let r = backend::load(&file);
+            let _ = tx.send(r);
+        });
+        Some(Self { path, result })
+    }
+    /// The decoded image, when this preload is for `path`.
+    fn take(self, path: &Path) -> Option<backend::Result<Loaded>> {
+        (self.path == path).then(|| self.result.recv().ok()).flatten()
+    }
+}
+
 pub struct Ready {
     pub id: u64,
     pub path: PathBuf,
@@ -100,6 +127,7 @@ struct State {
     prefetch: VecDeque<Job>,
     speculative_keys: Vec<Key>,
     cache: VecDeque<(Key, Arc<Prepared>)>,
+    preload: Option<Preload>,
     stopped: bool,
 }
 impl State {
@@ -138,15 +166,15 @@ pub struct Loader {
     limit: u32,
 }
 impl Loader {
-    pub fn new(ctx: egui::Context) -> Self {
-        let shared = Arc::new((Mutex::new(State::default()), Condvar::new()));
+    pub fn new(ctx: egui::Context, preload: Option<Preload>) -> Self {
+        let shared = Arc::new((Mutex::new(State { preload, ..State::default() }), Condvar::new()));
         let (tx, ready) = mpsc::channel();
         for foreground in [true, false] {
             let shared = shared.clone();
             let tx = tx.clone();
             let ctx = ctx.clone();
             std::thread::spawn(move || loop {
-                let job = {
+                let (job, preload) = {
                     let (mut state, cv) = (shared.0.lock().unwrap(), &shared.1);
                     loop {
                         if state.stopped {
@@ -168,12 +196,15 @@ impl Loader {
                                 }
                                 continue;
                             }
-                            break job;
+                            let preload = if foreground { state.preload.take() } else { None };
+                            break (job, preload);
                         }
                         state = cv.wait(state).unwrap();
                     }
                 };
-                let decoded = backend::load(&job.key.path);
+                let decoded = preload
+                    .and_then(|preload| preload.take(&job.key.path))
+                    .unwrap_or_else(|| backend::load(&job.key.path));
                 if !shared.0.lock().unwrap().needs(&job.key, foreground) {
                     continue;
                 }
@@ -317,7 +348,7 @@ mod tests {
         let b = dir.path().join("b.png");
         image::RgbaImage::from_pixel(20, 10, image::Rgba([255, 0, 0, 255])).save(&a).unwrap();
         image::RgbaImage::from_pixel(10, 20, image::Rgba([0, 0, 255, 255])).save(&b).unwrap();
-        let mut loader = Loader::new(egui::Context::default());
+        let mut loader = Loader::new(egui::Context::default(), None);
         let (_, first) = loader.request(a);
         assert!(first.is_none());
         let (latest, cached) = loader.request(b.clone());
@@ -335,5 +366,19 @@ mod tests {
         assert!(Arc::ptr_eq(&prepared, &hit.unwrap()));
         loader.invalidate();
         assert!(loader.request(b).1.is_none());
+    }
+
+    #[test]
+    fn preload_serves_only_its_own_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a.png"), dir.path().join("b.png"));
+        image::RgbaImage::from_pixel(3, 2, image::Rgba([1, 2, 3, 255])).save(&a).unwrap();
+        assert!(Preload::start(&b).is_none(), "missing file");
+        let book = dir.path().join("pages.cbz");
+        std::fs::write(&book, b"").unwrap();
+        assert!(Preload::start(&book).is_none(), "comic books open through comic::Book");
+        let decoded = Preload::start(&a).unwrap().take(&a).unwrap().unwrap();
+        assert_eq!(decoded.pixels.dimensions(), (3, 2));
+        assert!(Preload::start(&a).unwrap().take(&b).is_none());
     }
 }

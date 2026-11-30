@@ -38,6 +38,8 @@ use app::App;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
+    let initial = std::env::args_os().nth(1).map(std::path::PathBuf::from);
+    let preload = initial.as_deref().and_then(loader::Preload::start);
     eframe::run_native(
         "LumeView",
         eframe::NativeOptions {
@@ -50,6 +52,6 @@ fn main() -> eframe::Result<()> {
                 .with_min_inner_size([480.0, 320.0]),
             ..Default::default()
         },
-        Box::new(|cc| Ok(Box::new(App::new(cc)))),
+        Box::new(|cc| Ok(Box::new(App::new(cc, initial, preload)))),
     )
 }
