@@ -7,6 +7,8 @@ pub enum Language {
     English,
     Spanish,
     French,
+    German,
+    Japanese,
 }
 
 thread_local! { static LANGUAGE: Cell<Language> = const { Cell::new(Language::Portuguese) }; }
@@ -19,6 +21,8 @@ fn language_for_locale(locale: &str) -> Language {
         "pt" => Language::Portuguese,
         "es" => Language::Spanish,
         "fr" => Language::French,
+        "de" => Language::German,
+        "ja" => Language::Japanese,
         _ => Language::English,
     }
 }
@@ -47,23 +51,37 @@ mod locale_tests {
         assert!(language_for_locale("es-MX") == Language::Spanish);
         assert!(language_for_locale("fr-CA") == Language::French);
         assert!(language_for_locale("en-US") == Language::English);
-        assert!(language_for_locale("ja-JP") == Language::English);
+        assert!(language_for_locale("de-DE") == Language::German);
+        assert!(language_for_locale("de_AT") == Language::German);
+        assert!(language_for_locale("ja-JP") == Language::Japanese);
+        assert!(language_for_locale("it-IT") == Language::English);
     }
 }
 
 pub fn t(text: &str) -> String {
     let text = text.trim_end_matches("...").trim_end_matches('…');
     let language = LANGUAGE.get();
-    if language == Language::Portuguese { return text.to_owned(); }
+    let index = match language {
+        Language::Portuguese => return text.to_owned(),
+        Language::English => return english(text),
+        Language::Spanish => 0,
+        Language::French => 1,
+        Language::German => 2,
+        Language::Japanese => 3,
+    };
     let value = english(text);
-    if language == Language::English { return value; }
-    static TRANSLATIONS: std::sync::OnceLock<std::collections::HashMap<String, [String; 2]>> = std::sync::OnceLock::new();
+    static TRANSLATIONS: std::sync::OnceLock<std::collections::HashMap<String, [String; 4]>> = std::sync::OnceLock::new();
     let translations = TRANSLATIONS.get_or_init(|| serde_json::from_str(include_str!("translations.json")).expect("Valid translations"));
-    let index = if language == Language::Spanish { 0 } else { 1 };
     let translate = |key: &str| translations.get(key).map(|v| v[index].as_str());
     if let Some(translated) = translate(&value) { return translated.to_owned(); }
     if let Some(rest) = value.strip_prefix("Export ") {
-        return format!("{} {}", translate("Export").unwrap(), rest.replace("Qlt", translate("Qlt").unwrap()).replace("lossless", translate("lossless").unwrap()));
+        let rest = rest.replace("Qlt", translate("Qlt").unwrap()).replace("lossless", translate("lossless").unwrap());
+        let export = translate("Export").unwrap();
+        return match language {
+            Language::German => format!("{rest} exportieren"),
+            Language::Japanese => format!("{rest}を書き出し"),
+            _ => format!("{export} {rest}"),
+        };
     }
     if let Some(rest) = value.strip_prefix("Selection saved: ") {
         return format!("{}: {rest}", translate("Selection saved").unwrap());
@@ -71,13 +89,26 @@ pub fn t(text: &str) -> String {
     if let Some(rest) = value.strip_prefix("Manual zoom") {
         return format!("{}{rest}", translate("Manual zoom").unwrap());
     }
-    value.replace(" · lossless JPEG · aspect ratio ", if language == Language::Spanish { " · JPEG sin pérdidas · proporción " } else { " · JPEG sans perte · rapport " })
+    if let Some((prefix, ratio)) = value.split_once(" · lossless JPEG · aspect ratio ") {
+        let jpeg = translate("lossless JPEG").unwrap();
+        let aspect = translate("aspect ratio").unwrap();
+        return format!("{prefix} · {jpeg} · {aspect} {ratio}");
+    }
+    value
 }
+
+pub const JAPANESE_FONT: &[u8] = include_bytes!("../assets/fonts/lumeview-japanese.ttf");
 
 fn english(text: &str) -> String {
     let text = text.trim_end_matches("...").trim_end_matches('…');
     let pairs = [
         ("Cor", "Color"),
+        ("Arquivo original restaurado.", "Original file restored."),
+        ("Cancelando após a imagem atual", "Canceling after the current image"),
+        ("Carregando", "Loading"),
+        ("Imagem exportada.", "Image exported."),
+        ("Imagens", "Images"),
+        ("JPEG/WebP são abertos diretamente. ImageMagick atende formatos adicionais e exportação sob demanda. jpegtran realiza recorte e rotação JPEG sem recompressão.", "JPEG and WebP open directly. ImageMagick handles additional formats and export on demand. jpegtran crops and rotates JPEG without recompression."),
         ("Tamanho da tela", "Canvas Size"),
         ("Tamanho atual", "Current size"),
         ("Relativo ao tamanho atual", "Relative to current size"),
@@ -545,11 +576,32 @@ mod tests {
         assert_eq!(t("Arquivo"), "Fichier");
         assert_eq!(t("Exportar WebP (Qld 80%)"), "Exporter WebP (Qual. 80%)");
         assert_eq!(t("Não há uma imagem na área de transferência."), "Le presse-papiers ne contient aucune image.");
-        for language in [Language::Spanish, Language::French] {
+        set_language(Language::German);
+        assert_eq!(t("Arquivo"), "Datei");
+        assert_eq!(t("Tamanho da tela"), "Leinwandgröße");
+        assert_eq!(t("Exportar WebP (Qld 80%)"), "WebP (Qual. 80%) exportieren");
+        set_language(Language::Japanese);
+        assert_eq!(t("Arquivo"), "ファイル");
+        assert_eq!(t("Tamanho da tela"), "カンバスサイズ");
+        assert_eq!(t("Exportar WebP (Qld 80%)"), "WebP (品質 80%)を書き出し");
+        for language in [Language::Spanish, Language::French, Language::German, Language::Japanese] {
             let saved = serde_json::to_string(&language).unwrap();
             assert!(serde_json::from_str::<Language>(&saved).unwrap() == language);
         }
         set_language(Language::Portuguese);
         assert_eq!(t("Arquivo"), "Arquivo");
+    }
+
+    #[test]
+    fn bundled_font_covers_japanese_interface() {
+        use ab_glyph::{Font, FontRef};
+        let font = FontRef::try_from_slice(JAPANESE_FONT).unwrap();
+        let strings: std::collections::HashMap<String, [String; 4]> =
+            serde_json::from_str(include_str!("translations.json")).unwrap();
+        let japanese = strings.values().flat_map(|values| values[3].chars())
+            .chain("日本語を書き出し".chars());
+        for character in japanese.filter(|c| matches!(*c as u32, 0x3000..=0x9fff | 0xff00..=0xffef)) {
+            assert_ne!(font.glyph_id(character).0, 0, "Missing Japanese UI glyph {character}");
+        }
     }
 }

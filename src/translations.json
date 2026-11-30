@@ -1,1538 +1,2301 @@
 {
-  "Canvas Size": ["Tamaño del lienzo", "Taille de la zone de travail"],
-  "Current size": ["Tamaño actual", "Taille actuelle"],
-  "Relative to current size": ["Relativo al tamaño actual", "Relatif à la taille actuelle"],
-  "Anchor": ["Ancla", "Ancrage"],
-  "Transparent fill": ["Relleno transparente", "Remplissage transparent"],
-  "Border color": ["Color del borde", "Couleur de la bordure"],
-  "Areas outside the new canvas will be cropped.": ["Se recortarán las zonas fuera del nuevo lienzo.", "Les zones en dehors de la nouvelle zone de travail seront rognées."],
-  "Use dimensions from 1 to 30,000 px and up to 100 megapixels.": ["Usa dimensiones de 1 a 30 000 px y hasta 100 megapíxeles.", "Utilisez des dimensions de 1 à 30 000 px et jusqu’à 100 mégapixels."],
-  "Could not allocate memory for the new canvas.": ["No se pudo reservar memoria para el nuevo lienzo.", "Impossible d’allouer de la mémoire pour la nouvelle zone de travail."],
-  "Preserve metadata": ["Conservar metadatos", "Conserver les métadonnées"],
-  "Metadata exceeds the JPEG EXIF limit. Choose another format.": ["Los metadatos superan el límite EXIF de JPEG. Elige otro formato.", "Les métadonnées dépassent la limite EXIF du JPEG. Choisissez un autre format."],
-  "Lossless (WebP / JPEG XL)": ["Sin pérdida (WebP / JPEG XL)", "Sans perte (WebP / JPEG XL)"],
-  "Custom (type below)": ["Personalizada (escribe abajo)", "Personnalisée (saisir ci-dessous)"],
-  "Enter a quality from 1 to 100.": ["Introduce una calidad del 1 al 100.", "Saisissez une qualité de 1 à 100."],
-  "Lossless mode is available for WebP and JPEG XL.": ["El modo sin pérdida está disponible para WebP y JPEG XL.", "Le mode sans perte est disponible pour WebP et JPEG XL."],
-  "Lossless": ["Sin pérdida", "Sans perte"],
-  "Saving image": ["Guardando imagen", "Enregistrement de l’image"],
-  "The image is still being saved.": ["La imagen todavía se está guardando.", "L’image est en cours d’enregistrement."],
-  "Closing now may interrupt saving and leave a temporary file.": ["Cerrar ahora puede interrumpir el guardado y dejar un archivo temporal.", "Fermer maintenant peut interrompre l’enregistrement et laisser un fichier temporaire."],
-  "Wait": ["Esperar", "Attendre"],
-  "Close anyway": ["Cerrar de todos modos", "Fermer quand même"],
-  "The app will close when saving finishes.": ["El programa se cerrará cuando termine de guardar.", "L’application se fermera une fois l’enregistrement terminé."],
+  "Original file restored.": ["Archivo original restaurado.", "Fichier d’origine restauré.", "Originaldatei wiederhergestellt.", "元のファイルを復元しました。"],
+  "Canceling after the current image": ["Cancelando después de la imagen actual", "Annulation après l’image actuelle", "Abbruch nach dem aktuellen Bild", "現在の画像の処理後にキャンセルします"],
+  "Loading": ["Cargando", "Chargement", "Wird geladen", "読み込み中"],
+  "Image exported.": ["Imagen exportada.", "Image exportée.", "Bild exportiert.", "画像を書き出しました。"],
+  "Images": ["Imágenes", "Images", "Bilder", "画像"],
+  "JPEG and WebP open directly. ImageMagick handles additional formats and export on demand. jpegtran crops and rotates JPEG without recompression.": ["JPEG y WebP se abren directamente. ImageMagick procesa formatos adicionales y exporta cuando es necesario. jpegtran recorta y gira JPEG sin recomprimir.", "JPEG et WebP s’ouvrent directement. ImageMagick gère les autres formats et l’export à la demande. jpegtran recadre et fait pivoter les JPEG sans recompression.", "JPEG und WebP werden direkt geöffnet. ImageMagick übernimmt weitere Formate und den Export bei Bedarf. jpegtran schneidet JPEGs zu und dreht sie ohne Neukomprimierung.", "JPEGとWebPは直接開けます。追加形式や書き出しには必要に応じてImageMagickを使用します。JPEGの切り抜きや回転はjpegtranで再圧縮せずに行えます。"],
+  "lossless JPEG": ["JPEG sin pérdidas", "JPEG sans perte", "Verlustfreies JPEG", "可逆JPEG"],
+  "Canvas Size": ["Tamaño del lienzo", "Taille de la zone de travail", "Leinwandgröße", "カンバスサイズ"],
+  "Current size": ["Tamaño actual", "Taille actuelle", "Aktuelle Größe", "現在のサイズ"],
+  "Relative to current size": ["Relativo al tamaño actual", "Relatif à la taille actuelle", "Relativ zur aktuellen Größe", "現在のサイズからの増減"],
+  "Anchor": ["Ancla", "Ancrage", "Anker", "基準位置"],
+  "Transparent fill": ["Relleno transparente", "Remplissage transparent", "Transparente Füllung", "透明で塗りつぶす"],
+  "Border color": ["Color del borde", "Couleur de la bordure", "Randfarbe", "余白の色"],
+  "Areas outside the new canvas will be cropped.": ["Se recortarán las zonas fuera del nuevo lienzo.", "Les zones en dehors de la nouvelle zone de travail seront rognées.", "Bereiche außerhalb der neuen Leinwand werden abgeschnitten.", "新しいカンバスの外側は切り取られます。"],
+  "Use dimensions from 1 to 30,000 px and up to 100 megapixels.": ["Usa dimensiones de 1 a 30 000 px y hasta 100 megapíxeles.", "Utilisez des dimensions de 1 à 30 000 px et jusqu’à 100 mégapixels.", "Verwenden Sie Maße von 1 bis 30.000 px und höchstens 100 Megapixel.", "各辺は1〜30,000ピクセル、全体は1億画素以下にしてください。"],
+  "Could not allocate memory for the new canvas.": ["No se pudo reservar memoria para el nuevo lienzo.", "Impossible d’allouer de la mémoire pour la nouvelle zone de travail.", "Für die neue Leinwand konnte kein Speicher reserviert werden.", "新しいカンバス用のメモリを確保できませんでした。"],
+  "Preserve metadata": ["Conservar metadatos", "Conserver les métadonnées", "Metadaten beibehalten", "メタデータを保持"],
+  "Metadata exceeds the JPEG EXIF limit. Choose another format.": ["Los metadatos superan el límite EXIF de JPEG. Elige otro formato.", "Les métadonnées dépassent la limite EXIF du JPEG. Choisissez un autre format.", "Die Metadaten überschreiten das JPEG-EXIF-Limit. Wählen Sie ein anderes Format.", "メタデータがJPEGのEXIF容量の上限を超えています。別の形式を選択してください。"],
+  "Lossless (WebP / JPEG XL)": ["Sin pérdida (WebP / JPEG XL)", "Sans perte (WebP / JPEG XL)", "Verlustfrei (WebP / JPEG XL)", "可逆圧縮（WebP / JPEG XL）"],
+  "Custom (type below)": ["Personalizada (escribe abajo)", "Personnalisée (saisir ci-dessous)", "Benutzerdefiniert (unten eingeben)", "カスタム（下に入力）"],
+  "Enter a quality from 1 to 100.": ["Introduce una calidad del 1 al 100.", "Saisissez une qualité de 1 à 100.", "Geben Sie einen Qualitätswert von 1 bis 100 ein.", "品質を1〜100の範囲で入力してください。"],
+  "Lossless mode is available for WebP and JPEG XL.": ["El modo sin pérdida está disponible para WebP y JPEG XL.", "Le mode sans perte est disponible pour WebP et JPEG XL.", "Verlustfreie Komprimierung ist für WebP und JPEG XL verfügbar.", "WebPとJPEG XLでは可逆圧縮を利用できます。"],
+  "Lossless": ["Sin pérdida", "Sans perte", "Verlustfrei", "可逆圧縮"],
+  "Saving image": ["Guardando imagen", "Enregistrement de l’image", "Bild wird gespeichert", "画像を保存中"],
+  "The image is still being saved.": ["La imagen todavía se está guardando.", "L’image est en cours d’enregistrement.", "Das Bild wird noch gespeichert.", "画像の保存がまだ完了していません。"],
+  "Closing now may interrupt saving and leave a temporary file.": ["Cerrar ahora puede interrumpir el guardado y dejar un archivo temporal.", "Fermer maintenant peut interrompre l’enregistrement et laisser un fichier temporaire.", "Wenn Sie jetzt schließen, kann der Speichervorgang unterbrochen werden und eine temporäre Datei zurückbleiben.", "今閉じると保存が中断され、一時ファイルが残ることがあります。"],
+  "Wait": ["Esperar", "Attendre", "Warten", "待機"],
+  "Close anyway": ["Cerrar de todos modos", "Fermer quand même", "Trotzdem schließen", "そのまま閉じる"],
+  "The app will close when saving finishes.": ["El programa se cerrará cuando termine de guardar.", "L’application se fermera une fois l’enregistrement terminé.", "Die Anwendung wird nach dem Speichern geschlossen.", "保存が完了するとアプリが閉じます。"],
 
 
   "AI Parameters": [
     "Parámetros de IA",
-    "Paramètres IA"
+    "Paramètres IA",
+    "KI-Parameter",
+    "AI生成パラメーター"
   ],
   "Color": [
     "Color",
-    "Couleur"
+    "Couleur",
+    "Farbe",
+    "色"
   ],
   "Copy hexadecimal color code": [
     "Copiar código de color hexadecimal",
-    "Copier le code couleur hexadécimal"
+    "Copier le code couleur hexadécimal",
+    "Hexadezimalen Farbcode kopieren",
+    "色の16進コードをコピー"
   ],
   "Remove": [
     "Eliminar",
-    "Supprimer"
+    "Supprimer",
+    "Entfernen",
+    "除去"
   ],
   "Paint: cycle spot healing / remove": [
     "Pintura: alternar corrección puntual / eliminar",
-    "Peinture : alterner correcteur localisé / supprimer"
+    "Peinture : alterner correcteur localisé / supprimer",
+    "Zeichenwerkzeuge: zwischen Bereichsreparatur und Entfernen wechseln",
+    "描画：スポット修復と除去を切り替え"
   ],
   "Use the Remove tool on a smaller area.": [
     "Usa la herramienta Eliminar en un área más pequeña.",
-    "Utilisez l’outil Supprimer sur une zone plus petite."
+    "Utilisez l’outil Supprimer sur une zone plus petite.",
+    "Wenden Sie das Entfernen-Werkzeug auf einen kleineren Bereich an.",
+    "除去ツールをより小さな範囲に使用してください。"
   ],
   "Mark a smaller area and leave background pixels around it.": [
     "Marca un área más pequeña y deja píxeles del fondo alrededor.",
-    "Marquez une zone plus petite et laissez des pixels du fond autour."
+    "Marquez une zone plus petite et laissez des pixels du fond autour.",
+    "Markieren Sie einen kleineren Bereich und lassen Sie Hintergrundpixel darum frei.",
+    "範囲を小さくし、その周囲に背景のピクセルを残してください。"
   ],
   "Crop": [
     "Recortar",
-    "Recadrer"
+    "Recadrer",
+    "Zuschneiden",
+    "切り抜き"
   ],
   "Aspect ratio": [
     "Proporción",
-    "Rapport largeur/hauteur"
+    "Rapport largeur/hauteur",
+    "Seitenverhältnis",
+    "縦横比"
   ],
   "Soft shadow": [
     "Sombra suave",
-    "Ombre douce"
+    "Ombre douce",
+    "Weicher Schatten",
+    "ソフトシャドウ"
   ],
   "Paint: brush / hand / spot healing / clone stamp / eyedropper": [
     "Pintura: pincel / mano / corrección puntual / tampón de clonar / cuentagotas",
-    "Peinture : pinceau / main / correcteur localisé / tampon de duplication / pipette"
+    "Peinture : pinceau / main / correcteur localisé / tampon de duplication / pipette",
+    "Zeichenwerkzeuge: Pinsel / Hand / Bereichsreparatur / Kopierstempel / Pipette",
+    "描画：ブラシ / 手のひら / スポット修復 / コピースタンプ / スポイト"
   ],
   "Paint: select and move / crop / paint bucket / text": [
     "Pintura: seleccionar y mover / recortar / bote de pintura / texto",
-    "Peinture : sélectionner et déplacer / recadrer / pot de peinture / texte"
+    "Peinture : sélectionner et déplacer / recadrer / pot de peinture / texte",
+    "Zeichenwerkzeuge: Auswählen und verschieben / Zuschneiden / Fülleimer / Text",
+    "描画：選択して移動 / 切り抜き / 塗りつぶし / テキスト"
   ],
   "Paint: last shape / cycle shapes": [
     "Pintura: última forma / alternar formas",
-    "Peinture : dernière forme / parcourir les formes"
+    "Peinture : dernière forme / parcourir les formes",
+    "Zeichenwerkzeuge: letzte Form / Formen durchschalten",
+    "描画：最後に使った図形 / 図形を順に切り替え"
   ],
   "Rotate view": [
     "Girar la vista",
-    "Tourner la vue"
+    "Tourner la vue",
+    "Ansicht drehen",
+    "表示を回転"
   ],
   "Rotate view 90° clockwise": [
     "Girar la vista 90° a la derecha",
-    "Tourner la vue de 90° vers la droite"
+    "Tourner la vue de 90° vers la droite",
+    "Ansicht um 90° im Uhrzeigersinn drehen",
+    "表示を右に90°回転"
   ],
   "Rotate view 90° counterclockwise": [
     "Girar la vista 90° a la izquierda",
-    "Tourner la vue de 90° vers la gauche"
+    "Tourner la vue de 90° vers la gauche",
+    "Ansicht um 90° gegen den Uhrzeigersinn drehen",
+    "表示を左に90°回転"
   ],
   "Reset view orientation": [
     "Restablecer la orientación de la vista",
-    "Réinitialiser l’orientation de la vue"
+    "Réinitialiser l’orientation de la vue",
+    "Ausrichtung der Ansicht zurücksetzen",
+    "表示の向きをリセット"
   ],
   "Start zoom at the top-left corner (C)": [
     "Iniciar el zoom en la esquina superior izquierda (C)",
-    "Commencer le zoom dans le coin supérieur gauche (C)"
+    "Commencer le zoom dans le coin supérieur gauche (C)",
+    "Zoom oben links beginnen (C)",
+    "左上を基準にズーム（C）"
   ],
   "Toggle zoom between center and top-left corner": [
     "Alternar el zoom entre el centro y la esquina superior izquierda",
-    "Basculer le zoom entre le centre et le coin supérieur gauche"
+    "Basculer le zoom entre le centre et le coin supérieur gauche",
+    "Zoom zwischen Mitte und linker oberer Ecke umschalten",
+    "ズームの基準を中央と左上で切り替え"
   ],
   "Zoom: top-left corner": [
     "Zoom: esquina superior izquierda",
-    "Zoom : coin supérieur gauche"
+    "Zoom : coin supérieur gauche",
+    "Zoom: links oben",
+    "ズーム：左上"
   ],
   "Zoom: center": [
     "Zoom: centro",
-    "Zoom : centre"
+    "Zoom : centre",
+    "Zoom: Mitte",
+    "ズーム：中央"
   ],
   "Format": [
     "Formato",
-    "Format"
+    "Format",
+    "Format",
+    "形式"
   ],
   "Save image": [
     "Guardar imagen",
-    "Enregistrer l’image"
+    "Enregistrer l’image",
+    "Bild speichern",
+    "画像を保存"
   ],
   "PNG preserves the image losslessly; percentage quality does not apply.": [
     "PNG conserva la imagen sin pérdidas; no se aplica calidad porcentual.",
-    "PNG conserve l’image sans perte ; la qualité en pourcentage ne s’applique pas."
+    "PNG conserve l’image sans perte ; la qualité en pourcentage ne s’applique pas.",
+    "PNG speichert verlustfrei und verwendet keinen Prozentwert für die Qualität.",
+    "PNGは可逆圧縮のため、品質の割合は使用しません。"
   ],
   "Shortcuts": [
     "Atajos",
-    "Raccourcis"
+    "Raccourcis",
+    "Tastenkürzel",
+    "キーボードショートカット"
   ],
   "End of folder": [
     "Fin de la carpeta",
-    "Fin du dossier"
+    "Fin du dossier",
+    "Ordnerende",
+    "フォルダーの末尾"
   ],
   "You have reached the last image in this folder.": [
     "Has llegado a la última imagen de esta carpeta.",
-    "Vous avez atteint la dernière image de ce dossier."
+    "Vous avez atteint la dernière image de ce dossier.",
+    "Sie haben das letzte Bild in diesem Ordner erreicht.",
+    "このフォルダーの最後の画像に到達しました。"
   ],
   "Return to the first image or open another image?": [
     "¿Volver a la primera imagen o abrir otra?",
-    "Revenir à la première image ou en ouvrir une autre ?"
+    "Revenir à la première image ou en ouvrir une autre ?",
+    "Zum ersten Bild zurückkehren oder ein anderes Bild öffnen?",
+    "最初の画像に戻るか、別の画像を開きますか？"
   ],
   "Restart": [
     "Reiniciar",
-    "Recommencer"
+    "Recommencer",
+    "Neu starten",
+    "最初に戻る"
   ],
   "Open another image": [
     "Abrir otra imagen",
-    "Ouvrir une autre image"
+    "Ouvrir une autre image",
+    "Anderes Bild öffnen",
+    "別の画像を開く"
   ],
   "Automatically restart at the end of the folder": [
     "Volver automáticamente al inicio al llegar al final",
-    "Revenir automatiquement au début à la fin du dossier"
+    "Revenir automatiquement au début à la fin du dossier",
+    "Am Ordnerende automatisch neu starten",
+    "フォルダーの末尾で自動的に最初に戻る"
   ],
   "Tab or arrows: select · Enter: confirm · Esc: cancel": [
     "Tab o flechas: elegir · Enter: confirmar · Esc: cancelar",
-    "Tab ou flèches : choisir · Entrée : confirmer · Échap : annuler"
+    "Tab ou flèches : choisir · Entrée : confirmer · Échap : annuler",
+    "Tab oder Pfeiltasten: auswählen · Enter: bestätigen · Esc: abbrechen",
+    "Tabまたは矢印：選択 · Enter：確定 · Esc：キャンセル"
   ],
   "Created": [
     "Creación",
-    "Création"
+    "Création",
+    "Erstellt",
+    "作成日時"
   ],
   "File creation time on the filesystem": [
     "Fecha de creación del archivo en el sistema",
-    "Date de création du fichier dans le système"
+    "Date de création du fichier dans le système",
+    "Zeitpunkt der Dateierstellung im Dateisystem",
+    "ファイルシステム上の作成日時"
   ],
   "AI content copied.": [
     "Contenido de IA copiado.",
-    "Contenu IA copié."
+    "Contenu IA copié.",
+    "KI-Inhalt kopiert.",
+    "AI情報をコピーしました。"
   ],
   "Toolbar": [
     "Barra de herramientas",
-    "Barre d’outils"
+    "Barre d’outils",
+    "Symbolleiste",
+    "ツールバー"
   ],
   "Status bar": [
     "Barra de estado",
-    "Barre d’état"
+    "Barre d’état",
+    "Statusleiste",
+    "ステータスバー"
   ],
   "Previous": [
     "Anterior",
-    "Précédente"
+    "Précédente",
+    "Zurück",
+    "前へ"
   ],
   "Next": [
     "Siguiente",
-    "Suivante"
+    "Suivante",
+    "Weiter",
+    "次へ"
   ],
   "Fit to window": [
     "Ajustar a la ventana",
-    "Adapter à la fenêtre"
+    "Adapter à la fenêtre",
+    "An Fenster anpassen",
+    "ウィンドウに合わせる"
   ],
   "No image open": [
     "Ninguna imagen abierta",
-    "Aucune image ouverte"
+    "Aucune image ouverte",
+    "Kein Bild geöffnet",
+    "画像が開かれていません"
   ],
   "Modified": [
     "Modificada",
-    "Modifiée"
+    "Modifiée",
+    "Geändert",
+    "更新日時"
   ],
   "Cancel": [
     "Cancelar",
-    "Annuler"
+    "Annuler",
+    "Abbrechen",
+    "キャンセル"
   ],
   "Close": [
     "Cerrar",
-    "Fermer"
+    "Fermer",
+    "Schließen",
+    "閉じる"
   ],
   "This file will be permanently deleted.": [
     "Este archivo se eliminará permanentemente.",
-    "Ce fichier sera supprimé définitivement."
+    "Ce fichier sera supprimé définitivement.",
+    "Diese Datei wird endgültig gelöscht.",
+    "このファイルは完全に削除されます。"
   ],
   "You can restore the file from the recycle bin.": [
     "Puedes restaurar el archivo desde la papelera.",
-    "Vous pouvez restaurer le fichier depuis la corbeille."
+    "Vous pouvez restaurer le fichier depuis la corbeille.",
+    "Sie können die Datei aus dem Papierkorb wiederherstellen.",
+    "ごみ箱からファイルを復元できます。"
   ],
   "Enter: confirm choice · Tab: switch · Esc: cancel": [
     "Enter: confirmar · Tab: alternar · Esc: cancelar",
-    "Entrée : confirmer · Tab : changer · Échap : annuler"
+    "Entrée : confirmer · Tab : changer · Échap : annuler",
+    "Enter: bestätigen · Tab: wechseln · Esc: abbrechen",
+    "Enter：確定 · Tab：切り替え · Esc：キャンセル"
   ],
   "Copy all": [
     "Copiar todo",
-    "Tout copier"
+    "Tout copier",
+    "Alles kopieren",
+    "すべてコピー"
   ],
   "Metadata copied.": [
     "Metadatos copiados.",
-    "Métadonnées copiées."
+    "Métadonnées copiées.",
+    "Metadaten kopiert.",
+    "メタデータをコピーしました。"
   ],
   "AI generation · parameters": [
     "Generación con IA · parámetros",
-    "Génération IA · paramètres"
+    "Génération IA · paramètres",
+    "KI-Generierung · Parameter",
+    "AI生成 · パラメーター"
   ],
   "AI generation · prompt": [
     "Generación con IA · prompt",
-    "Génération IA · prompt"
+    "Génération IA · prompt",
+    "KI-Generierung · Prompt",
+    "AI生成 · プロンプト"
   ],
   "AI generation · workflow": [
     "Generación con IA · flujo de trabajo",
-    "Génération IA · workflow"
+    "Génération IA · workflow",
+    "KI-Generierung · Workflow",
+    "AI生成 · ワークフロー"
   ],
   "Export WebP": [
     "Exportar WebP",
-    "Exporter en WebP"
+    "Exporter en WebP",
+    "WebP exportieren",
+    "WebPで書き出し"
   ],
   "Save in original format…": [
     "Guardar en el formato original",
-    "Enregistrer au format d’origine"
+    "Enregistrer au format d’origine",
+    "Im Originalformat speichern…",
+    "元の形式で保存…"
   ],
   "Save in original format": [
     "Guardar en el formato original",
-    "Enregistrer au format d’origine"
+    "Enregistrer au format d’origine",
+    "Im Originalformat speichern",
+    "元の形式で保存"
   ],
   "Image information…": [
     "Información de la imagen",
-    "Informations sur l’image"
+    "Informations sur l’image",
+    "Bildinformationen…",
+    "画像情報…"
   ],
   "Image information": [
     "Información de la imagen",
-    "Informations sur l’image"
+    "Informations sur l’image",
+    "Bildinformationen",
+    "画像情報"
   ],
   "Replace the current file with your changes?": [
     "¿Reemplazar el archivo actual con los cambios?",
-    "Remplacer le fichier actuel par vos modifications ?"
+    "Remplacer le fichier actuel par vos modifications ?",
+    "Aktuelle Datei durch Ihre Änderungen ersetzen?",
+    "現在のファイルを変更内容で上書きしますか？"
   ],
   "The actual format will be retained. Lossy formats will be recompressed and metadata will be removed.": [
     "Se conservará el formato real. Los formatos con pérdidas se recomprimirán y se eliminarán los metadatos.",
-    "Le format réel sera conservé. Les formats avec perte seront recompressés et les métadonnées supprimées."
+    "Le format réel sera conservé. Les formats avec perte seront recompressés et les métadonnées supprimées.",
+    "Das tatsächliche Format bleibt erhalten. Verlustbehaftete Formate werden neu komprimiert und Metadaten werden entfernt.",
+    "実際の画像形式は維持されます。非可逆形式は再圧縮され、メタデータは削除されます。"
   ],
   "Save": [
     "Guardar",
-    "Enregistrer"
+    "Enregistrer",
+    "Speichern",
+    "保存"
   ],
   "Image saved.": [
     "Imagen guardada.",
-    "Image enregistrée."
+    "Image enregistrée.",
+    "Bild gespeichert.",
+    "画像を保存しました。"
   ],
   "Checkerboard background for transparency": [
     "Fondo de cuadros para la transparencia",
-    "Damier pour la transparence"
+    "Damier pour la transparence",
+    "Schachbrettmuster für transparente Bereiche",
+    "透明部分に市松模様を表示"
   ],
   "Dimensions": [
     "Dimensiones",
-    "Dimensions"
+    "Dimensions",
+    "Abmessungen",
+    "寸法"
   ],
   "Transparency": [
     "Transparencia",
-    "Transparence"
+    "Transparence",
+    "Transparenz",
+    "透明度"
   ],
   "File": [
     "Archivo",
-    "Fichier"
+    "Fichier",
+    "Datei",
+    "ファイル"
   ],
   "Size": [
     "Tamaño",
-    "Taille"
+    "Taille",
+    "Größe",
+    "サイズ"
   ],
   "Actual format": [
     "Formato real",
-    "Format réel"
+    "Format réel",
+    "Tatsächliches Format",
+    "実際の形式"
   ],
   "Source": [
     "Origen",
-    "Source"
+    "Source",
+    "Quelle",
+    "ソース"
   ],
   "In-memory document": [
     "Documento en memoria",
-    "Document en mémoire"
+    "Document en mémoire",
+    "Dokument im Arbeitsspeicher",
+    "メモリ上のドキュメント"
   ],
   "Yes": [
     "Sí",
-    "Oui"
+    "Oui",
+    "Ja",
+    "はい"
   ],
   "No": [
     "No",
-    "Non"
+    "Non",
+    "Nein",
+    "いいえ"
   ],
   "Show artwork title (T, fullscreen only)": [
     "Mostrar título (T, solo en pantalla completa)",
-    "Afficher le titre (T, plein écran uniquement)"
+    "Afficher le titre (T, plein écran uniquement)",
+    "Bildtitel anzeigen (T, nur im Vollbild)",
+    "作品タイトルを表示（T、全画面のみ）"
   ],
   "Hide mouse cursor in fullscreen (F11)": [
     "Ocultar cursor en pantalla completa (F11)",
-    "Masquer le curseur en plein écran (F11)"
+    "Masquer le curseur en plein écran (F11)",
+    "Mauszeiger im Vollbild ausblenden (F11)",
+    "全画面でマウスポインターを非表示（F11）"
   ],
   "Slideshow interval": [
     "Intervalo de la presentación",
-    "Intervalle du diaporama"
+    "Intervalle du diaporama",
+    "Diashow-Intervall",
+    "スライドショーの間隔"
   ],
   "Zoom mode (1–7)": [
     "Modo de zoom (1–7)",
-    "Mode de zoom (1–7)"
+    "Mode de zoom (1–7)",
+    "Zoommodus (1–7)",
+    "ズームモード（1〜7）"
   ],
   "Fullscreen / Slideshow": [
     "Pantalla completa / Presentación",
-    "Plein écran / Diaporama"
+    "Plein écran / Diaporama",
+    "Vollbild / Diashow",
+    "全画面 / スライドショー"
   ],
   "Export": [
     "Exportar",
-    "Exporter"
+    "Exporter",
+    "Exportieren",
+    "書き出し"
   ],
   "Screen color": [
     "Color del fondo",
-    "Couleur du fond"
+    "Couleur du fond",
+    "Bildschirmfarbe",
+    "画面の色"
   ],
   "Choose…": [
     "Elegir",
-    "Choisir"
+    "Choisir",
+    "Auswählen…",
+    "選択…"
   ],
   "Text size": [
     "Tamaño del texto",
-    "Taille du texte"
+    "Taille du texte",
+    "Textgröße",
+    "文字サイズ"
   ],
   "Text position": [
     "Posición del texto",
-    "Position du texte"
+    "Position du texte",
+    "Textposition",
+    "文字の位置"
   ],
   "Text alignment": [
     "Alineación del texto",
-    "Alignement du texte"
+    "Alignement du texte",
+    "Textausrichtung",
+    "文字揃え"
   ],
   "Top": [
     "Arriba",
-    "En haut"
+    "En haut",
+    "Oben",
+    "上"
   ],
   "Middle": [
     "Medio",
-    "Au milieu"
+    "Au milieu",
+    "Mittig",
+    "中"
   ],
   "Bottom": [
     "Abajo",
-    "En bas"
+    "En bas",
+    "Unten",
+    "下"
   ],
   "Left": [
     "Izquierda",
-    "À gauche"
+    "À gauche",
+    "Links",
+    "左"
   ],
   "Center": [
     "Centro",
-    "Au centre"
+    "Au centre",
+    "Zentriert",
+    "中央"
   ],
   "Right": [
     "Derecha",
-    "À droite"
+    "À droite",
+    "Rechts",
+    "右"
   ],
   "Show artwork title (fullscreen only)": [
     "Mostrar título (solo en pantalla completa)",
-    "Afficher le titre (plein écran uniquement)"
+    "Afficher le titre (plein écran uniquement)",
+    "Bildtitel anzeigen (nur im Vollbild)",
+    "作品タイトルを表示（全画面のみ）"
   ],
   "Hide mouse cursor in fullscreen": [
     "Ocultar cursor en pantalla completa",
-    "Masquer le curseur en plein écran"
+    "Masquer le curseur en plein écran",
+    "Mauszeiger im Vollbild ausblenden",
+    "全画面でマウスポインターを非表示"
   ],
   "Select entire image": [
     "Seleccionar toda la imagen",
-    "Sélectionner toute l’image"
+    "Sélectionner toute l’image",
+    "Gesamtes Bild auswählen",
+    "画像全体を選択"
   ],
   "About": [
     "Acerca de",
-    "À propos"
+    "À propos",
+    "Über",
+    "アプリについて"
   ],
   "About LumeView": [
     "Acerca de LumeView",
-    "À propos de LumeView"
+    "À propos de LumeView",
+    "Über LumeView",
+    "LumeViewについて"
   ],
   "A simple, fast image viewer.": [
     "Un visor de imágenes sencillo y rápido.",
-    "Une visionneuse d’images simple et rapide."
+    "Une visionneuse d’images simple et rapide.",
+    "Ein einfacher und schneller Bildbetrachter.",
+    "シンプルで高速な画像ビューアーです。"
   ],
   "This kitten is called Lume.": [
     "Este gatito se llama Lume.",
-    "Ce petit chat s’appelle Lume."
+    "Ce petit chat s’appelle Lume.",
+    "Dieses Kätzchen heißt Lume.",
+    "この子猫の名前はルメです。"
   ],
   "There is no image on the clipboard.": [
     "No hay ninguna imagen en el portapapeles.",
-    "Le presse-papiers ne contient aucune image."
+    "Le presse-papiers ne contient aucune image.",
+    "In der Zwischenablage befindet sich kein Bild.",
+    "クリップボードに画像がありません。"
   ],
   "Could not access the clipboard.": [
     "No se pudo acceder al portapapeles.",
-    "Impossible d’accéder au presse-papiers."
+    "Impossible d’accéder au presse-papiers.",
+    "Auf die Zwischenablage konnte nicht zugegriffen werden.",
+    "クリップボードにアクセスできませんでした。"
   ],
   "Created by flavw · CC0 1.0": [
     "Creado por flavw · CC0 1.0",
-    "Créé par flavw · CC0 1.0"
+    "Créé par flavw · CC0 1.0",
+    "Erstellt von flavw · CC0 1.0",
+    "作者：flavw · CC0 1.0"
   ],
   "Open source software · CC0 1.0": [
     "Software de código abierto · CC0 1.0",
-    "Logiciel libre · CC0 1.0"
+    "Logiciel libre · CC0 1.0",
+    "Open-Source-Software · CC0 1.0",
+    "オープンソースソフトウェア · CC0 1.0"
   ],
   "Fullscreen title color": [
     "Color del título en pantalla completa",
-    "Couleur du titre en plein écran"
+    "Couleur du titre en plein écran",
+    "Titelfarbe im Vollbild",
+    "全画面でのタイトルの色"
   ],
   "Show / hide artwork filename (fullscreen)": [
     "Mostrar / ocultar nombre del archivo (pantalla completa)",
-    "Afficher / masquer le nom du fichier (plein écran)"
+    "Afficher / masquer le nom du fichier (plein écran)",
+    "Dateinamen ein- oder ausblenden (Vollbild)",
+    "ファイル名を表示または非表示（全画面）"
   ],
   "Original size": [
     "Tamaño original",
-    "Taille d’origine"
+    "Taille d’origine",
+    "Originalgröße",
+    "原寸"
   ],
   "Select / deselect all": [
     "Seleccionar / deseleccionar todo",
-    "Tout sélectionner / désélectionner"
+    "Tout sélectionner / désélectionner",
+    "Alles auswählen / Auswahl aufheben",
+    "すべて選択 / 選択解除"
   ],
   "Previous / next image; with a selection, move it": [
     "Imagen anterior / siguiente; con selección, moverla",
-    "Image précédente / suivante ; déplacer la sélection si elle existe"
+    "Image précédente / suivante ; déplacer la sélection si elle existe",
+    "Vorheriges / nächstes Bild; bei aktiver Auswahl: verschieben",
+    "前 / 次の画像、選択中は範囲を移動"
   ],
   "Pan vertically; with a selection, move it": [
     "Desplazar verticalmente; con selección, moverla",
-    "Déplacer verticalement l’image ou la sélection"
+    "Déplacer verticalement l’image ou la sélection",
+    "Vertikal verschieben; bei aktiver Auswahl: diese verschieben",
+    "上下に移動、選択中は範囲を移動"
   ],
   "Next / previous": [
     "Siguiente / anterior",
-    "Suivante / précédente"
+    "Suivante / précédente",
+    "Weiter / zurück",
+    "次へ / 前へ"
   ],
   "Jump 5 images": [
     "Saltar 5 imágenes",
-    "Sauter 5 images"
+    "Sauter 5 images",
+    "5 Bilder überspringen",
+    "5枚移動"
   ],
   "Advance N images (0 = 10); Shift reverses": [
     "Avanzar N imágenes (0 = 10); Shift invierte",
-    "Avancer de N images (0 = 10) ; Maj inverse le sens"
+    "Avancer de N images (0 = 10) ; Maj inverse le sens",
+    "N Bilder vorwärts (0 = 10); Umschalt kehrt die Richtung um",
+    "N枚進む（0 = 10）、Shiftで逆方向"
   ],
   "First / last image": [
     "Primera / última imagen",
-    "Première / dernière image"
+    "Première / dernière image",
+    "Erstes / letztes Bild",
+    "最初 / 最後の画像"
   ],
   "Zoom in / out": [
     "Ampliar / reducir",
-    "Zoom avant / arrière"
+    "Zoom avant / arrière",
+    "Vergrößern / verkleinern",
+    "拡大 / 縮小"
   ],
   "Fit modes listed in the View menu": [
     "Modos de ajuste del menú Ver",
-    "Modes d’affichage du menu Affichage"
+    "Modes d’affichage du menu Affichage",
+    "Anpassungsmodi im Menü „Ansicht“",
+    "表示メニューのサイズ調整モード"
   ],
   "Cancel selection, exit fullscreen or close": [
     "Cancelar selección, salir de pantalla completa o cerrar",
-    "Annuler la sélection, quitter le plein écran ou fermer"
+    "Annuler la sélection, quitter le plein écran ou fermer",
+    "Auswahl aufheben, Vollbild verlassen oder schließen",
+    "選択解除、全画面を終了、または閉じる"
   ],
   "Rename, including extension": [
     "Renombrar, incluida la extensión",
-    "Renommer, y compris l’extension"
+    "Renommer, y compris l’extension",
+    "Umbenennen einschließlich Dateiendung",
+    "拡張子を含めて名前を変更"
   ],
   "Move / copy file": [
     "Mover / copiar archivo",
-    "Déplacer / copier le fichier"
+    "Déplacer / copier le fichier",
+    "Datei verschieben / kopieren",
+    "ファイルを移動 / コピー"
   ],
   "Recycle bin / permanent deletion, with confirmation": [
     "Papelera / eliminación permanente, con confirmación",
-    "Corbeille / suppression définitive, avec confirmation"
+    "Corbeille / suppression définitive, avec confirmation",
+    "Papierkorb / endgültig löschen, mit Bestätigung",
+    "ごみ箱へ移動 / 完全削除（確認あり）"
   ],
   "Hide / show cursor in fullscreen": [
     "Ocultar / mostrar cursor en pantalla completa",
-    "Masquer / afficher le curseur en plein écran"
+    "Masquer / afficher le curseur en plein écran",
+    "Mauszeiger im Vollbild ein- oder ausblenden",
+    "全画面でポインターを表示または非表示"
   ],
   "Export JPEG / WebP": [
     "Exportar JPEG / WebP",
-    "Exporter en JPEG / WebP"
+    "Exporter en JPEG / WebP",
+    "JPEG / WebP exportieren",
+    "JPEG / WebPで書き出し"
   ],
   "Apply selection": [
     "Aplicar recorte",
-    "Appliquer le recadrage"
+    "Appliquer le recadrage",
+    "Auswahl anwenden",
+    "選択範囲を適用"
   ],
   "Start lossless JPEG selection": [
     "Iniciar recorte JPEG sin pérdidas",
-    "Commencer un recadrage JPEG sans perte"
+    "Commencer un recadrage JPEG sans perte",
+    "Verlustfreien JPEG-Zuschnitt beginnen",
+    "JPEGの可逆切り抜きを開始"
   ],
   "Resize selection proportionally": [
     "Cambiar tamaño de selección proporcionalmente",
-    "Redimensionner la sélection proportionnellement"
+    "Redimensionner la sélection proportionnellement",
+    "Auswahl proportional skalieren",
+    "選択範囲を比率を保って拡大・縮小"
   ],
   "Move selection in larger steps": [
     "Mover selección con pasos mayores",
-    "Déplacer la sélection par pas plus grands"
+    "Déplacer la sélection par pas plus grands",
+    "Auswahl in größeren Schritten verschieben",
+    "選択範囲を大きな単位で移動"
   ],
   "Change selection width / height": [
     "Cambiar ancho / alto de selección",
-    "Modifier la largeur / hauteur de la sélection"
+    "Modifier la largeur / hauteur de la sélection",
+    "Breite / Höhe der Auswahl ändern",
+    "選択範囲の幅 / 高さを変更"
   ],
   "Undo / redo edits": [
     "Deshacer / rehacer cambios",
-    "Annuler / rétablir les modifications"
+    "Annuler / rétablir les modifications",
+    "Bearbeitungen rückgängig machen / wiederholen",
+    "編集を元に戻す / やり直す"
   ],
   "Copy image or selection": [
     "Copiar imagen o selección",
-    "Copier l’image ou la sélection"
+    "Copier l’image ou la sélection",
+    "Bild oder Auswahl kopieren",
+    "画像または選択範囲をコピー"
   ],
   "Find in folder": [
     "Buscar en la carpeta",
-    "Rechercher dans le dossier"
+    "Rechercher dans le dossier",
+    "Im Ordner suchen",
+    "フォルダー内を検索"
   ],
   "Open in another window": [
     "Abrir en otra ventana",
-    "Ouvrir dans une autre fenêtre"
+    "Ouvrir dans une autre fenêtre",
+    "In neuem Fenster öffnen",
+    "別のウィンドウで開く"
   ],
   "Start / stop slideshow": [
     "Iniciar / detener presentación",
-    "Démarrer / arrêter le diaporama"
+    "Démarrer / arrêter le diaporama",
+    "Diashow starten / stoppen",
+    "スライドショーを開始 / 停止"
   ],
   "Pause slideshow; another key resumes": [
     "Pausar presentación; otra tecla continúa",
-    "Suspendre le diaporama ; une autre touche le reprend"
+    "Suspendre le diaporama ; une autre touche le reprend",
+    "Diashow pausieren; mit anderer Taste fortsetzen",
+    "スライドショーを一時停止、別のキーで再開"
   ],
   "Space / Backspace": [
     "Espacio / Retroceso",
-    "Espace / Retour arrière"
+    "Espace / Retour arrière",
+    "Leertaste / Rücktaste",
+    "Space / Backspace"
   ],
   "Ctrl + navigation": [
     "Ctrl + navegación",
-    "Ctrl + navigation"
+    "Ctrl + navigation",
+    "Strg + Navigation",
+    "Ctrl + ナビゲーション"
   ],
   "LumeView 0.7 · Minimal image viewer in Rust": [
     "LumeView 0.7 · Visor minimalista en Rust",
-    "LumeView 0.7 · Visionneuse minimaliste en Rust"
+    "LumeView 0.7 · Visionneuse minimaliste en Rust",
+    "LumeView 0.7 · Minimalistischer Bildbetrachter in Rust",
+    "LumeView 0.7 · Rust製のシンプルな画像ビューアー"
   ],
   "Edits remain in memory until exported. Navigation discards them.": [
     "Los cambios permanecen en memoria hasta exportar. La navegación los descarta.",
-    "Les modifications restent en mémoire jusqu’à l’exportation. La navigation les abandonne."
+    "Les modifications restent en mémoire jusqu’à l’exportation. La navigation les abandonne.",
+    "Bearbeitungen bleiben bis zum Export im Speicher. Beim Bildwechsel werden sie verworfen.",
+    "編集内容は書き出すまでメモリに保持されます。別の画像に移動すると破棄されます。"
   ],
   "Edits remain in memory until exported. Navigation discards them. Lossless JPEG selections save a separate _crop, _crop1, _crop2 file and preserve the original. JPEGs with EXIF orientation other than 1 require a regular selection in this version.": [
     "Los cambios permanecen en memoria hasta exportar. Navegar los descarta. El recorte JPEG sin pérdidas guarda una copia _crop, _crop1, _crop2 y conserva el original. Los JPEG con orientación EXIF distinta de 1 requieren recorte normal.",
-    "Les modifications restent en mémoire jusqu’à l’exportation. La navigation les abandonne. Le recadrage JPEG sans perte crée une copie _crop, _crop1, _crop2 et préserve l’original. Une orientation EXIF autre que 1 nécessite un recadrage normal."
+    "Les modifications restent en mémoire jusqu’à l’exportation. La navigation les abandonne. Le recadrage JPEG sans perte crée une copie _crop, _crop1, _crop2 et préserve l’original. Une orientation EXIF autre que 1 nécessite un recadrage normal.",
+    "Bearbeitungen bleiben bis zum Export im Speicher. Beim Bildwechsel werden sie verworfen. Verlustfreie JPEG-Zuschnitte werden als separate Datei mit _crop, _crop1, _crop2 usw. gespeichert. Das Original bleibt erhalten. JPEG-Dateien mit anderer EXIF-Ausrichtung als 1 benötigen einen normalen Zuschnitt.",
+    "編集内容は書き出すまでメモリに保持され、別の画像に移動すると破棄されます。JPEGの可逆切り抜きは _crop、_crop1、_crop2 のような別ファイルに保存し、元画像は保持します。EXIFの向きが1以外のJPEGは通常の切り抜きを使用してください。"
   ],
   "Animated and multipage images: first frame only. OCR, thumbnails, printing, screen capture, 8BF filters and IPTC editing are not available in this version.": [
     "Imágenes animadas y multipágina: solo el primer cuadro. OCR, miniaturas, impresión, captura de pantalla, filtros 8BF y edición IPTC no están disponibles en esta versión.",
-    "Images animées et multipages : première image uniquement. OCR, miniatures, impression, capture d’écran, filtres 8BF et modification IPTC indisponibles dans cette version."
+    "Images animées et multipages : première image uniquement. OCR, miniatures, impression, capture d’écran, filtres 8BF et modification IPTC indisponibles dans cette version.",
+    "Bei animierten und mehrseitigen Bildern wird nur das erste Bild angezeigt. OCR, Miniaturansichten, Drucken, Bildschirmaufnahmen, 8BF-Filter und IPTC-Bearbeitung sind in dieser Version nicht verfügbar.",
+    "アニメーションや複数ページの画像では先頭のみを表示します。このバージョンはOCR、サムネイル、印刷、画面キャプチャ、8BFフィルター、IPTC編集に対応していません。"
   ],
   "JPEG/WebP open directly. ImageMagick handles additional formats and export on demand. jpegtran saves JPEG selections without recompression.": [
     "JPEG/WebP se abren directamente. ImageMagick procesa formatos adicionales y exportaciones bajo demanda. jpegtran recorta JPEG sin recomprimir.",
-    "JPEG/WebP s’ouvrent directement. ImageMagick traite les autres formats et les exportations à la demande. jpegtran recadre les JPEG sans recompression."
+    "JPEG/WebP s’ouvrent directement. ImageMagick traite les autres formats et les exportations à la demande. jpegtran recadre les JPEG sans recompression.",
+    "JPEG und WebP werden direkt geöffnet. ImageMagick übernimmt weitere Formate und den Export bei Bedarf. jpegtran speichert JPEG-Zuschnitte ohne Neukomprimierung.",
+    "JPEGとWebPは直接開けます。追加形式や書き出しには必要に応じてImageMagickを使用します。JPEGの切り抜きはjpegtranで再圧縮せずに保存できます。"
   ],
   "Linux: install ImageMagick 7 with AVIF/WebP support and libjpeg-turbo. LUMEVIEW_MAGICK and LUMEVIEW_JPEGTRAN specify alternative executable paths.": [
     "Linux: instala ImageMagick 7 con soporte AVIF/WebP y libjpeg-turbo. LUMEVIEW_MAGICK y LUMEVIEW_JPEGTRAN indican rutas alternativas.",
-    "Linux : installez ImageMagick 7 avec AVIF/WebP et libjpeg-turbo. LUMEVIEW_MAGICK et LUMEVIEW_JPEGTRAN indiquent les chemins alternatifs."
+    "Linux : installez ImageMagick 7 avec AVIF/WebP et libjpeg-turbo. LUMEVIEW_MAGICK et LUMEVIEW_JPEGTRAN indiquent les chemins alternatifs.",
+    "Linux: ImageMagick 7 mit AVIF-/WebP-Unterstützung und libjpeg-turbo installieren. LUMEVIEW_MAGICK und LUMEVIEW_JPEGTRAN geben alternative Programmpfade an.",
+    "LinuxではAVIFとWebPに対応したImageMagick 7とlibjpeg-turboをインストールしてください。別の実行ファイルのパスはLUMEVIEW_MAGICKとLUMEVIEW_JPEGTRANで指定できます。"
   ],
   "Converts original files. Existing names receive a numeric suffix.": [
     "Convierte archivos originales. Los nombres existentes reciben un sufijo numérico.",
-    "Convertit les fichiers d’origine. Les noms existants reçoivent un suffixe numérique."
+    "Convertit les fichiers d’origine. Les noms existants reçoivent un suffixe numérique.",
+    "Konvertiert Originaldateien. Bereits vorhandene Namen erhalten einen Nummernzusatz.",
+    "元ファイルを変換します。すでに存在する名前には連番を付けます。"
   ],
   "Permanently delete this file?": [
     "¿Eliminar permanentemente este archivo?",
-    "Supprimer définitivement ce fichier ?"
+    "Supprimer définitivement ce fichier ?",
+    "Diese Datei endgültig löschen?",
+    "このファイルを完全に削除しますか？"
   ],
   "Move this file to the recycle bin?": [
     "¿Enviar este archivo a la papelera?",
-    "Mettre ce fichier à la corbeille ?"
+    "Mettre ce fichier à la corbeille ?",
+    "Diese Datei in den Papierkorb verschieben?",
+    "このファイルをごみ箱に移動しますか？"
   ],
   "File not found.": [
     "Archivo no encontrado.",
-    "Fichier introuvable."
+    "Fichier introuvable.",
+    "Datei nicht gefunden.",
+    "ファイルが見つかりません。"
   ],
   "Image copied.": [
     "Imagen copiada.",
-    "Image copiée."
+    "Image copiée.",
+    "Bild kopiert.",
+    "画像をコピーしました。"
   ],
   "Export completed.": [
     "Exportación completada.",
-    "Exportation terminée."
+    "Exportation terminée.",
+    "Export abgeschlossen.",
+    "書き出しが完了しました。"
   ],
   "Batch completed.": [
     "Lote completado.",
-    "Traitement par lots terminé."
+    "Traitement par lots terminé.",
+    "Stapelverarbeitung abgeschlossen.",
+    "一括処理が完了しました。"
   ],
   "Batch canceled. Completed files were kept.": [
     "Lote cancelado. Se conservaron los archivos completados.",
-    "Traitement annulé. Les fichiers terminés ont été conservés."
+    "Traitement annulé. Les fichiers terminés ont été conservés.",
+    "Stapelverarbeitung abgebrochen. Bereits erstellte Dateien bleiben erhalten.",
+    "一括処理をキャンセルしました。処理済みファイルは保持されます。"
   ],
   "Selection: Enter or Ctrl+Y applies in memory; Esc cancels.": [
     "Recorte: Intro o Ctrl+Y aplica en memoria; Esc cancela.",
-    "Recadrage : Entrée ou Ctrl+Y applique en mémoire ; Échap annule."
+    "Recadrage : Entrée ou Ctrl+Y applique en mémoire ; Échap annule.",
+    "Auswahl: Enter oder Strg+Y übernimmt sie im Speicher; Esc bricht ab.",
+    "選択：EnterまたはCtrl+Yでメモリ上の画像に適用、Escでキャンセル。"
   ],
   "Lossless JPEG selection: Enter or Ctrl+Y saves a copy in the same folder; Esc cancels.": [
     "Recorte JPEG sin pérdidas: Intro o Ctrl+Y guarda una copia en la misma carpeta; Esc cancela.",
-    "Recadrage JPEG sans perte : Entrée ou Ctrl+Y enregistre une copie dans le même dossier ; Échap annule."
+    "Recadrage JPEG sans perte : Entrée ou Ctrl+Y enregistre une copie dans le même dossier ; Échap annule.",
+    "Verlustfreier JPEG-Zuschnitt: Enter oder Strg+Y speichert eine Kopie im selben Ordner; Esc bricht ab.",
+    "JPEGの可逆切り抜き：EnterまたはCtrl+Yで同じフォルダーにコピーを保存、Escでキャンセル。"
   ],
   "Lossless JPEG selections require normal EXIF orientation (1). Use a regular selection.": [
     "El recorte JPEG sin pérdidas requiere orientación EXIF normal (1). Usa el recorte normal.",
-    "Le recadrage JPEG sans perte nécessite une orientation EXIF normale (1). Utilisez le recadrage normal."
+    "Le recadrage JPEG sans perte nécessite une orientation EXIF normale (1). Utilisez le recadrage normal.",
+    "Verlustfreier JPEG-Zuschnitt erfordert die normale EXIF-Ausrichtung (1). Verwenden Sie einen normalen Zuschnitt.",
+    "JPEGの可逆切り抜きには標準のEXIFの向き（1）が必要です。通常の切り抜きを使用してください。"
   ],
   "Lossless JPEG selections require the unedited original. Reload with F5.": [
     "El recorte JPEG sin pérdidas requiere el original sin editar. Recarga con F5.",
-    "Le recadrage JPEG sans perte nécessite l’original non modifié. Rechargez avec F5."
+    "Le recadrage JPEG sans perte nécessite l’original non modifié. Rechargez avec F5.",
+    "Verlustfreier JPEG-Zuschnitt erfordert das unbearbeitete Original. Laden Sie es mit F5 neu.",
+    "JPEGの可逆切り抜きには編集前の元画像が必要です。F5で再読み込みしてください。"
   ],
   "Lossless selections are available only for JPEG files.": [
     "El recorte sin pérdidas solo está disponible para JPEG.",
-    "Le recadrage sans perte est disponible uniquement pour les JPEG."
+    "Le recadrage sans perte est disponible uniquement pour les JPEG.",
+    "Verlustfreier Zuschnitt ist nur für JPEG-Dateien verfügbar.",
+    "可逆切り抜きはJPEGファイルでのみ使用できます。"
   ],
   "Limit in this version: 100 megapixels.": [
     "Límite de esta versión: 100 megapíxeles.",
-    "Limite de cette version : 100 mégapixels."
+    "Limite de cette version : 100 mégapixels.",
+    "Grenzwert dieser Version: 100 Megapixel.",
+    "このバージョンの上限は1億画素です。"
   ],
   "File renamed. Its content and format were not converted.": [
     "Archivo renombrado. Su contenido y formato no se convirtieron.",
-    "Fichier renommé. Son contenu et son format n’ont pas été convertis."
+    "Fichier renommé. Son contenu et son format n’ont pas été convertis.",
+    "Datei umbenannt. Inhalt und Format wurden beibehalten.",
+    "ファイル名を変更しました。内容と形式は維持されます。"
   ],
   "A file with this name already exists. No file was replaced.": [
     "Ya existe un archivo con este nombre. Ningún archivo fue reemplazado.",
-    "Un fichier porte déjà ce nom. Aucun fichier n’a été remplacé."
+    "Un fichier porte déjà ce nom. Aucun fichier n’a été remplacé.",
+    "Eine Datei mit diesem Namen ist bereits vorhanden. Es wurde keine Datei ersetzt.",
+    "同じ名前のファイルがすでにあります。ファイルは上書きされませんでした。"
   ],
   "The destination already exists. No file was replaced.": [
     "El destino ya existe. Ningún archivo fue reemplazado.",
-    "La destination existe déjà. Aucun fichier n’a été remplacé."
+    "La destination existe déjà. Aucun fichier n’a été remplacé.",
+    "Am Ziel ist bereits eine Datei vorhanden. Es wurde keine Datei ersetzt.",
+    "保存先にファイルがすでにあります。上書きされませんでした。"
   ],
   "Copy to folder": [
     "Copiar a carpeta",
-    "Copier vers un dossier"
+    "Copier vers un dossier",
+    "In Ordner kopieren",
+    "フォルダーにコピー"
   ],
   "Move to folder": [
     "Mover a carpeta",
-    "Déplacer vers un dossier"
+    "Déplacer vers un dossier",
+    "In Ordner verschieben",
+    "フォルダーに移動"
   ],
   "images selected": [
     "imágenes seleccionadas",
-    "images sélectionnées"
+    "images sélectionnées",
+    "Bilder ausgewählt",
+    "枚の画像を選択"
   ],
   "aspect ratio": [
     "proporción",
-    "rapport largeur/hauteur"
+    "rapport largeur/hauteur",
+    "Seitenverhältnis",
+    "縦横比"
   ],
   "Cancel after the current image": [
     "Cancelar después de la imagen actual",
-    "Annuler après l’image actuelle"
+    "Annuler après l’image actuelle",
+    "Nach dem aktuellen Bild abbrechen",
+    "現在の画像の処理後にキャンセル"
   ],
   "Português": [
+    "Português",
+    "Português",
     "Português",
     "Português"
   ],
   "English": [
     "English",
+    "English",
+    "English",
     "English"
   ],
   "1  Original size (1:1)": [
     "1  Tamaño original (1:1)",
-    "1  Taille d’origine (1:1)"
+    "1  Taille d’origine (1:1)",
+    "1  Originalgröße (1:1)",
+    "1  原寸（1:1）"
   ],
   "3  Fit all images to window": [
     "3  Ajustar todas a la ventana",
-    "3  Adapter toutes les images à la fenêtre"
+    "3  Adapter toutes les images à la fenêtre",
+    "3  Alle Bilder an Fenster anpassen",
+    "3  すべての画像をウィンドウに合わせる"
   ],
   "4  Stretch to window": [
     "4  Estirar a la ventana",
-    "4  Étirer à la fenêtre"
+    "4  Étirer à la fenêtre",
+    "4  Auf Fenstergröße strecken",
+    "4  ウィンドウいっぱいに伸ばす"
   ],
   "5  Fit width": [
     "5  Ajustar ancho",
-    "5  Adapter à la largeur"
+    "5  Adapter à la largeur",
+    "5  An Breite anpassen",
+    "5  幅に合わせる"
   ],
   "6  Fit height": [
     "6  Ajustar alto",
-    "6  Adapter à la hauteur"
+    "6  Adapter à la hauteur",
+    "6  An Höhe anpassen",
+    "6  高さに合わせる"
   ],
   "7  Fit shorter side": [
     "7  Ajustar lado menor",
-    "7  Adapter au côté le plus court"
+    "7  Adapter au côté le plus court",
+    "7  An kürzere Seite anpassen",
+    "7  短辺に合わせる"
   ],
   "Lossless JPEG selection": [
     "Recorte JPEG sin pérdidas",
-    "Recadrage JPEG sans perte"
+    "Recadrage JPEG sans perte",
+    "Verlustfreier JPEG-Zuschnitt",
+    "JPEGの可逆切り抜き"
   ],
   "Cancel selection": [
     "Cancelar selección",
-    "Annuler la sélection"
+    "Annuler la sélection",
+    "Auswahl aufheben",
+    "選択解除"
   ],
   "Invert aspect ratio": [
     "Invertir proporción",
-    "Inverser le rapport"
+    "Inverser le rapport",
+    "Seitenverhältnis umkehren",
+    "縦横比を反転"
   ],
   "Reload image and folder": [
     "Recargar imagen y carpeta",
-    "Recharger l’image et le dossier"
+    "Recharger l’image et le dossier",
+    "Bild und Ordner neu laden",
+    "画像とフォルダーを再読み込み"
   ],
   "Random image": [
     "Imagen aleatoria",
-    "Image aléatoire"
+    "Image aléatoire",
+    "Zufälliges Bild",
+    "ランダムな画像"
   ],
   "Start slideshow": [
     "Iniciar presentación",
-    "Démarrer le diaporama"
+    "Démarrer le diaporama",
+    "Diashow starten",
+    "スライドショーを開始"
   ],
   "Stop slideshow": [
     "Detener presentación",
-    "Arrêter le diaporama"
+    "Arrêter le diaporama",
+    "Diashow stoppen",
+    "スライドショーを停止"
   ],
   "Exit fullscreen": [
     "Salir de pantalla completa",
-    "Quitter le plein écran"
+    "Quitter le plein écran",
+    "Vollbild verlassen",
+    "全画面表示を終了"
   ],
   "Fullscreen / window": [
     "Pantalla completa / ventana",
-    "Plein écran / fenêtre"
+    "Plein écran / fenêtre",
+    "Vollbild / Fenster",
+    "全画面 / ウィンドウ"
   ],
   "Previous image": [
     "Imagen anterior",
-    "Image précédente"
+    "Image précédente",
+    "Vorheriges Bild",
+    "前の画像"
   ],
   "Next image": [
     "Imagen siguiente",
-    "Image suivante"
+    "Image suivante",
+    "Nächstes Bild",
+    "次の画像"
   ],
   "Zoom mode": [
     "Modo de zoom",
-    "Mode de zoom"
+    "Mode de zoom",
+    "Zoommodus",
+    "ズームモード"
   ],
   "Close app": [
     "Cerrar aplicación",
-    "Fermer l’application"
+    "Fermer l’application",
+    "Anwendung schließen",
+    "アプリを閉じる"
   ],
   "Flip horizontally": [
     "Voltear horizontalmente",
-    "Retourner horizontalement"
+    "Retourner horizontalement",
+    "Horizontal spiegeln",
+    "左右反転"
   ],
   "Flip vertically": [
     "Voltear verticalmente",
-    "Retourner verticalement"
+    "Retourner verticalement",
+    "Vertikal spiegeln",
+    "上下反転"
   ],
   "Rotate 90° clockwise": [
     "Girar 90° a la derecha",
-    "Pivoter de 90° vers la droite"
+    "Pivoter de 90° vers la droite",
+    "Um 90° im Uhrzeigersinn drehen",
+    "右に90°回転"
   ],
   "Rotate 90° counterclockwise": [
     "Girar 90° a la izquierda",
-    "Pivoter de 90° vers la gauche"
+    "Pivoter de 90° vers la gauche",
+    "Um 90° gegen den Uhrzeigersinn drehen",
+    "左に90°回転"
   ],
   "Grayscale": [
     "Escala de grises",
-    "Niveaux de gris"
+    "Niveaux de gris",
+    "Graustufen",
+    "グレースケール"
   ],
   "Resize": [
     "Cambiar tamaño",
-    "Redimensionner"
+    "Redimensionner",
+    "Größe ändern",
+    "サイズ変更"
   ],
   "Copy image / selection": [
     "Copiar imagen / selección",
-    "Copier l’image / la sélection"
+    "Copier l’image / la sélection",
+    "Bild / Auswahl kopieren",
+    "画像 / 選択範囲をコピー"
   ],
   "Paste as new image": [
     "Pegar como nueva imagen",
-    "Coller comme nouvelle image"
+    "Coller comme nouvelle image",
+    "Als neues Bild einfügen",
+    "新しい画像として貼り付け"
   ],
   "Qlt": [
     "Cal.",
-    "Qual."
+    "Qual.",
+    "Qual.",
+    "品質"
   ],
   "lossless": [
     "sin pérdidas",
-    "sans perte"
+    "sans perte",
+    "verlustfrei",
+    "可逆"
   ],
   "Batch conversion": [
     "Conversión por lotes",
-    "Conversion par lots"
+    "Conversion par lots",
+    "Stapelkonvertierung",
+    "一括変換"
   ],
   "Move file": [
     "Mover archivo",
-    "Déplacer le fichier"
+    "Déplacer le fichier",
+    "Datei verschieben",
+    "ファイルを移動"
   ],
   "Copy file": [
     "Copiar archivo",
-    "Copier le fichier"
+    "Copier le fichier",
+    "Datei kopieren",
+    "ファイルをコピー"
   ],
   "Move to recycle bin": [
     "Enviar a la papelera",
-    "Mettre à la corbeille"
+    "Mettre à la corbeille",
+    "In den Papierkorb verschieben",
+    "ごみ箱に移動"
   ],
   "Delete permanently": [
     "Eliminar permanentemente",
-    "Supprimer définitivement"
+    "Supprimer définitivement",
+    "Endgültig löschen",
+    "完全に削除"
   ],
   "Open image": [
     "Imagen abierta",
-    "Image ouverte"
+    "Image ouverte",
+    "Bild öffnen",
+    "画像を開く"
   ],
   "Rename": [
     "Renombrar",
-    "Renommer"
+    "Renommer",
+    "Umbenennen",
+    "名前を変更"
   ],
   "Open": [
     "Abrir",
-    "Ouvrir"
+    "Ouvrir",
+    "Öffnen",
+    "開く"
   ],
   "Undo": [
     "Deshacer",
-    "Annuler"
+    "Annuler",
+    "Rückgängig",
+    "元に戻す"
   ],
   "Redo": [
     "Rehacer",
-    "Rétablir"
+    "Rétablir",
+    "Wiederholen",
+    "やり直す"
   ],
   "Lossless JPEG rotation": [
     "Rotación JPEG sin pérdidas",
-    "Rotation JPEG sans perte"
+    "Rotation JPEG sans perte",
+    "Verlustfreie JPEG-Drehung",
+    "JPEGの可逆回転"
   ],
   "Rotate 180°": [
     "Girar 180°",
-    "Pivoter de 180°"
+    "Pivoter de 180°",
+    "Um 180° drehen",
+    "180°回転"
   ],
   "JPEG crop": [
     "Recorte JPEG",
-    "Recadrage JPEG"
+    "Recadrage JPEG",
+    "JPEG-Zuschnitt",
+    "JPEG切り抜き"
   ],
   "Menu transparency": [
     "Transparencia de los menús",
-    "Transparence des menus"
+    "Transparence des menus",
+    "Menütransparenz",
+    "メニューの透明度"
   ],
   "Unsaved changes": [
     "Cambios sin guardar",
-    "Modifications non enregistrées"
+    "Modifications non enregistrées",
+    "Nicht gespeicherte Änderungen",
+    "未保存の変更"
   ],
   "This image has unsaved changes. Discard them?": [
     "Esta imagen tiene cambios sin guardar. ¿Descartarlos?",
-    "Cette image contient des modifications non enregistrées. Les abandonner ?"
+    "Cette image contient des modifications non enregistrées. Les abandonner ?",
+    "Dieses Bild enthält ungespeicherte Änderungen. Sollen sie verworfen werden?",
+    "この画像には未保存の変更があります。変更を破棄しますか？"
   ],
   "Discard changes": [
     "Descartar cambios",
-    "Abandonner les modifications"
+    "Abandonner les modifications",
+    "Änderungen verwerfen",
+    "変更を破棄"
   ],
   "New name:": [
     "Nuevo nombre:",
-    "Nouveau nom :"
+    "Nouveau nom :",
+    "Neuer Name:",
+    "新しい名前："
   ],
   "Extension:": [
     "Extensión:",
-    "Extension :"
+    "Extension :",
+    "Dateiendung:",
+    "拡張子："
   ],
   "Neon + black": [
     "Neón + negro",
-    "Néon + noir"
+    "Néon + noir",
+    "Neon + Schwarz",
+    "ネオン + 黒"
   ],
   "Custom aspect ratio": [
     "Proporción personalizada",
-    "Rapport personnalisé"
+    "Rapport personnalisé",
+    "Benutzerdefiniertes Seitenverhältnis",
+    "カスタム縦横比"
   ],
   "Width : height ratio": [
     "Proporción ancho : alto",
-    "Rapport largeur : hauteur"
+    "Rapport largeur : hauteur",
+    "Verhältnis Breite : Höhe",
+    "幅 : 高さの比率"
   ],
   "Swap": [
     "Invertir",
-    "Inverser"
+    "Inverser",
+    "Tauschen",
+    "入れ替え"
   ],
   "Neon color": [
     "Color neón",
-    "Couleur néon"
+    "Couleur néon",
+    "Neonfarbe",
+    "ネオン色"
   ],
   "Print": [
     "Imprimir",
-    "Imprimer"
+    "Imprimer",
+    "Drucken",
+    "印刷"
   ],
   "Select area": [
     "Recortar",
-    "Recadrer"
+    "Recadrer",
+    "Bereich auswählen",
+    "範囲を選択"
   ],
   "Lossless crop": [
     "Recorte sin pérdidas",
-    "Recadrage sans perte"
+    "Recadrage sans perte",
+    "Verlustfrei zuschneiden",
+    "可逆切り抜き"
   ],
   "Copy": [
     "Copiar",
-    "Copier"
+    "Copier",
+    "Kopieren",
+    "コピー"
   ],
   "Paste": [
     "Pegar",
-    "Coller"
+    "Coller",
+    "Einfügen",
+    "貼り付け"
   ],
   "Edit": [
     "Editar",
-    "Édition"
+    "Édition",
+    "Bearbeiten",
+    "編集"
   ],
   "Image": [
     "Imagen",
-    "Image"
+    "Image",
+    "Bild",
+    "画像"
   ],
   "Options": [
     "Opciones",
-    "Options"
+    "Options",
+    "Optionen",
+    "オプション"
   ],
   "View": [
     "Ver",
-    "Affichage"
+    "Affichage",
+    "Ansicht",
+    "表示"
   ],
   "Help": [
     "Ayuda",
-    "Aide"
+    "Aide",
+    "Hilfe",
+    "ヘルプ"
   ],
   "Preferences": [
     "Preferencias",
-    "Préférences"
+    "Préférences",
+    "Einstellungen",
+    "設定"
   ],
   "Appearance": [
     "Apariencia",
-    "Apparence"
+    "Apparence",
+    "Erscheinungsbild",
+    "外観"
   ],
   "Theme": [
     "Tema",
-    "Thème"
+    "Thème",
+    "Design",
+    "テーマ"
   ],
   "Language": [
     "Idioma",
-    "Langue"
+    "Langue",
+    "Sprache",
+    "言語"
   ],
   "Dark": [
     "Oscuro",
-    "Sombre"
+    "Sombre",
+    "Dunkel",
+    "ダーク"
   ],
   "Light": [
     "Claro",
-    "Clair"
+    "Clair",
+    "Hell",
+    "ライト"
   ],
   "System": [
     "Sistema",
-    "Système"
+    "Système",
+    "System",
+    "システム"
   ],
   "Export quality": [
     "Calidad de exportación",
-    "Qualité d’exportation"
+    "Qualité d’exportation",
+    "Exportqualität",
+    "書き出し品質"
   ],
   "Viewing": [
     "Visualización",
-    "Affichage"
+    "Affichage",
+    "Anzeige",
+    "表示設定"
   ],
   "Slideshow": [
     "Presentación",
-    "Diaporama"
+    "Diaporama",
+    "Diashow",
+    "スライドショー"
   ],
   "Time between images": [
     "Intervalo entre imágenes",
-    "Intervalle entre les images"
+    "Intervalle entre les images",
+    "Zeit zwischen Bildern",
+    "画像の表示間隔"
   ],
   "seconds": [
     "segundos",
-    "secondes"
+    "secondes",
+    "Sekunden",
+    "秒"
   ],
   "Startup mode": [
     "Modo inicial",
-    "Mode initial"
+    "Mode initial",
+    "Startmodus",
+    "起動時の表示モード"
   ],
   "Dependencies": [
     "Dependencias",
-    "Dépendances"
+    "Dépendances",
+    "Abhängigkeiten",
+    "依存関係"
   ],
   "Close / cancel": [
     "Cerrar / cancelar",
-    "Fermer / annuler"
+    "Fermer / annuler",
+    "Schließen / abbrechen",
+    "閉じる / キャンセル"
   ],
   "Width": [
     "Ancho",
-    "Largeur"
+    "Largeur",
+    "Breite",
+    "幅"
   ],
   "Height": [
     "Alto",
-    "Hauteur"
+    "Hauteur",
+    "Höhe",
+    "高さ"
   ],
   "Keep aspect ratio": [
     "Mantener proporción",
-    "Conserver les proportions"
+    "Conserver les proportions",
+    "Seitenverhältnis beibehalten",
+    "縦横比を保持"
   ],
   "Apply": [
     "Aplicar",
-    "Appliquer"
+    "Appliquer",
+    "Anwenden",
+    "適用"
   ],
   "Replace": [
     "Reemplazar",
-    "Remplacer"
+    "Remplacer",
+    "Ersetzen",
+    "置き換え"
   ],
   "Notice": [
     "Aviso",
-    "Avis"
+    "Avis",
+    "Hinweis",
+    "お知らせ"
   ],
   "Select images": [
     "Seleccionar imágenes",
-    "Sélectionner des images"
+    "Sélectionner des images",
+    "Bilder auswählen",
+    "画像を選択"
   ],
   "Choose output folder": [
     "Elegir carpeta de salida",
-    "Choisir le dossier de destination"
+    "Choisir le dossier de destination",
+    "Ausgabeordner auswählen",
+    "出力フォルダーを選択"
   ],
   "Quality": [
     "Calidad",
-    "Qualité"
+    "Qualité",
+    "Qualität",
+    "品質"
   ],
   "Destination": [
     "Destino",
-    "Destination"
+    "Destination",
+    "Ziel",
+    "保存先"
   ],
   "Convert": [
     "Convertir",
-    "Convertir"
+    "Convertir",
+    "Konvertieren",
+    "変換"
   ],
   "Part of filename": [
     "Parte del nombre del archivo",
-    "Partie du nom du fichier"
+    "Partie du nom du fichier",
+    "Teil des Dateinamens",
+    "ファイル名の一部"
   ],
   "Free": [
     "Libre",
-    "Libre"
+    "Libre",
+    "Frei",
+    "自由"
   ],
   "Resume": [
     "Continuar",
-    "Reprendre"
+    "Reprendre",
+    "Fortsetzen",
+    "再開"
   ],
   "Pause": [
     "Pausar",
-    "Suspendre"
+    "Suspendre",
+    "Pausieren",
+    "一時停止"
   ],
   "Exit": [
     "Salir",
-    "Quitter"
+    "Quitter",
+    "Beenden",
+    "終了"
   ],
   "Zoom in": [
     "Ampliar",
-    "Zoom avant"
+    "Zoom avant",
+    "Vergrößern",
+    "拡大"
   ],
   "Zoom out": [
     "Reducir",
-    "Zoom arrière"
+    "Zoom arrière",
+    "Verkleinern",
+    "縮小"
   ],
   "Processing": [
     "Procesando",
-    "Traitement"
+    "Traitement",
+    "Wird verarbeitet",
+    "処理中"
   ],
   "Converting": [
     "Convirtiendo",
-    "Conversion"
+    "Conversion",
+    "Wird konvertiert",
+    "変換中"
   ],
   "Manual zoom": [
     "Zoom manual",
-    "Zoom manuel"
+    "Zoom manuel",
+    "Manueller Zoom",
+    "手動ズーム"
   ],
   "Selection saved": [
     "Recorte guardado",
-    "Recadrage enregistré"
+    "Recadrage enregistré",
+    "Auswahl gespeichert",
+    "選択範囲を保存しました"
   ],
   "Untitled image": [
     "Imagen sin título",
-    "Image sans titre"
+    "Image sans titre",
+    "Unbenanntes Bild",
+    "無題の画像"
   ],
   "Choose": [
     "Elegir",
-    "Choisir"
+    "Choisir",
+    "Auswählen",
+    "選択"
   ],
   "2  Fit large images only": [
     "2  Ajustar solo imágenes grandes",
-    "2  Adapter uniquement les grandes images"
+    "2  Adapter uniquement les grandes images",
+    "2  Nur große Bilder anpassen",
+    "2  大きい画像のみウィンドウに合わせる"
   ],
   "Preferences are saved when the app closes.": [
     "Las preferencias se guardan al cerrar la aplicación.",
-    "Les préférences sont enregistrées à la fermeture de l’application."
+    "Les préférences sont enregistrées à la fermeture de l’application.",
+    "Die Einstellungen werden beim Schließen gespeichert.",
+    "設定はアプリを閉じるときに保存されます。"
   ],
   "Full filename, including extension:": [
     "Nombre completo, incluida la extensión:",
-    "Nom complet, y compris l’extension :"
+    "Nom complet, y compris l’extension :",
+    "Vollständiger Dateiname einschließlich Endung:",
+    "拡張子を含むファイル名："
   ],
   "Changing the extension does not convert the image format.": [
     "Cambiar la extensión no convierte el formato de la imagen.",
-    "Modifier l’extension ne convertit pas le format de l’image."
+    "Modifier l’extension ne convertit pas le format de l’image.",
+    "Das Ändern der Dateiendung konvertiert das Bildformat nicht.",
+    "拡張子を変更しても画像形式は変換されません。"
   ],
   "Select area (last aspect ratio)": [
     "Recortar (última proporción)",
-    "Recadrer (dernier rapport)"
+    "Recadrer (dernier rapport)",
+    "Bereich auswählen (letztes Seitenverhältnis)",
+    "範囲を選択（前回の縦横比）"
   ],
   "JPEG and WebP • default quality": [
     "JPEG y WebP • calidad predeterminada",
-    "JPEG et WebP • qualité par défaut"
+    "JPEG et WebP • qualité par défaut",
+    "JPEG und WebP • Standardqualität",
+    "JPEGとWebP • 既定の品質"
   ],
   "Use images from current folder": [
     "Usar imágenes de la carpeta actual",
-    "Utiliser les images du dossier actuel"
+    "Utiliser les images du dossier actuel",
+    "Bilder aus dem aktuellen Ordner verwenden",
+    "現在のフォルダーの画像を使用"
   ],
   "Open an image or paste from the clipboard.": [
     "Abre una imagen o pégala desde el portapapeles.",
-    "Ouvrez une image ou collez-la depuis le presse-papiers."
+    "Ouvrez une image ou collez-la depuis le presse-papiers.",
+    "Öffnen Sie ein Bild oder fügen Sie eines aus der Zwischenablage ein.",
+    "画像を開くか、クリップボードから貼り付けてください。"
   ],
   "Drop a file here • Ctrl+O open • Ctrl+V paste": [
     "Arrastra un archivo aquí • Ctrl+O abrir • Ctrl+V pegar",
-    "Déposez un fichier ici • Ctrl+O ouvrir • Ctrl+V coller"
+    "Déposez un fichier ici • Ctrl+O ouvrir • Ctrl+V coller",
+    "Datei hier ablegen • Strg+O öffnen • Strg+V einfügen",
+    "ここにファイルをドロップ • Ctrl+O 開く • Ctrl+V 貼り付け"
   ],
   "Left double-click": [
     "Doble clic izquierdo",
-    "Double clic gauche"
+    "Double clic gauche",
+    "Linker Doppelklick",
+    "左ボタンをダブルクリック"
   ],
   "Could not open the CBZ. The file is corrupted or is not a valid ZIP archive.": [
     "No se pudo abrir el CBZ. El archivo está dañado o no es un ZIP válido.",
-    "Impossible d’ouvrir le CBZ. Le fichier est endommagé ou n’est pas une archive ZIP valide."
+    "Impossible d’ouvrir le CBZ. Le fichier est endommagé ou n’est pas une archive ZIP valide.",
+    "Die CBZ-Datei konnte nicht geöffnet werden. Sie ist beschädigt oder kein gültiges ZIP-Archiv.",
+    "CBZを開けませんでした。ファイルが破損しているか、有効なZIPアーカイブではありません。"
   ],
   "Could not read the CBZ pages. The file may be corrupted or password-protected.": [
     "No se pudieron leer las páginas del CBZ. El archivo puede estar dañado o protegido con contraseña.",
-    "Impossible de lire les pages du CBZ. Le fichier peut être endommagé ou protégé par un mot de passe."
+    "Impossible de lire les pages du CBZ. Le fichier peut être endommagé ou protégé par un mot de passe.",
+    "Die CBZ-Seiten konnten nicht gelesen werden. Die Datei ist möglicherweise beschädigt oder passwortgeschützt.",
+    "CBZのページを読み込めませんでした。ファイルが破損しているか、パスワードで保護されている可能性があります。"
   ],
   "The comic contains no supported images.": [
     "El cómic no contiene imágenes compatibles.",
-    "La bande dessinée ne contient aucune image compatible."
+    "La bande dessinée ne contient aucune image compatible.",
+    "Der Comic enthält keine unterstützten Bilder.",
+    "対応形式の画像がコミックに含まれていません。"
   ],
   "The comic file has changed on disk. Press F5 to reopen it.": [
     "El archivo del cómic ha cambiado. Pulsa F5 para volver a abrirlo.",
-    "Le fichier de la bande dessinée a changé. Appuyez sur F5 pour le rouvrir."
+    "Le fichier de la bande dessinée a changé. Appuyez sur F5 pour le rouvrir.",
+    "Die Comicdatei wurde auf dem Datenträger geändert. Drücken Sie F5 zum erneuten Öffnen.",
+    "コミックファイルが変更されました。F5で開き直してください。"
   ],
   "The page is too large.": [
     "La página es demasiado grande.",
-    "La page est trop grande."
+    "La page est trop grande.",
+    "Die Seite ist zu groß.",
+    "ページが大きすぎます。"
   ],
   "Page integrity check failed (CRC). The ZIP/CBZ archive probably contains an error or corrupted data. Test the archive with 7-Zip or obtain a new copy.": [
     "Falló la verificación de integridad de la página (CRC). Probablemente hay un error o datos dañados en el archivo ZIP/CBZ. Comprueba el archivo con 7-Zip u obtén una nueva copia.",
-    "La vérification d’intégrité de la page a échoué (CRC). L’archive ZIP/CBZ contient probablement une erreur ou des données corrompues. Testez l’archive avec 7-Zip ou obtenez une nouvelle copie."
+    "La vérification d’intégrité de la page a échoué (CRC). L’archive ZIP/CBZ contient probablement une erreur ou des données corrompues. Testez l’archive avec 7-Zip ou obtenez une nouvelle copie.",
+    "Die Integritätsprüfung der Seite (CRC) ist fehlgeschlagen. Das ZIP-/CBZ-Archiv ist vermutlich fehlerhaft oder enthält beschädigte Daten. Prüfen Sie es mit 7-Zip oder besorgen Sie eine neue Kopie.",
+    "ページの整合性チェック（CRC）に失敗しました。ZIP / CBZアーカイブにエラーや破損がある可能性があります。7-Zipで検査するか、新しいコピーを入手してください。"
   ],
   "Create panorama": [
     "Crear panorama",
-    "Créer un panorama"
+    "Créer un panorama",
+    "Panorama erstellen",
+    "パノラマを作成"
   ],
   "Add images": [
     "Añadir imágenes",
-    "Ajouter des images"
+    "Ajouter des images",
+    "Bilder hinzufügen",
+    "画像を追加"
   ],
   "The order below defines the image sequence.": [
     "El orden siguiente define la secuencia de imágenes.",
-    "L’ordre ci-dessous définit la séquence des images."
+    "L’ordre ci-dessous définit la séquence des images.",
+    "Die Reihenfolge unten bestimmt die Anordnung der Bilder.",
+    "下の順序で画像を並べます。"
   ],
   "Remove from list": [
     "Quitar de la lista",
-    "Retirer de la liste"
+    "Retirer de la liste",
+    "Aus Liste entfernen",
+    "一覧から削除"
   ],
   "Horizontal": [
     "Horizontal",
-    "Horizontal"
+    "Horizontal",
+    "Horizontal",
+    "横方向"
   ],
   "Vertical": [
     "Vertical",
-    "Vertical"
+    "Vertical",
+    "Vertikal",
+    "縦方向"
   ],
   "Gap (px)": [
     "Separación (px)",
-    "Espacement (px)"
+    "Espacement (px)",
+    "Abstand (px)",
+    "間隔（px）"
   ],
   "Gap and background color": [
     "Color de separación y fondo",
-    "Couleur de l’espacement et du fond"
+    "Couleur de l’espacement et du fond",
+    "Abstands- und Hintergrundfarbe",
+    "間隔と背景の色"
   ],
   "Keeps original sizes and centers images of different sizes.": [
     "Mantiene el tamaño original y centra imágenes de distintos tamaños.",
-    "Conserve les tailles d’origine et centre les images de tailles différentes."
+    "Conserve les tailles d’origine et centre les images de tailles différentes.",
+    "Behält die Originalgrößen bei und zentriert unterschiedlich große Bilder.",
+    "元のサイズを保持し、サイズが異なる画像は中央に揃えます。"
   ],
   "The panorama opens as a new image. Use Save to write it to disk.": [
     "El panorama se abre como nueva imagen. Usa Guardar para guardarlo.",
-    "Le panorama s’ouvre comme une nouvelle image. Utilisez Enregistrer pour le sauvegarder."
+    "Le panorama s’ouvre comme une nouvelle image. Utilisez Enregistrer pour le sauvegarder.",
+    "Das Panorama wird als neues Bild geöffnet. Speichern Sie es über „Speichern“.",
+    "パノラマを新しい画像として開きます。ディスクに書き込むには「保存」を使用してください。"
   ],
   "Select at least two images.": [
     "Selecciona al menos dos imágenes.",
-    "Sélectionnez au moins deux images."
+    "Sélectionnez au moins deux images.",
+    "Wählen Sie mindestens zwei Bilder aus.",
+    "画像を2枚以上選択してください。"
   ],
   "The panorama is too large (512 MiB memory limit).": [
     "El panorama es demasiado grande (límite de memoria de 512 MiB).",
-    "Le panorama est trop volumineux (limite mémoire de 512 Mio)."
+    "Le panorama est trop volumineux (limite mémoire de 512 Mio).",
+    "Das Panorama ist zu groß (Speicherlimit: 512 MiB).",
+    "パノラマが大きすぎます（メモリ上限：512 MiB）。"
   ],
   "Move up": [
     "Subir",
-    "Monter"
+    "Monter",
+    "Nach oben verschieben",
+    "上へ移動"
   ],
   "Move down": [
     "Bajar",
-    "Descendre"
+    "Descendre",
+    "Nach unten verschieben",
+    "下へ移動"
   ],
   "Transform": [
     "Transformar",
-    "Transformer"
+    "Transformer",
+    "Transformieren",
+    "変形"
   ],
   "Add open image": [
     "Añadir imagen abierta",
-    "Ajouter l’image ouverte"
+    "Ajouter l’image ouverte",
+    "Geöffnetes Bild hinzufügen",
+    "開いている画像を追加"
   ],
   "Pause GIF animation": [
     "Pausar animación GIF",
-    "Suspendre l’animation GIF"
+    "Suspendre l’animation GIF",
+    "GIF-Animation pausieren",
+    "GIFアニメーションを一時停止"
   ],
   "Batch resize": [
     "Redimensionar por lotes",
-    "Redimensionner par lots"
+    "Redimensionner par lots",
+    "Stapelweise skalieren",
+    "一括サイズ変更"
   ],
   "With aspect ratio preserved, dimensions bound the output image.": [
     "Con proporción conservada, las dimensiones limitan la imagen final.",
-    "Avec les proportions conservées, les dimensions limitent l’image finale."
+    "Avec les proportions conservées, les dimensions limitent l’image finale.",
+    "Bei festem Seitenverhältnis begrenzen die Maße die Ausgabegröße.",
+    "縦横比を保持する場合、指定した寸法が出力サイズの上限になります。"
   ],
   "Custom shortcuts": [
     "Atajos personalizables",
-    "Raccourcis personnalisables"
+    "Raccourcis personnalisables",
+    "Benutzerdefinierte Tastenkürzel",
+    "ショートカットのカスタマイズ"
   ],
   "Type a key or combination, such as Alt+K or Ctrl+Shift+R.": [
     "Escribe una tecla o combinación, como Alt+K o Ctrl+Shift+R.",
-    "Saisissez une touche ou combinaison, comme Alt+K ou Ctrl+Shift+R."
+    "Saisissez une touche ou combinaison, comme Alt+K ou Ctrl+Shift+R.",
+    "Geben Sie eine Taste oder Kombination ein, etwa Alt+K oder Strg+Umschalt+R.",
+    "Alt+KやCtrl+Shift+Rのように、キーまたはキーの組み合わせを入力してください。"
   ],
   "Navigation, clipboard, Esc and Enter keep standard shortcuts.": [
     "Navegación, portapapeles, Esc y Enter conservan los atajos estándar.",
-    "La navigation, le presse-papiers, Échap et Entrée conservent leurs raccourcis standard."
+    "La navigation, le presse-papiers, Échap et Entrée conservent leurs raccourcis standard.",
+    "Navigation, Zwischenablage, Esc und Enter behalten ihre Standardkürzel.",
+    "ナビゲーション、クリップボード、Esc、Enterには既定のショートカットが使われます。"
   ],
   "Invalid, reserved or duplicate shortcut. Defaults apply until corrected.": [
     "Atajo inválido, reservado o duplicado. Se usan los predeterminados hasta corregirlo.",
-    "Raccourci invalide, réservé ou en double. Les valeurs par défaut restent actives jusqu’à correction."
+    "Raccourci invalide, réservé ou en double. Les valeurs par défaut restent actives jusqu’à correction.",
+    "Ungültiges, reserviertes oder doppeltes Kürzel. Bis zur Korrektur gelten die Standardkürzel.",
+    "無効、予約済み、または重複したショートカットです。修正するまでは既定の設定が使われます。"
   ],
   "Restore default shortcuts": [
     "Restaurar atajos predeterminados",
-    "Rétablir les raccourcis par défaut"
+    "Rétablir les raccourcis par défaut",
+    "Standardkürzel wiederherstellen",
+    "既定のショートカットに戻す"
   ],
   "GIF exceeds the animation memory or frame limit.": [
     "El GIF supera el límite de memoria o cuadros.",
-    "Le GIF dépasse la limite mémoire ou le nombre d’images."
+    "Le GIF dépasse la limite mémoire ou le nombre d’images.",
+    "Das GIF überschreitet das Speicher- oder Einzelbildlimit für Animationen.",
+    "GIFがアニメーションのメモリまたはフレーム数の上限を超えています。"
   ],
   "GIF contains no frames.": [
     "El GIF no contiene cuadros.",
-    "Le GIF ne contient aucune image."
+    "Le GIF ne contient aucune image.",
+    "Das GIF enthält keine Einzelbilder.",
+    "GIFにフレームがありません。"
   ],
   "GIF animation is supported. Other multipage images display the first page. OCR, thumbnails, screen capture, 8BF filters and IPTC editing are not available.": [
     "Se admiten GIF animados. Otras imágenes multipágina muestran la primera página. Sin OCR, miniaturas, captura, filtros 8BF ni edición IPTC.",
-    "Les GIF animés sont pris en charge. Les autres images multipages affichent la première page. OCR, miniatures, capture, filtres 8BF et édition IPTC indisponibles."
+    "Les GIF animés sont pris en charge. Les autres images multipages affichent la première page. OCR, miniatures, capture, filtres 8BF et édition IPTC indisponibles.",
+    "GIF-Animationen werden unterstützt. Andere mehrseitige Bilder zeigen die erste Seite. OCR, Miniaturansichten, Bildschirmaufnahmen, 8BF-Filter und IPTC-Bearbeitung sind nicht verfügbar.",
+    "GIFアニメーションに対応しています。他の複数ページ画像は最初のページを表示します。OCR、サムネイル、画面キャプチャ、8BFフィルター、IPTC編集には対応していません。"
   ],
   "Convert images": [
     "Convertir imágenes",
-    "Convertir les images"
+    "Convertir les images",
+    "Bilder konvertieren",
+    "画像を変換"
   ],
   "Pixels": [
     "Píxeles",
-    "Pixels"
+    "Pixels",
+    "Pixel",
+    "ピクセル"
   ],
   "Percentage": [
     "Porcentaje",
-    "Pourcentage"
+    "Pourcentage",
+    "Prozent",
+    "パーセント"
   ],
   "50% halves both width and height.": [
     "50% reduce a la mitad el ancho y la altura.",
-    "50 % réduit de moitié la largeur et la hauteur."
+    "50 % réduit de moitié la largeur et la hauteur.",
+    "50 % halbiert Breite und Höhe.",
+    "50%にすると幅と高さが半分になります。"
   ],
   "Batch rename": [
     "Renombrar por lotes",
-    "Renommer par lots"
+    "Renommer par lots",
+    "Stapelweise umbenennen",
+    "一括名前変更"
   ],
   "Base name": [
     "Nombre base",
-    "Nom de base"
+    "Nom de base",
+    "Basisname",
+    "基本ファイル名"
   ],
   "Number of digits": [
     "Número de dígitos",
-    "Nombre de chiffres"
+    "Nombre de chiffres",
+    "Anzahl der Stellen",
+    "桁数"
   ],
   "Starting number": [
     "Número inicial",
-    "Numéro initial"
+    "Numéro initial",
+    "Startnummer",
+    "開始番号"
   ],
   "Numbering applies to exported files; originals are preserved.": [
     "La numeración se aplica a los archivos exportados; se conservan los originales.",
-    "La numérotation s’applique aux fichiers exportés ; les originaux sont conservés."
+    "La numérotation s’applique aux fichiers exportés ; les originaux sont conservés.",
+    "Nur exportierte Dateien werden nummeriert. Originale bleiben erhalten.",
+    "書き出したファイルに連番を付けます。元ファイルは保持されます。"
   ],
   "Without conversion, renames original files in their own folder and keeps their extensions.": [
     "Sin conversión, renombra los originales en su carpeta y conserva sus extensiones.",
-    "Sans conversion, renomme les originaux dans leur dossier et conserve leurs extensions."
+    "Sans conversion, renomme les originaux dans leur dossier et conserve leurs extensions.",
+    "Ohne Konvertierung werden Originaldateien in ihrem Ordner umbenannt und behalten ihre Endung.",
+    "変換しない場合は元のフォルダー内でファイル名を変更し、拡張子は維持します。"
   ],
   "Run batch": [
     "Ejecutar lote",
-    "Exécuter le lot"
+    "Exécuter le lot",
+    "Stapelverarbeitung starten",
+    "一括処理を実行"
   ],
   "Invalid name or numbering.": [
     "Nombre o numeración inválidos.",
-    "Nom ou numérotation invalides."
+    "Nom ou numérotation invalides.",
+    "Ungültiger Name oder ungültige Nummerierung.",
+    "名前または連番の指定が無効です。"
   ],
   "Invalid percentage.": [
     "Porcentaje inválido.",
-    "Pourcentage invalide."
+    "Pourcentage invalide.",
+    "Ungültiger Prozentwert.",
+    "割合の指定が無効です。"
   ],
   "Keeps the original format and saves copies to the output folder.": [
     "Mantiene el formato original y guarda copias en la carpeta de salida.",
-    "Conserve le format original et enregistre des copies dans le dossier de sortie."
+    "Conserve le format original et enregistre des copies dans le dossier de sortie.",
+    "Behält das Originalformat und speichert Kopien im Ausgabeordner.",
+    "元の形式を保持し、出力フォルダーにコピーを保存します。"
   ],
   "Go to image": [
     "Ir a imagen",
-    "Aller à une image"
+    "Aller à une image",
+    "Zum Bild wechseln",
+    "画像に移動"
   ],
   "Image number": [
     "Número de imagen",
-    "Numéro de l’image"
+    "Numéro de l’image",
+    "Bildnummer",
+    "画像番号"
   ],
   "Go": [
     "Ir",
-    "Aller"
+    "Aller",
+    "Wechseln",
+    "移動"
   ],
   "Scroll down / up; press again at the edge to change image": [
     "Desplazar abajo / arriba; pulsa otra vez en el borde para cambiar de imagen",
-    "Défiler vers le bas / haut ; appuyez à nouveau au bord pour changer d’image"
+    "Défiler vers le bas / haut ; appuyez à nouveau au bord pour changer d’image",
+    "Nach unten / oben scrollen; am Rand erneut drücken, um das Bild zu wechseln",
+    "下 / 上へスクロール。端でもう一度押すと別の画像に移動"
   ],
   "Additional formats (ImageMagick)": [
     "Formatos adicionales (ImageMagick)",
-    "Formats supplémentaires (ImageMagick)"
+    "Formats supplémentaires (ImageMagick)",
+    "Weitere Formate (ImageMagick)",
+    "追加の形式（ImageMagick）"
   ],
   "Could not open the ICO. The file is invalid or corrupted.": [
     "No se pudo abrir el ICO. El archivo es inválido o está dañado.",
-    "Impossible d’ouvrir l’ICO. Le fichier est invalide ou endommagé."
+    "Impossible d’ouvrir l’ICO. Le fichier est invalide ou endommagé.",
+    "Die ICO-Datei konnte nicht geöffnet werden. Sie ist ungültig oder beschädigt.",
+    "ICOを開けませんでした。ファイルが無効か破損しています。"
   ],
   "The ICO file has changed on disk. Press F5 to reopen it.": [
     "El archivo ICO ha cambiado. Pulsa F5 para volver a abrirlo.",
-    "Le fichier ICO a changé. Appuyez sur F5 pour le rouvrir."
+    "Le fichier ICO a changé. Appuyez sur F5 pour le rouvrir.",
+    "Die ICO-Datei wurde auf dem Datenträger geändert. Drücken Sie F5 zum erneuten Öffnen.",
+    "ICOファイルが変更されました。F5で開き直してください。"
   ],
   "Title bar": [
     "Barra de título",
-    "Barre de titre"
+    "Barre de titre",
+    "Titelleiste",
+    "タイトルバー"
   ],
   "Text background transparency": [
     "Transparencia del fondo del texto",
-    "Transparence du fond du texte"
+    "Transparence du fond du texte",
+    "Transparenz des Texthintergrunds",
+    "文字背景の透明度"
   ],
   "Editing": [
     "Edición",
-    "Édition"
+    "Édition",
+    "Bearbeitung",
+    "編集"
   ],
   "Brush": [
     "Pincel",
-    "Pinceau"
+    "Pinceau",
+    "Pinsel",
+    "ブラシ"
   ],
   "Paint bucket": [
     "Bote de pintura",
-    "Pot de peinture"
+    "Pot de peinture",
+    "Fülleimer",
+    "塗りつぶし"
   ],
   "Spot healing": [
     "Corrección puntual",
-    "Correcteur localisé"
+    "Correcteur localisé",
+    "Bereichsreparatur",
+    "スポット修復"
   ],
   "Rectangle": [
     "Rectángulo",
-    "Rectangle"
+    "Rectangle",
+    "Rechteck",
+    "長方形"
   ],
   "Ellipse": [
     "Elipse",
-    "Ellipse"
+    "Ellipse",
+    "Ellipse",
+    "楕円"
   ],
   "Size (image pixels)": [
     "Tamaño (píxeles de imagen)",
-    "Taille (pixels de l’image)"
+    "Taille (pixels de l’image)",
+    "Größe (Bildpixel)",
+    "サイズ（画像のピクセル）"
   ],
   "Hardness": [
     "Dureza",
-    "Dureté"
+    "Dureté",
+    "Härte",
+    "硬さ"
   ],
   "Tolerance": [
     "Tolerancia",
-    "Tolérance"
+    "Tolérance",
+    "Toleranz",
+    "許容値"
   ],
   "Fill shape": [
     "Rellenar forma",
-    "Remplir la forme"
+    "Remplir la forme",
+    "Form füllen",
+    "図形を塗りつぶす"
   ],
   "Shift: square or circle": [
     "Mayús: cuadrado o círculo",
-    "Maj : carré ou cercle"
+    "Maj : carré ou cercle",
+    "Umschalt: Quadrat oder Kreis",
+    "Shift：正方形または正円"
   ],
   "Ctrl+Z undo · Ctrl+J redo": [
     "Ctrl+Z deshacer · Ctrl+J rehacer",
-    "Ctrl+Z annuler · Ctrl+J rétablir"
+    "Ctrl+Z annuler · Ctrl+J rétablir",
+    "Strg+Z rückgängig · Strg+J wiederholen",
+    "Ctrl+Z 元に戻す · Ctrl+J やり直す"
   ],
   "Use spot healing on a smaller area.": [
     "Use la corrección puntual en un área menor.",
-    "Utilisez le correcteur sur une zone plus petite."
+    "Utilisez le correcteur sur une zone plus petite.",
+    "Wenden Sie die Bereichsreparatur auf einen kleineren Bereich an.",
+    "スポット修復をより小さな範囲に使用してください。"
   ],
   "Paint dialog": [
     "Panel de pintura",
-    "Panneau de peinture"
+    "Panneau de peinture",
+    "Zeichenwerkzeuge",
+    "描画ツール"
   ],
   "Eyedropper": [
     "Cuentagotas",
-    "Pipette"
+    "Pipette",
+    "Pipette",
+    "スポイト"
   ],
   "Arrow": [
     "Flecha",
-    "Flèche"
+    "Flèche",
+    "Pfeil",
+    "矢印"
   ],
   "Clone stamp": [
     "Tampón de clonar",
-    "Tampon de duplication"
+    "Tampon de duplication",
+    "Kopierstempel",
+    "コピースタンプ"
   ],
   "Alt+click sets the clone source.": [
     "Alt+clic establece el origen de clonación.",
-    "Alt+clic définit la source de duplication."
+    "Alt+clic définit la source de duplication.",
+    "Alt+Klick legt die Kopierquelle fest.",
+    "Alt+クリックでコピー元を設定します。"
   ],
   "JPEG / WebP quality": [
     "Calidad JPEG / WebP",
-    "Qualité JPEG / WebP"
+    "Qualité JPEG / WebP",
+    "JPEG- / WebP-Qualität",
+    "JPEG / WebPの品質"
   ],
   "Line": [
     "Línea",
-    "Ligne"
+    "Ligne",
+    "Linie",
+    "線"
   ],
   "Select and move": [
     "Seleccionar y mover",
-    "Sélectionner et déplacer"
+    "Sélectionner et déplacer",
+    "Auswählen und verschieben",
+    "選択して移動"
   ],
   "Text": [
     "Texto",
-    "Texte"
+    "Texte",
+    "Text",
+    "テキスト"
   ],
   "Type your text": [
     "Escriba el texto",
-    "Saisissez votre texte"
+    "Saisissez votre texte",
+    "Text eingeben",
+    "テキストを入力"
   ],
   "Choose font": [
     "Elegir fuente",
-    "Choisir une police"
+    "Choisir une police",
+    "Schriftart auswählen",
+    "フォントを選択"
   ],
   "Could not load the font.": [
     "No se pudo cargar la fuente.",
-    "Impossible de charger la police."
+    "Impossible de charger la police.",
+    "Die Schriftart konnte nicht geladen werden.",
+    "フォントを読み込めませんでした。"
   ],
   "Choose a font file.": [
     "Elija un archivo de fuente.",
-    "Choisissez un fichier de police."
+    "Choisissez un fichier de police.",
+    "Wählen Sie eine Schriftdatei aus.",
+    "フォントファイルを選択してください。"
   ],
   "The text is too large. Reduce its size or split it into lines.": [
     "El texto es demasiado grande. Reduzca su tamaño o divídalo en líneas.",
-    "Le texte est trop grand. Réduisez sa taille ou répartissez-le sur plusieurs lignes."
+    "Le texte est trop grand. Réduisez sa taille ou répartissez-le sur plusieurs lignes.",
+    "Der Text ist zu groß. Verkleinern Sie ihn oder teilen Sie ihn in Zeilen auf.",
+    "テキストが大きすぎます。文字サイズを小さくするか、複数行に分けてください。"
   ],
   "Effects": [
     "Efectos",
-    "Effets"
+    "Effets",
+    "Effekte",
+    "効果"
   ],
   "Black and white": [
     "Blanco y negro",
-    "Noir et blanc"
+    "Noir et blanc",
+    "Schwarzweiß",
+    "白黒"
   ],
   "Sepia": [
     "Sepia",
-    "Sépia"
+    "Sépia",
+    "Sepia",
+    "セピア"
   ],
   "Negative": [
     "Negativo",
-    "Négatif"
+    "Négatif",
+    "Negativ",
+    "ネガ"
   ],
   "Brightness and contrast": [
     "Brillo y contraste",
-    "Luminosité et contraste"
+    "Luminosité et contraste",
+    "Helligkeit und Kontrast",
+    "明るさとコントラスト"
   ],
   "Brightness": [
     "Brillo",
-    "Luminosité"
+    "Luminosité",
+    "Helligkeit",
+    "明るさ"
   ],
   "Contrast": [
     "Contraste",
-    "Contraste"
+    "Contraste",
+    "Kontrast",
+    "コントラスト"
   ],
   "Saturation": [
     "Saturación",
-    "Saturation"
+    "Saturation",
+    "Sättigung",
+    "彩度"
   ],
   "Warm or cool tones": [
     "Tonos cálidos o fríos",
-    "Tons chauds ou froids"
+    "Tons chauds ou froids",
+    "Warme oder kühle Farbtöne",
+    "暖色または寒色"
   ],
   "Temperature": [
     "Temperatura",
-    "Température"
+    "Température",
+    "Farbtemperatur",
+    "色温度"
   ],
   "Negative: cool · Positive: warm": [
     "Negativo: frío · Positivo: cálido",
-    "Négatif : froid · Positif : chaud"
+    "Négatif : froid · Positif : chaud",
+    "Negativ: kühl · Positiv: warm",
+    "負：寒色 · 正：暖色"
   ],
   "Posterize": [
     "Posterizar",
-    "Postériser"
+    "Postériser",
+    "Tonwerttrennung",
+    "ポスタリゼーション"
   ],
   "Levels per channel": [
     "Niveles por canal",
-    "Niveaux par canal"
+    "Niveaux par canal",
+    "Stufen pro Kanal",
+    "チャンネルごとの階調数"
   ],
   "Alt + right-drag": [
     "Alt + arrastrar con botón derecho",
-    "Alt + glisser avec le bouton droit"
+    "Alt + glisser avec le bouton droit",
+    "Alt + mit rechter Maustaste ziehen",
+    "Alt + 右ボタンでドラッグ"
   ],
   "Hand": [
     "Mano",
-    "Main"
+    "Main",
+    "Hand",
+    "手のひら"
   ],
   "In Paint dialog: brush / hand / spot healing / rectangle": [
     "En el panel de pintura: pincel / mano / corrector puntual / rectángulo",
-    "Dans le panneau de peinture : pinceau / main / correcteur localisé / rectangle"
+    "Dans le panneau de peinture : pinceau / main / correcteur localisé / rectangle",
+    "In Zeichenwerkzeugen: Pinsel / Hand / Bereichsreparatur / Rechteck",
+    "描画ツール：ブラシ / 手のひら / スポット修復 / 長方形"
   ],
   "Adjust size: brush, clone stamp and spot healing; hardness: brush only": [
     "Ajustar tamaño: pincel, tampón y corrector puntual; dureza: solo pincel",
-    "Régler la taille : pinceau, tampon et correcteur localisé ; dureté : pinceau uniquement"
+    "Régler la taille : pinceau, tampon et correcteur localisé ; dureté : pinceau uniquement",
+    "Größe ändern: Pinsel, Kopierstempel und Bereichsreparatur; Härte: nur Pinsel",
+    "サイズ調整：ブラシ、コピースタンプ、スポット修復。硬さの調整：ブラシのみ"
   ],
   "Tool options": [
     "Opciones de herramienta",
-    "Options de l’outil"
+    "Options de l’outil",
+    "Werkzeugoptionen",
+    "ツールオプション"
   ],
   "Thickness": [
     "Grosor",
-    "Épaisseur"
+    "Épaisseur",
+    "Stärke",
+    "太さ"
   ],
   "Outline": [
     "Contorno",
-    "Contour"
+    "Contour",
+    "Kontur",
+    "輪郭"
   ],
   "Fill": [
     "Relleno",
-    "Remplissage"
+    "Remplissage",
+    "Füllung",
+    "塗り"
   ],
   "Save WebP with AI parameters (80%)": [
     "Guardar WebP con parámetros de IA (80%)",
-    "Enregistrer WebP avec paramètres IA (80%)"
+    "Enregistrer WebP avec paramètres IA (80%)",
+    "WebP mit KI-Parametern speichern (80 %)",
+    "AIパラメーター付きWebPを保存（80%）"
   ],
   "Preserve AI parameters (EXIF)": [
     "Conservar parámetros de IA (EXIF)",
-    "Conserver les paramètres IA (EXIF)"
+    "Conserver les paramètres IA (EXIF)",
+    "KI-Parameter beibehalten (EXIF)",
+    "AIパラメーターを保持（EXIF）"
   ]
 }

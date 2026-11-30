@@ -23,7 +23,7 @@ See the [manual installation instructions](docs/manual-installation.md).
 - Image effects and adjustments, including black and white, sepia, brightness, contrast and saturation.
 - Batch resizing, conversion and renaming; horizontal or vertical panorama creation.
 - AI generation metadata inspection and preservation in WebP EXIF, clipboard images and JPEG/PNG/WebP export.
-- Customizable shortcuts, dark/light/neon themes, and English, Portuguese, Spanish and French interfaces.
+- Customizable shortcuts, dark/light/neon themes, and English, Portuguese, Spanish, French, German and Japanese interfaces.
 
 ![LumeView Paint dialog](docs/screenshot-paint.jpg)
 

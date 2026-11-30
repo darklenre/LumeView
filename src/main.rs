@@ -372,6 +372,13 @@ struct App {
 
 impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let mut fonts = egui::FontDefinitions::default();
+        let japanese_font = "lumeview-japanese".to_owned();
+        fonts.font_data.insert(japanese_font.clone(), Arc::new(egui::FontData::from_static(i18n::JAPANESE_FONT)));
+        for family in fonts.families.values_mut() {
+            family.push(japanese_font.clone());
+        }
+        cc.egui_ctx.set_fonts(fonts);
         let mut settings: Settings = cc
             .storage
             .and_then(|s| s.get_string("settings"))
@@ -3233,10 +3240,12 @@ impl App {
                                     }
                                     SettingsPage::Language => {
                                         ui.heading(t("Idioma"));ui.separator();
+                                        ui.radio_value(&mut self.settings.language,Language::German,"Deutsch");
                                         ui.radio_value(&mut self.settings.language,Language::English,"English");
                                         ui.radio_value(&mut self.settings.language,Language::Spanish,"Español");
                                         ui.radio_value(&mut self.settings.language,Language::French,"Français");
                                         ui.radio_value(&mut self.settings.language,Language::Portuguese,"Português");
+                                        ui.radio_value(&mut self.settings.language,Language::Japanese,"日本語");
                                     }
                                 }
                             });
