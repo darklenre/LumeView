@@ -162,7 +162,7 @@ impl Change {
             .map_err(|_| Error::Message("Não foi possível alocar memória para a nova área."))?;
         data.resize(len, 0);
         if self.fill != [0; 4] {
-            for pixel in data.chunks_exact_mut(4) {
+            for pixel in data.as_chunks_mut::<4>().0 {
                 pixel.copy_from_slice(&self.fill);
             }
         }
