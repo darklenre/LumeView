@@ -202,9 +202,11 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui) {
 fn language(app: &mut App, ui: &mut egui::Ui) {
     ui.heading(t("Idioma"));
     ui.separator();
+    ui.radio_value(&mut app.settings.language, Language::German, "Deutsch");
     ui.radio_value(&mut app.settings.language, Language::English, "English");
     ui.radio_value(&mut app.settings.language, Language::Spanish, "Español");
     ui.radio_value(&mut app.settings.language, Language::French, "Français");
     ui.radio_value(&mut app.settings.language, Language::Italian, "Italiano");
     ui.radio_value(&mut app.settings.language, Language::Portuguese, "Português");
+    ui.radio_value(&mut app.settings.language, Language::Japanese, "日本語");
 }

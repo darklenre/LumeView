@@ -4,6 +4,7 @@ mod animation;
 mod app;
 mod backend;
 mod batch;
+mod canvas_size;
 mod comic;
 mod dialog_art;
 mod editor;

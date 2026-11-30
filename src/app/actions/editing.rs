@@ -3,7 +3,7 @@
 use crate::{
     app::{messages::Message, App},
     backend, effects,
-    error::Error,
+    error::{self, Error},
     model::Crop,
 };
 use eframe::egui::{self, Vec2};
@@ -94,6 +94,13 @@ impl App {
         self.edits.selection = if self.edits.selection == Some(entire) { None } else { Some(entire) };
     }
     pub(crate) fn apply_effect(&mut self, effect: effects::Effect) {
+        self.start_pixel_edit(move |source| Ok(effects::apply(source, effect)));
+    }
+    /// Runs `edit` on the image in the background; the result becomes the next undo step.
+    pub(crate) fn start_pixel_edit(
+        &mut self,
+        edit: impl FnOnce(&RgbaImage) -> error::Result<RgbaImage> + Send + 'static,
+    ) {
         if self.background.busy {
             return;
         }
@@ -102,8 +109,8 @@ impl App {
         };
         self.background.busy = true;
         self.background.jobs.spawn(move || {
-            let pixels = effects::apply(&source, effect);
-            Message::Painted(source, Ok(pixels))
+            let result = edit(&source);
+            Message::Painted(source, result)
         });
     }
     pub(crate) fn edit(&mut self, ctx: &egui::Context, f: impl FnOnce(&RgbaImage) -> RgbaImage) {
@@ -125,7 +132,12 @@ impl App {
         }
     }
     pub(crate) fn commit_paint(&mut self, ctx: &egui::Context, pixels: RgbaImage) {
+        let dimensions = pixels.dimensions();
         if let Some(old) = self.document.image.replace(Arc::new(pixels)) {
+            // A new canvas size invalidates the pan of the old one.
+            if old.dimensions() != dimensions {
+                self.view.pan = Vec2::ZERO;
+            }
             self.edits.history.push((old, self.edits.dirty));
             trim_history(&mut self.edits.history, HISTORY_BYTES);
         }

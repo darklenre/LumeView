@@ -8,7 +8,7 @@ use crate::{
         App,
     },
     backend::Format,
-    effects,
+    canvas_size, effects,
     i18n::t,
     model::{Crop, RATIOS},
     shortcuts::{self, Action},
@@ -252,11 +252,12 @@ impl App {
                 self.crop_choices(ui, true);
             });
         });
-        if item(ui, "Aplicar recorte", &shortcuts::labels(&[Action::Confirm, Action::ApplyCrop])) {
-            self.apply_crop(ctx);
-        }
-        ui.add_enabled_ui(self.edits.selection.is_some(), |ui| {
-            if item(ui, "Inverter proporção", "") {
+        let crop_active = self.edits.selection.is_some();
+        ui.add_enabled_ui(crop_active && !self.background.busy && !self.chrome.fullscreen, |ui| {
+            if item(ui, "Aplicar recorte", &shortcuts::labels(&[Action::Confirm, Action::ApplyCrop])) {
+                self.apply_crop(ctx);
+            }
+            if crop_active && item(ui, "Inverter proporção", "") {
                 self.invert_crop_ratio();
             }
         });
@@ -320,6 +321,15 @@ impl App {
             self.feedback.dialog =
                 Some(Dialog::Resize(Resize { width: w.to_string(), height: h.to_string(), locked: true }));
         }
+        ui.add_enabled_ui(
+            self.document.image.is_some() && !self.background.busy && self.document.loading.is_none(),
+            |ui| {
+                if item(ui, "Tamanho da tela", "") {
+                    self.feedback.dialog =
+                        Some(Dialog::CanvasSize(canvas_size::Dialog::new(self.dimensions())));
+                }
+            },
+        );
     }
     /// The Exibir menu: bars, view rotation, reload, slideshow, fullscreen and zoom.
     fn view_menu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
