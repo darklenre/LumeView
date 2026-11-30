@@ -104,6 +104,7 @@ impl App {
                     self.animation.loops = 0;
                     self.animation.paused = false;
                     self.animation.deadline = Instant::now() + animation.frames[0].1;
+                    self.animation.textures = vec![None; animation.frames.len()];
                     self.animation.current = Some(animation);
                 }
                 Ok(_) => {}

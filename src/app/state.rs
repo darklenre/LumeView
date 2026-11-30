@@ -88,6 +88,16 @@ pub(crate) struct AnimationState {
     pub(crate) loops: u32,
     pub(crate) deadline: Instant,
     pub(crate) paused: bool,
+    /// Texture and translucency of each frame, uploaded the first time the frame is shown.
+    pub(crate) textures: Vec<Option<(egui::TextureHandle, bool)>>,
+}
+
+impl AnimationState {
+    /// Stops the animation and releases its frame textures.
+    pub(crate) fn stop(&mut self) {
+        self.current = None;
+        self.textures.clear();
+    }
 }
 
 /// Dialogs and messages shown to the user.

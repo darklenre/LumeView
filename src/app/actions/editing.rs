@@ -107,7 +107,7 @@ impl App {
         });
     }
     pub(crate) fn edit(&mut self, ctx: &egui::Context, f: impl FnOnce(&RgbaImage) -> RgbaImage) {
-        self.animation.current = None;
+        self.animation.stop();
         self.animation.generation = self.animation.generation.wrapping_add(1);
         if self.background.busy {
             return;
@@ -144,7 +144,7 @@ impl App {
         self.edits.redo.clear();
         self.edits.dirty = true;
         self.edits.selection = None;
-        self.animation.current = None;
+        self.animation.stop();
         self.animation.generation = self.animation.generation.wrapping_add(1);
         self.update_texture(ctx);
     }

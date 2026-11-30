@@ -100,7 +100,7 @@ impl App {
         if self.background.busy {
             return;
         }
-        self.animation.current = None;
+        self.animation.stop();
         self.animation.generation = self.animation.generation.wrapping_add(1);
         self.view.fit = self.view.wheel_fit;
         self.view.zoom = 1.0;
@@ -130,7 +130,7 @@ impl App {
         self.install_prepared(ctx, p, im);
     }
     pub(crate) fn install_prepared(&mut self, ctx: &egui::Context, p: PathBuf, im: Arc<loader::Prepared>) {
-        self.animation.current = None;
+        self.animation.stop();
         self.animation.generation = self.animation.generation.wrapping_add(1);
         if self.document.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif")) {
             let (path, generation) = (p.clone(), self.animation.generation);

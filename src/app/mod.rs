@@ -74,6 +74,7 @@ impl App {
                 loops: 0,
                 deadline: Instant::now(),
                 paused: false,
+                textures: Vec::new(),
             },
             file_drop: platform::supports_file_drop(cc),
             tiles: tiles::Renderer::default(),
@@ -221,7 +222,10 @@ impl App {
         {
             if !self.animation.paused && self.feedback.dialog.is_none() && self.edits.selection.is_none() {
                 let now = Instant::now();
-                if now >= self.animation.deadline {
+                // eframe may wake up to a frame early, and this frame reaches the screen about a
+                // frame later: show the next image in it instead of polling until the deadline.
+                let frame = Duration::from_secs_f32(ctx.input(|i| i.predicted_dt));
+                if now + frame >= self.animation.deadline {
                     let animation = self.animation.current.as_ref().unwrap();
                     if self.animation.index + 1 == animation.frames.len() {
                         self.animation.loops += 1;
@@ -232,11 +236,9 @@ impl App {
                     if !self.animation.paused {
                         self.animation.index = (self.animation.index + 1) % animation.frames.len();
                     }
-                    self.document.image = Some(animation.frames[self.animation.index].0.clone());
-                    self.animation.deadline = now + animation.frames[self.animation.index].1;
-                    self.document.has_alpha =
-                        self.document.image.as_ref().unwrap().pixels().any(|p| p[3] < 255);
-                    self.update_texture(ctx);
+                    let (pixels, delay) = &animation.frames[self.animation.index];
+                    self.animation.deadline = self.animation.deadline.max(now) + *delay;
+                    self.show_animation_frame(ctx, pixels.clone());
                 }
                 ctx.request_repaint_after(self.animation.deadline.saturating_duration_since(now));
             } else {
@@ -244,6 +246,24 @@ impl App {
                     Instant::now() + self.animation.current.as_ref().unwrap().frames[self.animation.index].1;
             }
         }
+    }
+    /// Shows the current animation frame, uploading its texture the first time.
+    fn show_animation_frame(&mut self, ctx: &egui::Context, pixels: Arc<image::RgbaImage>) {
+        let index = self.animation.index;
+        if self.animation.textures.len() <= index {
+            self.animation.textures.resize(index + 1, None);
+        }
+        let (texture, has_alpha) = self.animation.textures[index]
+            .get_or_insert_with(|| {
+                let limit = ctx.input(|i| i.max_texture_side) as u32;
+                let (image, has_alpha) = crate::pixels::display_image(&pixels, limit);
+                (ctx.load_texture("animation", image, egui::TextureOptions::LINEAR), has_alpha)
+            })
+            .clone();
+        self.tiles.clear();
+        self.document.image = Some(pixels);
+        self.document.texture = Some(texture);
+        self.document.has_alpha = has_alpha;
     }
     /// Opens a text layer requested by the paint panel and applies or discards a finished one.
     fn apply_text_layer(&mut self, ctx: &egui::Context) {
