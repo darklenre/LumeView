@@ -1,6 +1,6 @@
 [package]
 name = "lumeview"
-version = "0.38.13"
+version = "0.38.15"
 edition = "2021"
 description = "Minimal image viewer for Windows and Linux"
 license = "CC0-1.0"

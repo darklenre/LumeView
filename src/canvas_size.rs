@@ -18,6 +18,11 @@ pub struct Change {
     fill: [u8; 4],
 }
 
+pub enum Action {
+    Apply(Change),
+    Cancel,
+}
+
 impl Dialog {
     pub fn new(original: (u32, u32)) -> Self {
         Self {
@@ -31,7 +36,7 @@ impl Dialog {
         }
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui) -> Option<Change> {
+    pub fn ui(&mut self, ui: &mut egui::Ui) -> Option<Action> {
         ui.set_width(380.0);
         let (width, height) = self.original;
         ui.label(format!("{} · {width} × {height} px", t("Tamanho atual")));
@@ -50,20 +55,33 @@ impl Dialog {
             ui.label("px");
         });
 
+        let size = self.dimensions();
+        let direction = anchor_directions(self.original, size.unwrap_or(self.original));
         ui.separator();
         ui.label(t("Âncora"));
-        egui::Grid::new("canvas_size_anchor").show(ui, |ui| {
+        egui::Grid::new("canvas_size_anchor").spacing([2.0, 2.0]).show(ui, |ui| {
             let columns = ["Esquerda", "Centro", "Direita"];
             let rows = ["Topo", "Meio", "Embaixo"];
-            let symbols = [['↖', '↑', '↗'], ['←', '•', '→'], ['↙', '↓', '↘']];
             for (y, row) in rows.into_iter().enumerate() {
                 for (x, column) in columns.into_iter().enumerate() {
                     let position = format!("{} · {}", t(row), t(column));
                     let selected = self.anchor == [x, y];
                     let response = ui.add_sized(
-                        [30.0, 27.0],
-                        egui::Button::new(symbols[y][x].to_string()).selected(selected),
+                        [30.0, 30.0],
+                        egui::Button::new("").selected(selected),
                     );
+                    let center = response.rect.center();
+                    let color = ui.style().interact_selectable(&response, selected).fg_stroke.color;
+                    if [x, y] == [1, 1] {
+                        ui.painter().circle_filled(center, 4.5, color);
+                    } else {
+                        let vector = egui::vec2(
+                            (x as f32 - 1.0) * direction.x,
+                            (y as f32 - 1.0) * direction.y,
+                        );
+                        let half = vector.normalized() * 8.0;
+                        ui.painter().arrow(center - half, half * 2.0, egui::Stroke::new(1.5_f32, color));
+                    }
                     response.widget_info(|| {
                         egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), selected, &position)
                     });
@@ -75,7 +93,6 @@ impl Dialog {
             }
         });
 
-        let size = self.dimensions();
         if size.is_some_and(|(w, h)| w > width || h > height) {
             ui.separator();
             ui.checkbox(&mut self.transparent, t("Preenchimento transparente"));
@@ -90,15 +107,21 @@ impl Dialog {
             ui.small(t("Use dimensões de 1 a 30.000 px e até 100 megapixels."));
         }
         let size = size.filter(|&size| size != self.original);
-        if ui.add_enabled(size.is_some(), egui::Button::new(t("Aplicar"))).clicked() {
+        ui.separator();
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let cancel = ui.button(t("Cancelar")).clicked();
+            let apply = ui.add_enabled(size.is_some(), egui::Button::new(t("Aplicar"))).clicked();
+            if cancel {
+                return Some(Action::Cancel);
+            }
+            let size = size.filter(|_| apply)?;
             let [r, g, b] = self.color;
-            return size.map(|size| Change {
+            Some(Action::Apply(Change {
                 size,
                 anchor: self.anchor,
                 fill: if self.transparent { [0; 4] } else { [r, g, b, 255] },
-            });
-        }
-        None
+            }))
+        }).inner
     }
 
     fn dimensions(&self) -> Option<(u32, u32)> {
@@ -112,6 +135,15 @@ impl Dialog {
         let height = dimension(&self.height, self.original.1)?;
         (u64::from(width) * u64::from(height) <= 100_000_000).then_some((width, height))
     }
+}
+
+fn anchor_directions(original: (u32, u32), size: (u32, u32)) -> egui::Vec2 {
+    let (width, height) = size;
+    let shrinks_only = size != original && width <= original.0 && height <= original.1;
+    egui::vec2(
+        if shrinks_only || width < original.0 { -1.0 } else { 1.0 },
+        if shrinks_only || height < original.1 { -1.0 } else { 1.0 },
+    )
 }
 
 impl Change {
@@ -157,6 +189,15 @@ fn overlap(source: u32, dest: u32, anchor: usize) -> (usize, usize, usize) {
 mod tests {
     use super::*;
     use image::Rgba;
+
+    #[test]
+    fn anchor_arrows_point_inward_for_reduction() {
+        let original = (20, 30);
+        assert_eq!(anchor_directions(original, original), egui::vec2(1.0, 1.0));
+        assert_eq!(anchor_directions(original, (22, 35)), egui::vec2(1.0, 1.0));
+        assert_eq!(anchor_directions(original, (19, 30)), egui::vec2(-1.0, -1.0));
+        assert_eq!(anchor_directions(original, (19, 35)), egui::vec2(-1.0, 1.0));
+    }
 
     #[test]
     fn grows_and_crops_on_independent_axes_without_compositing_pixels() {

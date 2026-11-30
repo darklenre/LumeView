@@ -3060,9 +3060,13 @@ impl App {
                     }
                 },
                 Dialog::CanvasSize(canvas) => {
-                    if let Some(change) = canvas.ui(ui) {
-                        self.start_pixel_edit(ctx, move |source| change.apply(source));
-                        keep = false;
+                    match canvas.ui(ui) {
+                        Some(canvas_size::Action::Apply(change)) => {
+                            self.start_pixel_edit(ctx, move |source| change.apply(source));
+                            keep = false;
+                        }
+                        Some(canvas_size::Action::Cancel) => keep = false,
+                        None => {}
                     }
                 },
                 Dialog::Delete { permanent, cancel_selected }=>{
@@ -3410,9 +3414,9 @@ impl App {
                     ui.add(egui::Image::new((texture.id(),Vec2::splat(dialog_art::DISPLAY_SIZE))).sense(Sense::hover()));
                 });
             } else {content(ui);}
-            if !matches!(dialog,Dialog::Saving { .. }|Dialog::Delete { .. }|Dialog::FolderEnd { .. }|Dialog::Unsaved { .. }){
+            if !matches!(dialog,Dialog::Saving { .. }|Dialog::Delete { .. }|Dialog::FolderEnd { .. }|Dialog::Unsaved { .. }|Dialog::CanvasSize(_)){
                 ui.add_space(4.0);ui.separator();
-                let label=if matches!(dialog,Dialog::Effect(..)|Dialog::Rename(..)|Dialog::Resize(..)|Dialog::CanvasSize(_)|Dialog::ManualRatio{..}|Dialog::SaveOriginal(_)|Dialog::SaveAs{..}|Dialog::Batch{..}){"Cancelar"}else{"Fechar"};
+                let label=if matches!(dialog,Dialog::Effect(..)|Dialog::Rename(..)|Dialog::Resize(..)|Dialog::ManualRatio{..}|Dialog::SaveOriginal(_)|Dialog::SaveAs{..}|Dialog::Batch{..}){"Cancelar"}else{"Fechar"};
                 if ui.button(t(label)).clicked(){keep=false;}
             }
             ui.add_space(4.0);
