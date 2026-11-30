@@ -18,7 +18,7 @@ pub enum Action {
 }
 
 pub fn display_value<'a>(key: &str, value: &'a str) -> std::borrow::Cow<'a, str> {
-    if key == "Transparência" && matches!(value, "Sim" | "Não") {
+    if key == "Transparency" && matches!(value, "Yes" | "No") {
         return t(value).into();
     }
     value.into()
@@ -27,18 +27,17 @@ pub fn display_value<'a>(key: &str, value: &'a str) -> std::borrow::Cow<'a, str>
 pub fn show(ui: &mut egui::Ui, rows: &[(String, String)], busy: bool) -> Option<Action> {
     let mut action = None;
     for (key, value) in rows {
-        let copyable = key.starts_with("Geração por IA") || key == "EXIF · UserComment";
+        let copyable = key.starts_with("AI generation") || key == "EXIF · UserComment";
         if copyable || value.contains('\n') || value.len() > 160 {
             ui.separator();
             ui.horizontal(|ui| {
-                let label =
-                    if key == "Geração por IA · parameters" { t("Parâmetros de IA") } else { t(key) };
+                let label = if key == "AI generation · parameters" { t("AI Parameters") } else { t(key) };
                 ui.strong(format!("{label}:"));
                 if copyable
                     && ui
                         .scope(|ui| {
                             ui.spacing_mut().interact_size.y = 30.0;
-                            icons::tool_button(ui, "Copiar", true)
+                            icons::tool_button(ui, "Copy", true)
                         })
                         .inner
                 {
@@ -49,7 +48,7 @@ pub fn show(ui: &mut egui::Ui, rows: &[(String, String)], busy: bool) -> Option<
                     && ui
                         .scope(|ui| {
                             ui.spacing_mut().interact_size.y = 30.0;
-                            icons::tool_button(ui, "Salvar WebP com parâmetros de IA (80%)", !busy)
+                            icons::tool_button(ui, "Save WebP with AI parameters (80%)", !busy)
                         })
                         .inner
                 {

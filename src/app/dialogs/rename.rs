@@ -17,7 +17,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Rename) -> Outc
     let Rename { name, extension, focus } = state;
     let ctx = &ui.ctx().clone();
     let mut outcome = Outcome::Keep;
-    ui.label(t("Novo nome:"));
+    ui.label(t("New name:"));
     let r = ui.add(egui::TextEdit::singleline(name).desired_width(400.0));
     if *focus {
         r.request_focus();
@@ -29,10 +29,10 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Rename) -> Outc
         state.store(ctx, r.id);
         *focus = false;
     }
-    ui.label(t("Extensão:"));
+    ui.label(t("Extension:"));
     ui.add(egui::TextEdit::singleline(extension).desired_width(100.0));
-    ui.small(t("Alterar a extensão não converte o formato da imagem."));
-    if ui.button(t("Renomear")).clicked() || ctx.input(|i| i.key_pressed(Key::Enter)) {
+    ui.small(t("Changing the extension does not convert the image format."));
+    if ui.button(t("Rename")).clicked() || ctx.input(|i| i.key_pressed(Key::Enter)) {
         let extension = extension.trim().trim_start_matches('.');
         let filename = if extension.is_empty() { name.clone() } else { format!("{name}.{extension}") };
         app.rename(&filename);

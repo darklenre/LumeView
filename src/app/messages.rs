@@ -142,7 +142,7 @@ impl App {
         match r {
             Ok((p, im)) => {
                 self.install(ctx, p, im);
-                self.toast("Arquivo original restaurado.");
+                self.toast("Original file restored.");
             }
             Err(e) => self.fail(e),
         }
@@ -169,7 +169,7 @@ impl App {
                     self.document.index = self.document.files.iter().position(|p| p == &source).unwrap_or(0);
                 }
                 self.toast(format!(
-                    "Imagem salva: {}",
+                    "Image saved: {}",
                     saved.file_name().unwrap_or_default().to_string_lossy()
                 ));
             }
@@ -181,7 +181,7 @@ impl App {
         self.background.busy = false;
         match result {
             Ok(()) => {
-                self.toast("Imagem salva.");
+                self.toast("Image saved.");
                 self.edits.dirty = false;
                 self.open(path);
             }
@@ -192,7 +192,7 @@ impl App {
     fn on_exported(&mut self, r: error::Result<()>) {
         self.background.busy = false;
         match r {
-            Ok(()) => self.toast("Imagem exportada."),
+            Ok(()) => self.toast("Image exported."),
             Err(e) => self.fail(e),
         }
     }
@@ -221,9 +221,9 @@ impl App {
             self.background.batch_cancel.take().map(|c| c.load(Ordering::Relaxed)).unwrap_or(false);
         if errors.is_empty() {
             self.toast(if cancelled {
-                "Lote cancelado. Arquivos concluídos foram mantidos."
+                "Batch canceled. Completed files were kept."
             } else {
-                "Lote concluído."
+                "Batch completed."
             });
         } else {
             self.fail(Error::Other(batch_failures(&errors)));
@@ -268,7 +268,7 @@ impl App {
             Err(e) => Err(e),
         };
         match result {
-            Ok(true) => self.toast(t("Imagem enviada para a impressora.")),
+            Ok(true) => self.toast(t("Image sent to the printer.")),
             Ok(false) => {}
             Err(e) => self.fail(e),
         }
@@ -280,7 +280,7 @@ impl App {
 fn batch_failures(errors: &[(PathBuf, Error)]) -> String {
     let lines: Vec<String> =
         errors.iter().map(|(path, error)| format!("{}: {}", path.display(), error.user_message())).collect();
-    format!("{}\n{}", t("Falhas no lote:"), lines.join("\n"))
+    format!("{}\n{}", t("Batch failures:"), lines.join("\n"))
 }
 
 #[cfg(test)]
@@ -291,7 +291,7 @@ mod tests {
     #[test]
     fn batch_failures_are_shown_in_the_interface_language() {
         let errors = vec![
-            (PathBuf::from("fotos/a.png"), Error::Message("Nome ou numeração inválidos.")),
+            (PathBuf::from("fotos/a.png"), Error::Message("Invalid name or numbering.")),
             (PathBuf::from("fotos/b.jpg"), Error::Other("disco cheio".into())),
         ];
         set_language(Language::Portuguese);

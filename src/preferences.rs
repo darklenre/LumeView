@@ -24,7 +24,7 @@ fn color_control(ui: &mut egui::Ui, label: &str, color: &mut [u8; 3], swatch: bo
             egui::Color32::WHITE
         };
         let response = if swatch {
-            let accessible_label = if label.is_empty() { crate::i18n::t("Cor") } else { label.to_owned() };
+            let accessible_label = if label.is_empty() { crate::i18n::t("Color") } else { label.to_owned() };
             let response = ui.add_sized(
                 [22.0, 22.0],
                 egui::Button::new("")

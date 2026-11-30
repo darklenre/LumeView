@@ -29,9 +29,9 @@ pub(super) fn show_saving(app: &mut App, ui: &mut egui::Ui, close_selected: &mut
     ui.set_width(440.0);
     ui.horizontal(|ui| {
         ui.spinner();
-        ui.label(t("A imagem ainda está sendo salva."));
+        ui.label(t("The image is still being saved."));
     });
-    ui.label(t("Fechar agora pode interromper o salvamento e deixar um arquivo temporário."));
+    ui.label(t("Closing now may interrupt saving and leave a temporary file."));
     let (switch, enter) = ctx.input_mut(|i| {
         (
             i.consume_key(egui::Modifiers::NONE, Key::Tab)
@@ -45,14 +45,14 @@ pub(super) fn show_saving(app: &mut App, ui: &mut egui::Ui, close_selected: &mut
         *close_selected = !*close_selected;
     }
     ui.horizontal(|ui| {
-        let wait = ui.button(t("Aguardar"));
+        let wait = ui.button(t("Wait"));
         if !*close_selected {
             wait.request_focus();
         }
         if wait.clicked() || (enter && !*close_selected) {
             app.background.saves.wait();
         }
-        let close = ui.button(t("Fechar mesmo assim"));
+        let close = ui.button(t("Close anyway"));
         if *close_selected {
             close.request_focus();
         }
@@ -63,7 +63,7 @@ pub(super) fn show_saving(app: &mut App, ui: &mut egui::Ui, close_selected: &mut
         }
     });
     if app.background.saves.waiting() {
-        ui.small(t("O programa fechará quando o salvamento terminar."));
+        ui.small(t("The app will close when saving finishes."));
     }
     outcome
 }
@@ -74,7 +74,7 @@ pub(super) fn show_unsaved(app: &mut App, ui: &mut egui::Ui, state: &mut Unsaved
     let ctx = &ui.ctx().clone();
     let mut outcome = Outcome::Keep;
     ui.set_width(440.0);
-    ui.label(t("Esta imagem tem alterações não salvas. Deseja descartá-las?"));
+    ui.label(t("This image has unsaved changes. Discard them?"));
     let (tab, enter) = ctx.input_mut(|i| {
         (
             i.consume_key(egui::Modifiers::NONE, Key::Tab) || i.consume_key(egui::Modifiers::SHIFT, Key::Tab),
@@ -85,7 +85,7 @@ pub(super) fn show_unsaved(app: &mut App, ui: &mut egui::Ui, state: &mut Unsaved
         *cancel_selected = !*cancel_selected;
     }
     ui.horizontal(|ui| {
-        let discard = ui.button(t("Descartar alterações"));
+        let discard = ui.button(t("Discard changes"));
         if !*cancel_selected {
             discard.request_focus();
         }
@@ -108,7 +108,7 @@ pub(super) fn show_unsaved(app: &mut App, ui: &mut egui::Ui, state: &mut Unsaved
                 }
             }
         }
-        let cancel = ui.button(t("Cancelar"));
+        let cancel = ui.button(t("Cancel"));
         if *cancel_selected {
             cancel.request_focus();
         }
@@ -140,11 +140,11 @@ pub(super) fn show_folder_end(app: &mut App, ui: &mut egui::Ui, selected: &mut u
         *selected = (*selected + 2) % 3;
     }
     ui.set_width(450.0);
-    ui.label(egui::RichText::new(t("Você chegou à última imagem desta pasta.")).strong().size(17.0));
-    ui.label(t("Deseja voltar à primeira imagem ou abrir outra imagem?"));
+    ui.label(egui::RichText::new(t("You have reached the last image in this folder.")).strong().size(17.0));
+    ui.label(t("Return to the first image or open another image?"));
     ui.add_space(8.0);
     ui.horizontal(|ui| {
-        for (n, label) in ["Reiniciar", "Abrir outra imagem", "Cancelar"].iter().enumerate() {
+        for (n, label) in ["Restart", "Open another image", "Cancel"].iter().enumerate() {
             let button = ui.button(t(label));
             if *selected == n {
                 button.request_focus();
@@ -163,7 +163,7 @@ pub(super) fn show_folder_end(app: &mut App, ui: &mut egui::Ui, selected: &mut u
             }
         }
     });
-    ui.small(t("Tab ou setas: escolher · Enter: confirmar · Esc: cancelar"));
+    ui.small(t("Tab or arrows: select · Enter: confirm · Esc: cancel"));
     outcome
 }
 
@@ -185,9 +185,9 @@ pub(super) fn show_delete(app: &mut App, ui: &mut egui::Ui, state: &mut Delete) 
     ui.set_width(440.0);
     ui.label(
         egui::RichText::new(t(if *permanent {
-            "Excluir permanentemente este arquivo?"
+            "Permanently delete this file?"
         } else {
-            "Enviar este arquivo à lixeira?"
+            "Move this file to the recycle bin?"
         }))
         .size(18.0)
         .strong(),
@@ -199,7 +199,7 @@ pub(super) fn show_delete(app: &mut App, ui: &mut egui::Ui, state: &mut Delete) 
     ui.separator();
     ui.horizontal(|ui| {
         let mut button =
-            egui::Button::new(t(if *permanent { "Excluir permanentemente" } else { "Enviar à lixeira" }));
+            egui::Button::new(t(if *permanent { "Delete permanently" } else { "Move to recycle bin" }));
         if *permanent {
             button = button.fill(Color32::from_rgb(150, 42, 42));
         }
@@ -211,7 +211,7 @@ pub(super) fn show_delete(app: &mut App, ui: &mut egui::Ui, state: &mut Delete) 
             app.delete(*permanent);
             outcome = Outcome::Close;
         }
-        let cancel = ui.button(t("Cancelar"));
+        let cancel = ui.button(t("Cancel"));
         if *cancel_selected {
             cancel.request_focus();
         }
@@ -219,6 +219,6 @@ pub(super) fn show_delete(app: &mut App, ui: &mut egui::Ui, state: &mut Delete) 
             outcome = Outcome::Close;
         }
     });
-    ui.small(t("Enter: confirmar opção · Tab: alternar · Esc: cancelar"));
+    ui.small(t("Enter: confirm choice · Tab: switch · Esc: cancel"));
     outcome
 }

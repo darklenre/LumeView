@@ -18,7 +18,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut GoTo) -> Outcom
     let ctx = &ui.ctx().clone();
     let mut outcome = Outcome::Keep;
     ui.set_width(340.0);
-    ui.label(format!("{}: 1–{}", t("Número da imagem"), app.document.files.len()));
+    ui.label(format!("{}: 1–{}", t("Image number"), app.document.files.len()));
     let enter = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Enter));
     let response = ui.add(egui::TextEdit::singleline(number).desired_width(140.0));
     if *focus {
@@ -26,7 +26,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut GoTo) -> Outcom
         *focus = false;
     }
     let destination = image_number(number, app.document.files.len());
-    if ui.add_enabled(destination.is_some(), egui::Button::new(t("Ir"))).clicked()
+    if ui.add_enabled(destination.is_some(), egui::Button::new(t("Go"))).clicked()
         || (enter && destination.is_some())
     {
         if let Some(destination) = destination {

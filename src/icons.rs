@@ -99,42 +99,42 @@ fn draw_file_glyph(glyph: &Glyph, label: &str) -> bool {
     let line = |points: &[(f32, f32)]| glyph.line(points);
     let rect = |x, y, w, h| glyph.rect(x, y, w, h);
     match label {
-        "Mover para cima" | "Mover para baixo" => {
-            let y = |n: f32| if label == "Mover para baixo" { 20. - n } else { n };
+        "Move up" | "Move down" => {
+            let y = |n: f32| if label == "Move down" { 20. - n } else { n };
             line(&[(10., y(17.)), (10., y(3.))]);
             line(&[(4., y(9.)), (10., y(3.)), (16., y(9.))]);
         }
-        "Remover da lista" => {
+        "Remove from list" => {
             line(&[(5., 5.), (15., 15.)]);
             line(&[(15., 5.), (5., 15.)]);
         }
-        "Abrir" => {
+        "Open" => {
             line(&[(1., 16.), (1., 4.), (8., 4.), (10., 7.), (19., 7.), (16., 16.), (1., 16.)]);
             line(&[(1., 9.), (17., 9.)]);
         }
-        "Salvar" | "Salvar WebP com parâmetros de IA (80%)" => {
+        "Save" | "Save WebP with AI parameters (80%)" => {
             rect(2., 2., 16., 16.);
             rect(6., 2., 8., 6.);
             rect(6., 11., 8., 7.);
         }
-        "Enviar à lixeira" => {
+        "Move to recycle bin" => {
             rect(5., 6., 10., 12.);
             line(&[(3., 4.), (17., 4.)]);
             line(&[(7., 2.), (13., 2.)]);
             line(&[(8., 8.), (8., 15.)]);
             line(&[(12., 8.), (12., 15.)]);
         }
-        "Copiar" => {
+        "Copy" => {
             rect(3., 2., 10., 13.);
             rect(7., 6., 10., 13.);
         }
-        "Colar" => {
+        "Paste" => {
             rect(4., 4., 12., 15.);
             rect(7., 1., 6., 5.);
             line(&[(7., 10.), (13., 10.)]);
             line(&[(7., 14.), (13., 14.)]);
         }
-        "Desfazer" => {
+        "Undo" => {
             line(&[(7., 3.), (2., 8.), (7., 12.)]);
             line(&[(2., 8.), (12., 8.), (16., 11.), (16., 16.), (12., 18.)]);
         }
@@ -149,8 +149,8 @@ fn draw_view_glyph(glyph: &Glyph, label: &str) {
     let line = |points: &[(f32, f32)]| glyph.line(points);
     let rect = |x, y, w, h| glyph.rect(x, y, w, h);
     match label {
-        "Anterior" | "Próxima" => {
-            let flip = label == "Próxima";
+        "Previous" | "Next" => {
+            let flip = label == "Next";
             let x = |n: f32| if flip { 20. - n } else { n };
             line(&[(x(17.), 10.), (x(3.), 10.)]);
             line(&[(x(9.), 4.), (x(3.), 10.), (x(9.), 16.)]);
@@ -163,7 +163,7 @@ fn draw_view_glyph(glyph: &Glyph, label: &str) {
                 line(&[(8., 5.), (8., 11.)]);
             }
         }
-        "Ajustar" => {
+        "Fit to window" => {
             rect(1., 3., 18., 14.);
             line(&[(5., 10.), (15., 10.)]);
             line(&[(8., 7.), (5., 10.), (8., 13.)]);
@@ -178,25 +178,25 @@ fn draw_view_glyph(glyph: &Glyph, label: &str) {
                 v.fg_stroke.color,
             );
         }
-        "Informações da imagem" => {
+        "Image information" => {
             painter.circle_stroke(point(10., 10.), 8. * scale, stroke);
             line(&[(10., 9.), (10., 15.)]);
             painter.circle_filled(point(10., 5.), scale, v.fg_stroke.color);
         }
-        "Preferências" => {
+        "Preferences" => {
             for (x, y) in [(4., 6.), (10., 14.), (16., 9.)] {
                 line(&[(x, 2.), (x, 18.)]);
                 painter.circle_filled(point(x, y), 2.5 * scale, v.bg_fill);
                 painter.circle_stroke(point(x, y), 2.5 * scale, stroke);
             }
         }
-        "Tela cheia / janela" => {
+        "Fullscreen / window" => {
             line(&[(2., 7.), (2., 2.), (7., 2.)]);
             line(&[(13., 2.), (18., 2.), (18., 7.)]);
             line(&[(18., 13.), (18., 18.), (13., 18.)]);
             line(&[(7., 18.), (2., 18.), (2., 13.)]);
         }
-        "Parar apresentação" => {
+        "Stop slideshow" => {
             rect(4., 4., 12., 12.);
         }
         _ => {
@@ -241,7 +241,7 @@ pub fn invert_ratio_button(ui: &mut egui::Ui) -> egui::Response {
         ui.painter().line_segment([at(tip - 4.0 * direction, y - 3.0), at(tip, y)], stroke);
         ui.painter().line_segment([at(tip - 4.0 * direction, y + 3.0), at(tip, y)], stroke);
     }
-    response.on_hover_text(crate::i18n::t("Inverter proporção"))
+    response.on_hover_text(crate::i18n::t("Invert aspect ratio"))
 }
 
 const PAINT_SVGS: [&str; 14] = [

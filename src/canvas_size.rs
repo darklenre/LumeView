@@ -39,18 +39,18 @@ impl Dialog {
     pub fn ui(&mut self, ui: &mut egui::Ui) -> Option<Action> {
         ui.set_width(380.0);
         let (width, height) = self.original;
-        ui.label(format!("{} · {width} × {height} px", t("Tamanho atual")));
+        ui.label(format!("{} · {width} × {height} px", t("Current size")));
 
         let previous = self.dimensions().unwrap_or(self.original);
-        if ui.checkbox(&mut self.relative, t("Relativo ao tamanho atual")).changed() {
+        if ui.checkbox(&mut self.relative, t("Relative to current size")).changed() {
             let base = if self.relative { self.original } else { (0, 0) };
             self.width = (i64::from(previous.0) - i64::from(base.0)).to_string();
             self.height = (i64::from(previous.1) - i64::from(base.1)).to_string();
         }
         ui.horizontal(|ui| {
-            ui.label(t("Largura"));
+            ui.label(t("Width"));
             ui.add(egui::TextEdit::singleline(&mut self.width).desired_width(64.0));
-            ui.label(t("Altura"));
+            ui.label(t("Height"));
             ui.add(egui::TextEdit::singleline(&mut self.height).desired_width(64.0));
             ui.label("px");
         });
@@ -58,10 +58,10 @@ impl Dialog {
         let size = self.dimensions();
         let direction = anchor_directions(self.original, size.unwrap_or(self.original));
         ui.separator();
-        ui.label(t("Âncora"));
+        ui.label(t("Anchor"));
         egui::Grid::new("canvas_size_anchor").spacing([2.0, 2.0]).show(ui, |ui| {
-            let columns = ["Esquerda", "Centro", "Direita"];
-            let rows = ["Topo", "Meio", "Embaixo"];
+            let columns = ["Left", "Center", "Right"];
+            let rows = ["Top", "Middle", "Bottom"];
             for (y, row) in rows.into_iter().enumerate() {
                 for (x, column) in columns.into_iter().enumerate() {
                     let position = format!("{} · {}", t(row), t(column));
@@ -95,16 +95,16 @@ impl Dialog {
 
         if size.is_some_and(|(w, h)| w > width || h > height) {
             ui.separator();
-            ui.checkbox(&mut self.transparent, t("Preenchimento transparente"));
+            ui.checkbox(&mut self.transparent, t("Transparent fill"));
             if !self.transparent {
-                preferences::color_swatch(ui, &t("Cor da borda"), &mut self.color);
+                preferences::color_swatch(ui, &t("Border color"), &mut self.color);
             }
         }
         if size.is_some_and(|(w, h)| w < width || h < height) {
-            ui.small(t("As partes fora da nova área serão cortadas."));
+            ui.small(t("Areas outside the new canvas will be cropped."));
         }
         if size.is_none() {
-            ui.small(t("Use dimensões de 1 a 30.000 px e até 100 megapixels."));
+            ui.small(t("Use dimensions from 1 to 30,000 px and up to 100 megapixels."));
         }
         let size = size.filter(|&size| size != self.original);
         ui.separator();
@@ -112,8 +112,8 @@ impl Dialog {
         // auto-sized window grow every frame.
         let row = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
         ui.allocate_ui_with_layout(row, egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let cancel = ui.button(t("Cancelar")).clicked();
-            let apply = ui.add_enabled(size.is_some(), egui::Button::new(t("Aplicar"))).clicked();
+            let cancel = ui.button(t("Cancel")).clicked();
+            let apply = ui.add_enabled(size.is_some(), egui::Button::new(t("Apply"))).clicked();
             if cancel {
                 return Some(Action::Cancel);
             }
@@ -159,7 +159,7 @@ impl Change {
         let len = width as usize * height as usize * 4;
         let mut data = Vec::new();
         data.try_reserve_exact(len)
-            .map_err(|_| Error::Message("Não foi possível alocar memória para a nova área."))?;
+            .map_err(|_| Error::Message("Could not allocate memory for the new canvas."))?;
         data.resize(len, 0);
         if self.fill != [0; 4] {
             for pixel in data.as_chunks_mut::<4>().0 {

@@ -50,18 +50,18 @@ impl App {
         }
         if lossless {
             if self.edits.dirty {
-                self.fail(Error::Message("O recorte JPEG sem perdas exige a imagem original, sem edições em memória. Recarregue com F5."));
+                self.fail(Error::Message(
+                    "Lossless JPEG selections require the unedited original. Reload with F5.",
+                ));
                 return;
             }
             match self.document.jpeg {
                 None => {
-                    self.fail(Error::Message(
-                        "O recorte sem perdas está disponível apenas para arquivos JPEG.",
-                    ));
+                    self.fail(Error::Message("Lossless selections are available only for JPEG files."));
                     return;
                 }
                 Some(j) if j.orientation != 1 => {
-                    self.fail(Error::Message("Esta versão exige JPEG com orientação EXIF normal (1) para crop sem perdas. Use o recorte comum."));
+                    self.fail(Error::Message("Lossless JPEG selections require normal EXIF orientation (1). Use a regular selection."));
                     return;
                 }
                 _ => {}
@@ -73,9 +73,9 @@ impl App {
         self.edits.selection = Some(Crop::centered(w, h, self.edits.ratio));
         self.align_selection();
         self.toast(if lossless {
-            "Recorte JPEG sem perdas: Enter ou Ctrl+Y salva uma cópia na mesma pasta; Esc cancela."
+            "Lossless JPEG selection: Enter or Ctrl+Y saves a copy in the same folder; Esc cancels."
         } else {
-            "Recorte: Enter ou Ctrl+Y aplica em memória; Esc cancela."
+            "Selection: Enter or Ctrl+Y applies in memory; Esc cancels."
         });
     }
     pub(crate) fn align_selection(&mut self) {

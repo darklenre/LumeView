@@ -50,22 +50,22 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Batch) -> Outco
 /// Input files, output folder, target format, quality and AI-metadata options.
 fn sources_and_format(app: &App, ui: &mut egui::Ui, state: &mut Batch) {
     let Batch { files, dest, format, quality, convert, preserve_ai, .. } = state;
-    ui.label(format!("{} {}", files.len(), t("imagens selecionadas")));
-    if ui.button(t("Selecionar imagens")).clicked() {
+    ui.label(format!("{} {}", files.len(), t("images selected")));
+    if ui.button(t("Select images")).clicked() {
         if let Some(f) = platform::file_dialog().pick_files() {
             *files = f;
         }
     }
-    if ui.button(t("Usar imagens da pasta atual")).clicked() {
+    if ui.button(t("Use images from current folder")).clicked() {
         *files = app.document.files.clone();
     }
-    ui.label(format!("{}: {}", t("Destino"), dest.display()));
-    if ui.button(t("Escolher pasta de saída")).clicked() {
+    ui.label(format!("{}: {}", t("Destination"), dest.display()));
+    if ui.button(t("Choose output folder")).clicked() {
         if let Some(p) = platform::file_dialog().pick_folder() {
             *dest = p;
         }
     }
-    ui.checkbox(convert, t("Converter imagens"));
+    ui.checkbox(convert, t("Convert images"));
     if *convert {
         ui.horizontal(|ui| {
             ui.radio_value(format, Format::Jpeg, "JPEG");
@@ -74,41 +74,41 @@ fn sources_and_format(app: &App, ui: &mut egui::Ui, state: &mut Batch) {
             ui.radio_value(format, Format::Jxl, "JPEG XL");
         });
     }
-    ui.add(egui::Slider::new(quality, 1..=100).text(t("Qualidade")));
+    ui.add(egui::Slider::new(quality, 1..=100).text(t("Quality")));
     ui.add_enabled(
         *convert && matches!(*format, Format::Webp | Format::Jxl),
-        egui::Checkbox::new(preserve_ai, t("Preservar parâmetros de IA (EXIF)")),
+        egui::Checkbox::new(preserve_ai, t("Preserve AI parameters (EXIF)")),
     );
 }
 
 /// Resize mode and its pixel or percentage fields.
 fn resize_options(ui: &mut egui::Ui, state: &mut Batch) {
     let Batch { resize, width, height, proportional, percentage, percent, convert, .. } = state;
-    ui.checkbox(resize, t("Redimensionar em lote"));
+    ui.checkbox(resize, t("Batch resize"));
     if *resize {
         ui.horizontal(|ui| {
             ui.radio_value(percentage, false, t("Pixels"));
-            ui.radio_value(percentage, true, t("Porcentagem"));
+            ui.radio_value(percentage, true, t("Percentage"));
         });
         if *percentage {
             ui.horizontal(|ui| {
                 ui.label("%");
                 ui.add(egui::TextEdit::singleline(percent).desired_width(80.0));
             });
-            ui.small(t("50% reduz largura e altura pela metade."));
+            ui.small(t("50% halves both width and height."));
         } else {
             ui.horizontal(|ui| {
-                ui.label(t("Largura"));
+                ui.label(t("Width"));
                 ui.add(egui::TextEdit::singleline(width).desired_width(80.0));
-                ui.label(t("Altura"));
+                ui.label(t("Height"));
                 ui.add(egui::TextEdit::singleline(height).desired_width(80.0));
             });
-            ui.checkbox(proportional, t("Manter proporção"));
-            ui.small(t("Com proporção mantida, as dimensões são os limites da imagem final."));
+            ui.checkbox(proportional, t("Keep aspect ratio"));
+            ui.small(t("With aspect ratio preserved, dimensions bound the output image."));
         }
     }
     if !*convert && *resize {
-        ui.small(t("Mantém o formato original e salva cópias na pasta de saída."));
+        ui.small(t("Keeps the original format and saves copies to the output folder."));
     }
 }
 
@@ -116,22 +116,22 @@ fn resize_options(ui: &mut egui::Ui, state: &mut Batch) {
 fn rename_options(ui: &mut egui::Ui, state: &mut Batch) {
     let Batch { rename, name, digits, start, convert, resize, .. } = state;
     ui.separator();
-    ui.checkbox(rename, t("Renomear em lote"));
+    ui.checkbox(rename, t("Batch rename"));
     if *rename {
         ui.horizontal(|ui| {
-            ui.label(t("Nome base"));
+            ui.label(t("Base name"));
             ui.add(egui::TextEdit::singleline(name).desired_width(200.0));
         });
         ui.horizontal(|ui| {
-            ui.label(t("Número de dígitos"));
+            ui.label(t("Number of digits"));
             ui.add(egui::TextEdit::singleline(digits).desired_width(55.0));
-            ui.label(t("Número inicial"));
+            ui.label(t("Starting number"));
             ui.add(egui::TextEdit::singleline(start).desired_width(100.0));
         });
         ui.small(t(if *convert || *resize {
-            "A numeração será aplicada aos arquivos exportados; originais preservados."
+            "Numbering applies to exported files; originals are preserved."
         } else {
-            "Sem conversão, renomeia os arquivos originais na própria pasta e mantém a extensão."
+            "Without conversion, renames original files in their own folder and keeps their extensions."
         }));
     }
 }
@@ -196,7 +196,7 @@ fn run_button(app: &mut App, ui: &mut egui::Ui, state: &mut Batch) -> Outcome {
         && (!(*convert || *resize) || dest.is_dir())
         && (!*rename || naming.is_some())
         && (!*resize || resize_option.is_some());
-    if ui.add_enabled(valid, egui::Button::new(t("Executar lote"))).clicked() {
+    if ui.add_enabled(valid, egui::Button::new(t("Run batch"))).clicked() {
         app.start_batch(BatchJob {
             files: files.clone(),
             dest: dest.clone(),

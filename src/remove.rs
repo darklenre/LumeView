@@ -492,7 +492,7 @@ pub fn apply(image: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<
     };
     let bounds = stroke_bounds(image, path, first, diameter);
     if u64::from(bounds.w) * u64::from(bounds.h) > 2_000_000 {
-        return Err(Error::Message("Use a ferramenta Remover em uma área menor."));
+        return Err(Error::Message("Use the Remove tool on a smaller area."));
     }
     if bounds.w == 0 || bounds.h == 0 {
         return Ok(());
@@ -503,7 +503,7 @@ pub fn apply(image: &mut RgbaImage, path: &[[f32; 2]], diameter: f32) -> Result<
     let Exterior { mut pixels, border, matrix, values, count, mut mean } =
         sample_exterior(image, bounds, &marked);
     if count == 0 {
-        return Err(Error::Message("Marque uma área menor e deixe pixels do fundo ao redor."));
+        return Err(Error::Message("Mark a smaller area and leave background pixels around it."));
     }
     for c in &mut mean {
         *c /= count as f64;

@@ -7,7 +7,7 @@ pub fn prompt(rows: &[(String, String)]) -> Option<String> {
     let fields: Vec<_> = rows
         .iter()
         .filter(|(key, value)| {
-            (key.starts_with("Geração por IA · ") || key == "EXIF · UserComment") && !value.trim().is_empty()
+            (key.starts_with("AI generation · ") || key == "EXIF · UserComment") && !value.trim().is_empty()
         })
         .collect();
     match fields.as_slice() {
@@ -17,7 +17,7 @@ pub fn prompt(rows: &[(String, String)]) -> Option<String> {
             fields
                 .iter()
                 .map(|(key, value)| {
-                    format!("{}:\n{value}", key.strip_prefix("Geração por IA · ").unwrap_or(key))
+                    format!("{}:\n{value}", key.strip_prefix("AI generation · ").unwrap_or(key))
                 })
                 .collect::<Vec<_>>()
                 .join("\n\n"),
@@ -31,7 +31,7 @@ pub fn read_prompt(path: &Path) -> backend::Result<Option<String>> {
     let mut rows: Vec<_> = crate::generation::png_text(&bytes)
         .into_iter()
         .filter(|(key, _)| matches!(key.as_str(), "parameters" | "prompt" | "workflow"))
-        .map(|(key, value)| (format!("Geração por IA · {key}"), value))
+        .map(|(key, value)| (format!("AI generation · {key}"), value))
         .collect();
     if let Some(exif) = crate::generation::exif_from_image(&bytes) {
         if let Some(field) = exif.get_field(exif::Tag::UserComment, exif::In::PRIMARY) {
@@ -191,9 +191,9 @@ mod tests {
     #[test]
     fn gathers_all_generation_fields_and_excludes_other_metadata() {
         let rows = vec![
-            ("Arquivo".into(), "test.png".into()),
-            ("Geração por IA · prompt".into(), "positive".into()),
-            ("Geração por IA · workflow".into(), "{workflow}".into()),
+            ("File".into(), "test.png".into()),
+            ("AI generation · prompt".into(), "positive".into()),
+            ("AI generation · workflow".into(), "{workflow}".into()),
         ];
         assert_eq!(prompt(&rows).unwrap(), "prompt:\npositive\n\nworkflow:\n{workflow}");
         assert!(prompt(&rows[..1]).is_none());

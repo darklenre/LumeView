@@ -56,13 +56,13 @@ pub fn raster(
         max.x = max.x.max(x);
         previous = Some(id);
         if max.x - min.x > 8190.0 || max.y - min.y > 8190.0 {
-            return Err(Error::Message("O texto é grande demais. Reduza o tamanho ou divida em linhas."));
+            return Err(Error::Message("The text is too large. Reduce its size or split it into lines."));
         }
     }
     let width = ((max.x - min.x).ceil() as u32 + 8).div_ceil(2) * 2;
     let height = ((max.y - min.y).ceil() as u32 + 8).div_ceil(2) * 2;
     if u64::from(width) * u64::from(height) > 16_000_000 {
-        return Err(Error::Message("O texto é grande demais. Reduza o tamanho ou divida em linhas."));
+        return Err(Error::Message("The text is too large. Reduce its size or split it into lines."));
     }
     let mut alpha = GrayImage::new(width, height);
     for outline in outlines {
@@ -155,10 +155,10 @@ impl TextLayer {
         if let Some((_, path)) = self.fonts.get(self.selected) {
             match std::fs::read(path).ok().and_then(|bytes| FontArc::try_from_vec(bytes).ok()) {
                 Some(font) => self.font = Some(font),
-                None => self.error = Some(t("Não foi possível carregar a fonte.")),
+                None => self.error = Some(t("Could not load the font.")),
             }
         } else {
-            self.error = Some(t("Escolha um arquivo de fonte."));
+            self.error = Some(t("Choose a font file."));
         }
         self.dirty = true;
     }
@@ -181,7 +181,7 @@ impl TextLayer {
         if self.selected != before || !self.font_initialized {
             self.load_font();
         }
-        if ui.button(t("Escolher fonte")).clicked() {
+        if ui.button(t("Choose font")).clicked() {
             if let Some(path) =
                 crate::platform::file_dialog().add_filter("TrueType / OpenType", &["ttf", "otf"]).pick_file()
             {
@@ -192,23 +192,22 @@ impl TextLayer {
             }
         }
         ui.horizontal(|ui| {
-            ui.label(t("Tamanho"));
+            ui.label(t("Size"));
             self.dirty |=
                 ui.add(egui::DragValue::new(&mut self.size).range(6.0..=512.0).suffix(" px")).changed();
         });
         let previous = self.color;
-        preferences::color_swatch(ui, &t("Cor"), &mut self.color);
+        preferences::color_swatch(ui, &t("Color"), &mut self.color);
         self.dirty |= previous != self.color;
-        self.dirty |= ui.checkbox(&mut self.shadow, t("Sombra suave")).changed();
+        self.dirty |= ui.checkbox(&mut self.shadow, t("Soft shadow")).changed();
         if let Some(error) = &self.error {
             ui.colored_label(Color32::LIGHT_RED, error);
         }
         ui.horizontal(|ui| {
-            if ui.add_enabled(self.pixels.is_some() && !self.dirty, egui::Button::new(t("Aplicar"))).clicked()
-            {
+            if ui.add_enabled(self.pixels.is_some() && !self.dirty, egui::Button::new(t("Apply"))).clicked() {
                 self.action = Some(true);
             }
-            if ui.button(t("Cancelar")).clicked() {
+            if ui.button(t("Cancel")).clicked() {
                 self.action = Some(false);
             }
         });
@@ -365,7 +364,7 @@ fn text_input(ui: &mut egui::Ui, text: &mut String) -> egui::Response {
                         .desired_rows(1)
                         .desired_width(210.0)
                         .char_limit(2000)
-                        .hint_text(t("Digite o texto")),
+                        .hint_text(t("Type your text")),
                 )
             })
             .inner

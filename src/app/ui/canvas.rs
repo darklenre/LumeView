@@ -338,7 +338,7 @@ impl App {
             c.w,
             c.h,
             if self.edits.lossless {
-                format!(" · JPEG sem perdas · proporção {actual:.4}")
+                format!(" · lossless JPEG · aspect ratio {actual:.4}")
             } else {
                 String::new()
             }
@@ -410,10 +410,10 @@ impl App {
             ui.disable();
         }
         if self.chrome.fullscreen {
-            if item(ui, "Sair da tela cheia", "") {
+            if item(ui, "Exit fullscreen", "") {
                 self.toggle_fullscreen(ctx);
             }
-            ui.menu_button(t("Modo de zoom"), |ui| {
+            ui.menu_button(t("Zoom mode"), |ui| {
                 for (label, fit) in FITS {
                     if item(ui, label, "") {
                         self.set_fit(fit);
@@ -422,30 +422,30 @@ impl App {
             });
             if item(
                 ui,
-                if self.slideshow.active { "Parar apresentação" } else { "Iniciar apresentação" },
+                if self.slideshow.active { "Stop slideshow" } else { "Start slideshow" },
                 &shortcuts::label(Action::Slideshow),
             ) {
                 self.slideshow.active = !self.slideshow.active;
                 self.slideshow.last_advance = Instant::now();
             }
-            if item(ui, "Fechar programa", "") {
+            if item(ui, "Close app", "") {
                 self.close_program(ctx);
             }
             ui.separator();
             self.view_rotation_menu(ui);
             ui.add_enabled_ui(!self.document.files.is_empty(), |ui| {
-                if item(ui, "Ir para imagem", "") {
+                if item(ui, "Go to image", "") {
                     self.feedback.dialog = Some(Dialog::GoTo(GoTo { number: String::new(), focus: true }));
                 }
             });
             return;
         }
-        ui.menu_button(t("Recortar"), |ui| {
+        ui.menu_button(t("Crop"), |ui| {
             self.crop_choices(ui, false);
         });
         if self.document.jpeg.is_some() {
             ui.add_enabled_ui(!self.edits.dirty, |ui| {
-                ui.menu_button(t("Recorte JPEG"), |ui| {
+                ui.menu_button(t("JPEG crop"), |ui| {
                     self.crop_choices(ui, true);
                 });
             });
@@ -453,20 +453,20 @@ impl App {
         if !editing
             && !self.background.busy
             && self.edits.selection.is_some()
-            && item(ui, "Inverter proporção", "")
+            && item(ui, "Invert aspect ratio", "")
         {
             self.invert_crop_ratio();
         }
-        if item(ui, "Aplicar recorte", &shortcuts::labels(&[Action::Confirm, Action::ApplyCrop])) {
+        if item(ui, "Apply selection", &shortcuts::labels(&[Action::Confirm, Action::ApplyCrop])) {
             self.apply_crop(ctx);
         }
-        if item(ui, "Copiar", &shortcuts::label(Action::Copy)) {
+        if item(ui, "Copy", &shortcuts::label(Action::Copy)) {
             self.clipboard_copy();
         }
         ui.separator();
         self.view_rotation_menu(ui);
         ui.add_enabled_ui(!self.document.files.is_empty(), |ui| {
-            if item(ui, "Ir para imagem", "") {
+            if item(ui, "Go to image", "") {
                 self.feedback.dialog = Some(Dialog::GoTo(GoTo { number: String::new(), focus: true }));
             }
         });
@@ -479,23 +479,23 @@ impl App {
                 ui.vertical_centered(|ui| {
                     ui.label(egui::RichText::new("LumeView").size(32.0).color(Color32::WHITE));
                     ui.label(
-                        egui::RichText::new(t("Abra uma imagem ou cole da área de transferência."))
+                        egui::RichText::new(t("Open an image or paste from the clipboard."))
                             .color(Color32::LIGHT_GRAY),
                     );
                     ui.add_space(16.0);
                     ui.horizontal(|ui| {
-                        if ui.button(t("Abrir imagem")).clicked() {
+                        if ui.button(t("Open image")).clicked() {
                             self.choose_open();
                         }
-                        if ui.button(t("Colar como nova imagem")).clicked() {
+                        if ui.button(t("Paste as new image")).clicked() {
                             self.clipboard_paste(ctx);
                         }
                     });
                     ui.add_space(12.0);
                     let hint = if self.file_drop {
-                        "Arraste um arquivo para a janela • Ctrl+O abrir • Ctrl+V colar"
+                        "Drop a file here • Ctrl+O open • Ctrl+V paste"
                     } else {
-                        "Ctrl+O abrir • Ctrl+V colar"
+                        "Ctrl+O open • Ctrl+V paste"
                     };
                     ui.label(egui::RichText::new(t(hint)).small().color(Color32::GRAY));
                 });
@@ -571,8 +571,8 @@ impl App {
             let text = self
                 .background
                 .batch_progress
-                .map(|(n, t)| format!("Convertendo {n}/{t}"))
-                .unwrap_or_else(|| "Processando".into());
+                .map(|(n, t)| format!("Converting {n}/{t}"))
+                .unwrap_or_else(|| "Processing".into());
             ui.painter().text(
                 rect.left_bottom() + Vec2::new(12.0, -12.0),
                 egui::Align2::LEFT_BOTTOM,

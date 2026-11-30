@@ -254,7 +254,7 @@ impl App {
                 self.edits.editor.clone_origin = None;
             }
             let Some(source) = self.edits.editor.clone_origin else {
-                self.toast("Alt+clique define a origem do carimbo.");
+                self.toast("Alt+click sets the clone source.");
                 return ControlFlow::Break(());
             };
             self.edits.editor.clone_offset = Some([source[0] - point[0], source[1] - point[1]]);

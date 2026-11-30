@@ -2,14 +2,14 @@ use crate::backend::{self, Error};
 use std::path::Path;
 pub fn information(path: Option<&Path>, pixels: &image::RgbaImage) -> backend::Result<Vec<(String, String)>> {
     let mut rows = vec![
-        ("Dimensões".into(), format!("{} × {} px", pixels.width(), pixels.height())),
-        ("Transparência".into(), if pixels.pixels().any(|p| p[3] < 255) { "Sim" } else { "Não" }.into()),
+        ("Dimensions".into(), format!("{} × {} px", pixels.width(), pixels.height())),
+        ("Transparency".into(), if pixels.pixels().any(|p| p[3] < 255) { "Yes" } else { "No" }.into()),
     ];
     if let Some(path) = path {
-        rows.insert(0, ("Arquivo".into(), path.display().to_string()));
+        rows.insert(0, ("File".into(), path.display().to_string()));
         let meta = std::fs::metadata(path)?;
         rows.push((
-            "Tamanho".into(),
+            "Size".into(),
             format!("{} bytes ({:.2} MiB)", meta.len(), meta.len() as f64 / 1048576.0),
         ));
         let data = std::fs::read(path)?;
@@ -23,10 +23,10 @@ pub fn information(path: Option<&Path>, pixels: &image::RgbaImage) -> backend::R
                 .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
                 .unwrap_or_else(|| "Desconhecido".into())
         });
-        rows.push(("Formato real".into(), format));
+        rows.push(("Actual format".into(), format));
         for (key, text) in crate::generation::png_text(&data) {
             let label = if matches!(key.as_str(), "parameters" | "prompt" | "workflow") {
-                format!("Geração por IA · {key}")
+                format!("AI generation · {key}")
             } else {
                 format!("PNG · {key}")
             };
@@ -49,7 +49,7 @@ pub fn information(path: Option<&Path>, pixels: &image::RgbaImage) -> backend::R
             }
         }
     } else {
-        rows.push(("Origem".into(), "Documento em memória".into()));
+        rows.push(("Source".into(), "In-memory document".into()));
     }
     Ok(rows)
 }
@@ -58,21 +58,23 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
     let original = std::fs::read(path)?;
     let output = backend::command("magick").args(["identify", "-format", "%m|%n\n"]).arg(path).output()?;
     if !output.status.success() {
-        return Err(Error::Message("Não foi possível identificar o formato original."));
+        return Err(Error::Message("Could not identify the original format."));
     }
     let text = String::from_utf8_lossy(&output.stdout);
     let lines: Vec<_> = text.lines().collect();
     if lines.len() != 1 {
-        return Err(Error::Message("Salvar no original não está disponível para imagens animadas ou multipáginas. Exporte uma cópia."));
+        return Err(Error::Message(
+            "Saving to the original is not available for animated or multipage images. Export a copy.",
+        ));
     }
-    let (coder, count) = lines[0].split_once('|').ok_or(Error::Message("Formato original inválido"))?;
+    let (coder, count) = lines[0].split_once('|').ok_or(Error::Message("Invalid original format"))?;
     if count != "1"
         || !matches!(
             coder,
             "JPEG" | "PNG" | "WEBP" | "AVIF" | "HEIC" | "BMP" | "TIFF" | "GIF" | "ICO" | "JXL"
         )
     {
-        return Err(Error::Message("Formato original não disponível para salvar. Exporte uma cópia."));
+        return Err(Error::Message("Saving is not available for the original format. Export a copy."));
     }
     let input = tempfile::Builder::new().suffix(".png").tempfile()?;
     pixels.save_with_format(input.path(), image::ImageFormat::Png)?;
@@ -92,7 +94,7 @@ pub fn save_original(pixels: &image::RgbaImage, path: &Path, quality: u8) -> bac
         });
     }
     if std::fs::read(path)? != original {
-        return Err(Error::Message("O arquivo foi alterado por outro programa. O original foi preservado."));
+        return Err(Error::Message("The file was changed by another program. The original was preserved."));
     }
     crate::publish::publish(temp, path, crate::publish::Collision::Replace)
 }
@@ -126,7 +128,7 @@ mod tests {
         let decoded = backend::load(&p).unwrap();
         assert_eq!(decoded.pixels.get_pixel(0, 0).0, [255, 0, 0, 64]);
         let info = information(Some(&p), &decoded.pixels).unwrap();
-        assert!(info.iter().any(|(k, v)| k == "Formato real" && v == "Png"));
-        assert!(info.iter().any(|(k, v)| k == "Transparência" && v == "Sim"));
+        assert!(info.iter().any(|(k, v)| k == "Actual format" && v == "Png"));
+        assert!(info.iter().any(|(k, v)| k == "Transparency" && v == "Yes"));
     }
 }

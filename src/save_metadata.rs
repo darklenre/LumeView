@@ -78,7 +78,7 @@ fn build_exif(
         let mut generation_rows: Vec<_> = text
             .iter()
             .filter(|(key, _)| matches!(key.as_str(), "parameters" | "prompt" | "workflow"))
-            .map(|(key, value)| (format!("Geração por IA · {key}"), value.clone()))
+            .map(|(key, value)| (format!("AI generation · {key}"), value.clone()))
             .collect();
         if !generation_rows.is_empty() {
             if let Some(Field { value: Value::Undefined(bytes, _) | Value::Byte(bytes), .. }) =
@@ -112,7 +112,7 @@ fn build_exif(
 fn attach_jpeg(data: &[u8], exif: &[u8]) -> backend::Result<Vec<u8>> {
     let rest = data.strip_prefix(b"\xff\xd8").ok_or(Error::Message("Invalid JPEG output"))?;
     let size = u16::try_from(exif.len().checked_add(8).ok_or(Error::Message("EXIF is too large"))?)
-        .map_err(|_| Error::Message("Os metadados excedem o limite EXIF do JPEG. Escolha outro formato."))?;
+        .map_err(|_| Error::Message("Metadata exceeds the JPEG EXIF limit. Choose another format."))?;
     let mut out = b"\xff\xd8\xff\xe1".to_vec();
     out.extend_from_slice(&size.to_be_bytes());
     out.extend_from_slice(b"Exif\0\0");

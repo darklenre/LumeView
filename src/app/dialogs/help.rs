@@ -27,12 +27,8 @@ pub(super) fn show(ui: &mut egui::Ui, shortcuts_art: Option<&egui::TextureHandle
             }
         }
         ui.separator();
-        ui.label(t("Edições comuns ficam em memória até exportar. Navegar descarta essas edições. \
-            Recorte JPEG sem perdas salva uma cópia com sufixo _crop, _crop1, _crop2, \
-            preservando o original. JPEG com orientação EXIF diferente de 1 usa recorte comum \
-            nesta versão."));
-        ui.label(t("Imagens animadas e multipáginas: apenas o primeiro quadro. Sem OCR, miniaturas, \
-            impressão, captura de tela, filtros 8BF ou edição IPTC nesta versão."));
+        ui.label(t("Edits remain in memory until exported. Navigation discards them. Lossless JPEG selections save a separate _crop, _crop1, _crop2 file and preserve the original. JPEGs with EXIF orientation other than 1 require a regular selection in this version."));
+        ui.label(t("GIF animation is supported. Other multipage images display the first page. OCR, thumbnails, screen capture, 8BF filters and IPTC editing are not available."));
         if let (Some(texture), Some(bounds)) = (&shortcuts_art, art_bounds) {
             // Overlay within the scrolling content; do not push shortcut rows down.
             ui.painter().image(

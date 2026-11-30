@@ -29,7 +29,7 @@ pub(super) struct Prepared {
 }
 
 fn unavailable(_: ashpd::Error) -> Error {
-    Error::Message("A impressão requer o xdg-desktop-portal.")
+    Error::Message("Printing requires xdg-desktop-portal.")
 }
 
 fn cancelled(error: &ashpd::Error) -> bool {
@@ -109,7 +109,7 @@ pub(super) fn submit(pixels: &RgbaImage, title: &str, prepared: Prepared) -> Res
 pub(super) fn pdf(pixels: &RgbaImage, page: Page) -> Result<Vec<u8>> {
     let (width, height) = pixels.dimensions();
     if width == 0 || height == 0 {
-        return Err(Error::Message("Imagem vazia."));
+        return Err(Error::Message("Empty image."));
     }
     let mut rgb = image::RgbImage::new(width, height);
     for (out, p) in rgb.pixels_mut().zip(pixels.pixels()) {

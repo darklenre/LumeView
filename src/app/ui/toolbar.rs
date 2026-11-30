@@ -58,19 +58,19 @@ impl App {
                         |ui| {
                             ui.horizontal(|ui| {
                                 let loaded = self.document.image.is_some();
-                                if self.settings.toolbar_buttons.open && tool_button(ui, "Abrir", true) {
+                                if self.settings.toolbar_buttons.open && tool_button(ui, "Open", true) {
                                     self.choose_open();
                                 }
-                                if self.settings.toolbar_buttons.save && tool_button(ui, "Salvar", loaded) {
+                                if self.settings.toolbar_buttons.save && tool_button(ui, "Save", loaded) {
                                     self.save_original();
                                 }
                                 if self.settings.toolbar_buttons.previous
-                                    && tool_button(ui, "Anterior", !self.document.files.is_empty())
+                                    && tool_button(ui, "Previous", !self.document.files.is_empty())
                                 {
                                     self.navigate(-1);
                                 }
                                 if self.settings.toolbar_buttons.next
-                                    && tool_button(ui, "Próxima", !self.document.files.is_empty())
+                                    && tool_button(ui, "Next", !self.document.files.is_empty())
                                 {
                                     self.navigate(1);
                                 }
@@ -81,34 +81,30 @@ impl App {
                                     self.zoom_by(1.25);
                                 }
                                 if self.settings.toolbar_buttons.recycle
-                                    && tool_button(ui, "Enviar à lixeira", self.document.path.is_some())
+                                    && tool_button(ui, "Move to recycle bin", self.document.path.is_some())
                                 {
                                     self.confirm_delete(false);
                                 }
                                 if tool_button(ui, "1:1", loaded) {
                                     self.set_fit(Fit::Original);
                                 }
-                                if tool_button(ui, "Ajustar", loaded) {
+                                if tool_button(ui, "Fit to window", loaded) {
                                     self.set_fit(Fit::All);
                                 }
 
-                                if tool_button(ui, "Tela cheia / janela", true) {
+                                if tool_button(ui, "Fullscreen / window", true) {
                                     self.toggle_fullscreen(ctx);
                                 }
                                 if tool_button(
                                     ui,
-                                    if self.slideshow.active {
-                                        "Parar apresentação"
-                                    } else {
-                                        "Iniciar apresentação"
-                                    },
+                                    if self.slideshow.active { "Stop slideshow" } else { "Start slideshow" },
                                     !self.document.files.is_empty(),
                                 ) {
                                     self.slideshow.active = !self.slideshow.active;
                                     self.slideshow.last_advance = Instant::now();
                                 }
                                 if self.settings.toolbar_buttons.information
-                                    && tool_button(ui, "Informações da imagem", loaded)
+                                    && tool_button(ui, "Image information", loaded)
                                 {
                                     self.show_information();
                                 }

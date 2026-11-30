@@ -20,13 +20,13 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui) -> Outcome {
         ui.set_max_height(400.0);
         ui.allocate_ui_with_layout(Vec2::new(170.0, 400.0), egui::Layout::top_down(egui::Align::Min), |ui| {
             for (page, label) in [
-                (SettingsPage::Appearance, "Aparência"),
-                (SettingsPage::Toolbar, "Barra de ferramentas"),
-                (SettingsPage::Viewing, "Visualização"),
-                (SettingsPage::Fullscreen, "Tela cheia / Apresentação"),
-                (SettingsPage::Export, "Exportação"),
-                (SettingsPage::Language, "Idioma"),
-                (SettingsPage::Shortcuts, "Atalhos"),
+                (SettingsPage::Appearance, "Appearance"),
+                (SettingsPage::Toolbar, "Toolbar"),
+                (SettingsPage::Viewing, "Viewing"),
+                (SettingsPage::Fullscreen, "Fullscreen / Slideshow"),
+                (SettingsPage::Export, "Export options"),
+                (SettingsPage::Language, "Language"),
+                (SettingsPage::Shortcuts, "Shortcuts"),
             ] {
                 ui.selectable_value(&mut app.feedback.settings_page, page, t(label));
             }
@@ -45,23 +45,23 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui) -> Outcome {
         });
     });
     ui.separator();
-    ui.small(t("Preferências são salvas ao fechar o aplicativo."));
+    ui.small(t("Preferences are saved when the app closes."));
     Outcome::Keep
 }
 
 /// Theme, transparency and checkerboard options.
 fn appearance(app: &mut App, ui: &mut egui::Ui) {
-    ui.heading(t("Aparência"));
+    ui.heading(t("Appearance"));
     ui.separator();
-    ui.checkbox(&mut app.settings.checkerboard, t("Fundo quadriculado para transparência"));
-    ui.label(t("Transparência dos menus"));
+    ui.checkbox(&mut app.settings.checkerboard, t("Checkerboard background for transparency"));
+    ui.label(t("Menu transparency"));
     ui.add(egui::Slider::new(&mut app.settings.menu_transparency, 0..=100).suffix("%"));
-    ui.label(t("Tema"));
+    ui.label(t("Theme"));
     for (theme, name) in [
-        (Theme::Dark, "Escuro"),
-        (Theme::Light, "Claro"),
-        (Theme::Neon, "Neon + preto"),
-        (Theme::System, "Sistema"),
+        (Theme::Dark, "Dark"),
+        (Theme::Light, "Light"),
+        (Theme::Neon, "Neon + black"),
+        (Theme::System, "System"),
     ] {
         if ui.radio_value(&mut app.settings.theme, theme, t(name)).clicked() && theme == Theme::Neon {
             app.settings.screen_color = [0, 0, 0];
@@ -69,38 +69,38 @@ fn appearance(app: &mut App, ui: &mut egui::Ui) {
     }
     if app.settings.theme == Theme::Neon {
         ui.horizontal(|ui| {
-            ui.label(t("Cor neon"));
-            preferences::color_button(ui, &t("Escolher"), &mut app.settings.neon_color);
+            ui.label(t("Neon color"));
+            preferences::color_button(ui, &t("Choose"), &mut app.settings.neon_color);
         });
     }
 }
 
 /// Which toolbar buttons are shown.
 fn toolbar(app: &mut App, ui: &mut egui::Ui) {
-    ui.heading(t("Barra de ferramentas"));
+    ui.heading(t("Toolbar"));
     ui.separator();
     let buttons = &mut app.settings.toolbar_buttons;
-    ui.checkbox(&mut buttons.open, t("Abrir"));
-    ui.checkbox(&mut buttons.save, t("Salvar"));
-    ui.checkbox(&mut buttons.previous, t("Anterior"));
-    ui.checkbox(&mut buttons.next, t("Próxima"));
-    ui.checkbox(&mut buttons.zoom_out, t("Reduzir"));
-    ui.checkbox(&mut buttons.zoom_in, t("Ampliar"));
-    ui.checkbox(&mut buttons.recycle, t("Enviar à lixeira"));
-    ui.checkbox(&mut buttons.information, t("Informações da imagem"));
+    ui.checkbox(&mut buttons.open, t("Open"));
+    ui.checkbox(&mut buttons.save, t("Save"));
+    ui.checkbox(&mut buttons.previous, t("Previous"));
+    ui.checkbox(&mut buttons.next, t("Next"));
+    ui.checkbox(&mut buttons.zoom_out, t("Zoom out"));
+    ui.checkbox(&mut buttons.zoom_in, t("Zoom in"));
+    ui.checkbox(&mut buttons.recycle, t("Move to recycle bin"));
+    ui.checkbox(&mut buttons.information, t("Image information"));
 }
 
 /// Folder end, zoom alignment and initial fit.
 fn viewing(app: &mut App, ui: &mut egui::Ui) {
-    ui.heading(t("Visualização"));
+    ui.heading(t("Viewing"));
     ui.separator();
-    ui.checkbox(&mut app.settings.auto_restart, t("Reiniciar automaticamente ao chegar ao fim da pasta"));
+    ui.checkbox(&mut app.settings.auto_restart, t("Automatically restart at the end of the folder"));
     let mut top_left = app.settings.zoom_top_left;
-    if ui.checkbox(&mut top_left, t("Iniciar zoom no canto superior esquerdo (C)")).changed() {
+    if ui.checkbox(&mut top_left, t("Start zoom at the top-left corner (C)")).changed() {
         app.toggle_zoom_alignment();
     }
     ui.separator();
-    ui.label(t("Modo inicial"));
+    ui.label(t("Startup mode"));
     for (label, fit) in FITS {
         ui.radio_value(&mut app.settings.fit, fit, t(label));
     }
@@ -108,9 +108,9 @@ fn viewing(app: &mut App, ui: &mut egui::Ui) {
 
 /// Full-screen zoom, colors, title text and slideshow interval.
 fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
-    ui.heading(t("Tela cheia / Apresentação"));
+    ui.heading(t("Fullscreen / Slideshow"));
     ui.separator();
-    ui.label(t("Modo de zoom (1–7)"));
+    ui.label(t("Zoom mode (1–7)"));
     for (label, fit) in FITS {
         if ui.radio(app.view.wheel_fit == fit, t(label)).clicked() {
             app.set_fit(fit);
@@ -118,47 +118,47 @@ fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
     }
     ui.separator();
     ui.horizontal(|ui| {
-        ui.label(t("Cor da tela"));
-        preferences::color_button(ui, &t("Escolher"), &mut app.settings.screen_color);
+        ui.label(t("Screen color"));
+        preferences::color_button(ui, &t("Choose"), &mut app.settings.screen_color);
     });
     ui.horizontal(|ui| {
-        ui.label(t("Cor do título em tela cheia"));
-        preferences::color_button(ui, &t("Escolher"), &mut app.settings.title_color);
+        ui.label(t("Fullscreen title color"));
+        preferences::color_button(ui, &t("Choose"), &mut app.settings.title_color);
     });
     ui.horizontal(|ui| {
-        ui.label(t("Transparência do fundo do texto"));
+        ui.label(t("Text background transparency"));
         ui.add(
             egui::DragValue::new(&mut app.settings.title_background_transparency).range(0..=100).suffix("%"),
         );
     });
     ui.horizontal(|ui| {
-        ui.label(t("Tamanho do texto"));
+        ui.label(t("Text size"));
         ui.add(egui::DragValue::new(&mut app.settings.title_size).range(10.0..=36.0).suffix(" px"));
     });
     ui.horizontal(|ui| {
-        ui.label(t("Posição do texto"));
-        for (i, name) in ["Topo", "Meio", "Embaixo"].iter().enumerate() {
+        ui.label(t("Text position"));
+        for (i, name) in ["Top", "Middle", "Bottom"].iter().enumerate() {
             ui.radio_value(&mut app.settings.title_position, i as u8, t(name));
         }
     });
     ui.horizontal(|ui| {
-        ui.label(t("Alinhamento do texto"));
-        for (i, name) in ["Esquerda", "Centro", "Direita"].iter().enumerate() {
+        ui.label(t("Text alignment"));
+        for (i, name) in ["Left", "Center", "Right"].iter().enumerate() {
             ui.radio_value(&mut app.settings.title_alignment, i as u8, t(name));
         }
     });
-    ui.checkbox(&mut app.settings.show_art_title, t("Mostrar título da arte (T, somente em tela cheia)"));
-    ui.checkbox(&mut app.chrome.hide_cursor, t("Ocultar cursor em tela cheia (F11)"));
+    ui.checkbox(&mut app.settings.show_art_title, t("Show artwork title (T, fullscreen only)"));
+    ui.checkbox(&mut app.chrome.hide_cursor, t("Hide mouse cursor in fullscreen (F11)"));
     ui.horizontal(|ui| {
-        ui.label(t("Intervalo da apresentação"));
+        ui.label(t("Slideshow interval"));
         ui.add(egui::DragValue::new(&mut app.settings.slide_seconds).range(1.0..=30.0).speed(0.5));
-        ui.label(t("segundos"));
+        ui.label(t("seconds"));
     });
 }
 
 /// Export quality per format.
 fn export(app: &mut App, ui: &mut egui::Ui) {
-    ui.heading(t("Qualidade de exportação"));
+    ui.heading(t("Export quality"));
     ui.separator();
     ui.label("JPEG");
     ui.add(egui::Slider::new(&mut app.settings.jpeg_quality, 1..=100).suffix("%"));
@@ -170,10 +170,10 @@ fn export(app: &mut App, ui: &mut egui::Ui) {
 
 /// Remappable shortcuts.
 fn shortcuts(app: &mut App, ui: &mut egui::Ui) {
-    ui.heading(t("Atalhos personalizáveis"));
+    ui.heading(t("Custom shortcuts"));
     ui.separator();
-    ui.label(t("Digite a tecla ou combinação, por exemplo Alt+K ou Ctrl+Shift+R."));
-    ui.small(t("Navegação, área de transferência, Esc e Enter mantêm os atalhos padrão."));
+    ui.label(t("Type a key or combination, such as Alt+K or Ctrl+Shift+R."));
+    ui.small(t("Navigation, clipboard, Esc and Enter keep standard shortcuts."));
     for (shortcut, label) in
         shortcuts::SHORTCUTS.iter().filter_map(|shortcut| Some((shortcut, shortcut.label?)))
     {
@@ -190,17 +190,17 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui) {
     if !shortcuts::validate(&app.settings.shortcuts) {
         ui.colored_label(
             Color32::RED,
-            t("Atalho inválido, reservado ou repetido. Os padrões serão usados até corrigir."),
+            t("Invalid, reserved or duplicate shortcut. Defaults apply until corrected."),
         );
     }
-    if ui.button(t("Restaurar atalhos padrão")).clicked() {
+    if ui.button(t("Restore default shortcuts")).clicked() {
         app.settings.shortcuts.clear();
     }
 }
 
 /// Interface language.
 fn language(app: &mut App, ui: &mut egui::Ui) {
-    ui.heading(t("Idioma"));
+    ui.heading(t("Language"));
     ui.separator();
     ui.radio_value(&mut app.settings.language, Language::German, "Deutsch");
     ui.radio_value(&mut app.settings.language, Language::English, "English");

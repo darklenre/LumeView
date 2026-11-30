@@ -78,26 +78,26 @@ impl Dialog {
     /// The untranslated window title.
     fn title(&self) -> &'static str {
         match self {
-            Dialog::Saving { .. } => "Salvando imagem",
-            Dialog::Effect(..) => "Efeitos",
-            Dialog::GoTo(..) => "Ir para imagem",
-            Dialog::Panorama(..) => "Criar panorama",
-            Dialog::Unsaved(..) => "Alterações não salvas",
-            Dialog::FolderEnd { .. } => "Fim da pasta",
-            Dialog::Rename(..) => "Renomear arquivo",
-            Dialog::ManualRatio(..) => "Proporção manual",
-            Dialog::Resize(..) => "Redimensionar",
-            Dialog::CanvasSize(..) => "Tamanho da tela",
-            Dialog::Delete(..) => "Excluir arquivo",
-            Dialog::Help => "LumeView · Atalhos",
-            Dialog::About => "Sobre o LumeView",
-            Dialog::Information => "Informações da imagem",
-            Dialog::SaveOriginal(_) => "Salvar no formato original",
-            Dialog::SaveAs(..) => "Salvar imagem",
-            Dialog::Dependencies => "Dependências",
-            Dialog::Settings => "Preferências",
-            Dialog::Search(_) => "Procurar na pasta",
-            Dialog::Batch(..) => "Converter em lote",
+            Dialog::Saving { .. } => "Saving image",
+            Dialog::Effect(..) => "Effects",
+            Dialog::GoTo(..) => "Go to image",
+            Dialog::Panorama(..) => "Create panorama",
+            Dialog::Unsaved(..) => "Unsaved changes",
+            Dialog::FolderEnd { .. } => "End of folder",
+            Dialog::Rename(..) => "Rename file",
+            Dialog::ManualRatio(..) => "Custom aspect ratio",
+            Dialog::Resize(..) => "Resize",
+            Dialog::CanvasSize(..) => "Canvas Size",
+            Dialog::Delete(..) => "Delete file",
+            Dialog::Help => "LumeView · Shortcuts",
+            Dialog::About => "About LumeView",
+            Dialog::Information => "Image information",
+            Dialog::SaveOriginal(_) => "Save in original format",
+            Dialog::SaveAs(..) => "Save image",
+            Dialog::Dependencies => "Dependencies",
+            Dialog::Settings => "Preferences",
+            Dialog::Search(_) => "Find in folder",
+            Dialog::Batch(..) => "Batch conversion",
         }
     }
 
@@ -207,9 +207,9 @@ impl App {
                             | Dialog::SaveAs(..)
                             | Dialog::Batch(..)
                     ) {
-                        "Cancelar"
+                        "Cancel"
                     } else {
-                        "Fechar"
+                        "Close"
                     };
                     if ui.button(t(label)).clicked() {
                         keep = false;
@@ -230,7 +230,7 @@ impl App {
             .frame(egui::Frame::window(&ctx.style()).inner_margin(16.0).corner_radius(8))
             .show(ctx, |ui| {
                 ui.set_width(480.0);
-                if dialog_header(ui, "Aviso") {
+                if dialog_header(ui, "Notice") {
                     self.feedback.error = None;
                 }
                 ui.label(e);

@@ -62,20 +62,20 @@ impl Editor {
                     .show(ui, |ui| {
                         ui.add_enabled_ui(available && self.start.is_none() && !self.pending(), |ui| {
                             for (tool, label, index) in [
-                                (Tool::Hand, "Mão", 12),
-                                (Tool::Select, "Selecionar e mover", 9),
-                                (Tool::Crop, "Recortar", 10),
-                                (Tool::Eyedropper, "Conta-gotas", 5),
-                                (Tool::Heal, "Correção localizada", 2),
-                                (Tool::Remove, "Remover", 13),
-                                (Tool::Brush, "Pincel", 0),
-                                (Tool::Clone, "Carimbo", 7),
-                                (Tool::Bucket, "Balde de tinta", 1),
-                                (Tool::Text, "Texto", 11),
-                                (Tool::Rectangle, "Retângulo", 3),
-                                (Tool::Ellipse, "Elipse", 4),
-                                (Tool::Line, "Linha", 8),
-                                (Tool::Arrow, "Seta", 6),
+                                (Tool::Hand, "Hand", 12),
+                                (Tool::Select, "Select and move", 9),
+                                (Tool::Crop, "Crop", 10),
+                                (Tool::Eyedropper, "Eyedropper", 5),
+                                (Tool::Heal, "Spot healing", 2),
+                                (Tool::Remove, "Remove", 13),
+                                (Tool::Brush, "Brush", 0),
+                                (Tool::Clone, "Clone stamp", 7),
+                                (Tool::Bucket, "Paint bucket", 1),
+                                (Tool::Text, "Text", 11),
+                                (Tool::Rectangle, "Rectangle", 3),
+                                (Tool::Ellipse, "Ellipse", 4),
+                                (Tool::Line, "Line", 8),
+                                (Tool::Arrow, "Arrow", 6),
                             ] {
                                 self.tool_button(ui, tool, label, index);
                             }
@@ -112,34 +112,34 @@ impl Editor {
             }
             if !matches!(self.tool, Tool::Hand | Tool::Eyedropper | Tool::Select | Tool::Crop | Tool::Text) {
                 ui.label(t(if matches!(self.tool, Tool::Rectangle | Tool::Ellipse) {
-                    "Espessura"
+                    "Thickness"
                 } else {
-                    "Tamanho"
+                    "Size"
                 }));
                 ui.add(egui::Slider::new(&mut self.diameter, 1.0..=512.0).logarithmic(true).suffix(" px"));
             }
             if self.tool == Tool::Brush {
-                ui.label(t("Dureza"));
+                ui.label(t("Hardness"));
                 ui.add(
                     egui::Slider::new(&mut self.hardness, 0.0..=1.0)
                         .custom_formatter(|n, _| format!("{:.0}%", n * 100.0)),
                 );
             }
             if self.tool == Tool::Bucket {
-                ui.label(t("Tolerância"));
+                ui.label(t("Tolerance"));
                 ui.add(egui::Slider::new(&mut self.tolerance, 0..=255));
             }
             if matches!(self.tool, Tool::Ellipse | Tool::Rectangle) {
-                preferences::color_swatch(ui, &t("Contorno"), &mut self.color);
-                ui.checkbox(&mut self.filled, t("Preencher forma"));
+                preferences::color_swatch(ui, &t("Outline"), &mut self.color);
+                ui.checkbox(&mut self.filled, t("Fill shape"));
                 ui.add_enabled_ui(self.filled, |ui| {
-                    preferences::color_swatch(ui, &t("Preenchimento"), &mut self.fill_color);
+                    preferences::color_swatch(ui, &t("Fill"), &mut self.fill_color);
                 });
             } else if !matches!(
                 self.tool,
                 Tool::Hand | Tool::Heal | Tool::Remove | Tool::Clone | Tool::Select | Tool::Crop | Tool::Text
             ) {
-                let label = if self.tool == Tool::Eyedropper { String::new() } else { t("Cor") };
+                let label = if self.tool == Tool::Eyedropper { String::new() } else { t("Color") };
                 preferences::color_swatch(ui, &label, &mut self.color);
             }
             if self.tool == Tool::Eyedropper {
@@ -148,10 +148,10 @@ impl Editor {
             }
         });
         if self.floating.is_some() {
-            if ui.button(t("Aplicar")).clicked() {
+            if ui.button(t("Apply")).clicked() {
                 self.selection_action = Some(true);
             }
-            if ui.button(t("Cancelar")).clicked() {
+            if ui.button(t("Cancel")).clicked() {
                 self.selection_action = Some(false);
             }
         }
@@ -183,12 +183,12 @@ impl Editor {
         }
     }
     fn crop_options(&mut self, ui: &mut egui::Ui) {
-        ui.label(t("Proporção"));
+        ui.label(t("Aspect ratio"));
         let label = RATIOS
             .iter()
             .find(|(_, r)| *r == self.crop_ratio)
             .map(|(label, _)| *label)
-            .unwrap_or("Proporção manual");
+            .unwrap_or("Custom aspect ratio");
         egui::ComboBox::from_id_salt("paint_crop_ratio").width(125.0).selected_text(t(label)).show_ui(
             ui,
             |ui| {
@@ -207,7 +207,7 @@ impl Editor {
                         }
                     }
                 }
-                if ui.selectable_label(false, t("Proporção manual")).clicked() {
+                if ui.selectable_label(false, t("Custom aspect ratio")).clicked() {
                     self.crop_width = "2".into();
                     self.crop_height = "1".into();
                     self.crop_ratio_requested = Some(CropRatioRequest::Set(Some(2.0)));
@@ -215,12 +215,12 @@ impl Editor {
             },
         );
         let width = ui
-            .add(egui::TextEdit::singleline(&mut self.crop_width).desired_width(56.0).hint_text(t("Largura")))
-            .on_hover_text(t("Largura"));
+            .add(egui::TextEdit::singleline(&mut self.crop_width).desired_width(56.0).hint_text(t("Width")))
+            .on_hover_text(t("Width"));
         let invert = crate::icons::invert_ratio_button(ui).clicked();
         let height = ui
-            .add(egui::TextEdit::singleline(&mut self.crop_height).desired_width(56.0).hint_text(t("Altura")))
-            .on_hover_text(t("Altura"));
+            .add(egui::TextEdit::singleline(&mut self.crop_height).desired_width(56.0).hint_text(t("Height")))
+            .on_hover_text(t("Height"));
         if invert {
             std::mem::swap(&mut self.crop_width, &mut self.crop_height);
         }
@@ -239,7 +239,7 @@ fn hex_color_button(ui: &mut egui::Ui, color: [u8; 3]) -> egui::Response {
     let hex = format!("#{:02X}{:02X}{:02X}", color[0], color[1], color[2]);
     let response = ui
         .button(egui::RichText::new(&hex).monospace())
-        .on_hover_text(t("Copiar código hexadecimal"))
+        .on_hover_text(t("Copy hexadecimal color code"))
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     if response.clicked() {
         ui.ctx().copy_text(hex);

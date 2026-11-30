@@ -120,7 +120,7 @@ pub(super) fn choose(
             dialog.SetFileTypes(&filters)?;
             dialog.SetFileTypeIndex(format_index(format))?;
             dialog.SetDefaultExtension(&HSTRING::from(format.ext()))?;
-            dialog.SetTitle(&HSTRING::from(crate::i18n::t("Salvar imagem")))?;
+            dialog.SetTitle(&HSTRING::from(crate::i18n::t("Save image")))?;
             let stem = path
                 .and_then(Path::file_stem)
                 .filter(|s| !s.is_empty())
@@ -132,7 +132,7 @@ pub(super) fn choose(
                 dialog.SetFolder(&folder)?;
             }
             let custom: IFileDialogCustomize = dialog.cast()?;
-            custom.StartVisualGroup(QUALITY_GROUP, &HSTRING::from(crate::i18n::t("Qualidade")))?;
+            custom.StartVisualGroup(QUALITY_GROUP, &HSTRING::from(crate::i18n::t("Quality")))?;
             custom.AddComboBox(QUALITY)?;
             for value in QUALITY_PRESETS {
                 custom.AddControlItem(QUALITY, u32::from(value), &HSTRING::from(quality_label(value)))?;
@@ -144,7 +144,7 @@ pub(super) fn choose(
             if source_present {
                 custom.AddCheckButton(
                     PRESERVE_METADATA,
-                    &HSTRING::from(crate::i18n::t("Preservar metadados")),
+                    &HSTRING::from(crate::i18n::t("Preserve metadata")),
                     false,
                 )?;
             }
