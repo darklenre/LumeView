@@ -283,10 +283,7 @@ impl App {
             if ctx.input(|i| i.modifiers.shift)
                 && matches!(self.edits.editor.tool, paint::Tool::Rectangle | paint::Tool::Ellipse)
             {
-                let dx = point[0] - start[0];
-                let dy = point[1] - start[1];
-                let side = dx.abs().min(dy.abs());
-                point = [start[0] + side * dx.signum(), start[1] + side * dy.signum()];
+                point = square_corner(start, point);
             }
             if shift && self.edits.editor.tool == paint::Tool::Brush {
                 let cursor = frame.screen_point(point);
@@ -321,16 +318,7 @@ impl App {
                 let a = frame.screen_point(last);
                 [a.x, a.y]
             });
-            let dx = p.x - anchor[0];
-            let dy = p.y - anchor[1];
-            if self.edits.editor.constraint_axis.is_none() && dx.abs().max(dy.abs()) > 1.0 {
-                self.edits.editor.constraint_axis = Some(dx.abs() >= dy.abs());
-            }
-            screen_point = if self.edits.editor.constraint_axis.unwrap_or(true) {
-                Pos2::new(p.x, anchor[1])
-            } else {
-                Pos2::new(anchor[0], p.y)
-            };
+            screen_point = axis_locked(anchor, p, &mut self.edits.editor.constraint_axis);
         } else {
             self.edits.editor.constraint_anchor = None;
             self.edits.editor.constraint_axis = None;
@@ -496,5 +484,104 @@ impl PaintFrame {
             ((p.x - self.source_shown.left()) / self.scale_x).clamp(0.0, self.size.0 as f32 - 0.001),
             ((p.y - self.source_shown.top()) / self.scale_y).clamp(0.0, self.size.1 as f32 - 0.001),
         ]
+    }
+}
+
+/// The corner opposite `start` of the largest square that fits in the rectangle from `start` to
+/// `point`.
+fn square_corner(start: [f32; 2], point: [f32; 2]) -> [f32; 2] {
+    let dx = point[0] - start[0];
+    let dy = point[1] - start[1];
+    let side = dx.abs().min(dy.abs());
+    [start[0] + side * dx.signum(), start[1] + side * dy.signum()]
+}
+
+/// The pointer `p` held on the horizontal (`axis` is `Some(true)`) or vertical line through
+/// `anchor`. An undecided `axis` is fixed once the pointer is more than one point away from
+/// `anchor`, along the larger movement; until then the line is horizontal.
+fn axis_locked(anchor: [f32; 2], p: Pos2, axis: &mut Option<bool>) -> Pos2 {
+    let dx = p.x - anchor[0];
+    let dy = p.y - anchor[1];
+    if axis.is_none() && dx.abs().max(dy.abs()) > 1.0 {
+        *axis = Some(dx.abs() >= dy.abs());
+    }
+    if axis.unwrap_or(true) {
+        Pos2::new(p.x, anchor[1])
+    } else {
+        Pos2::new(anchor[0], p.y)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn square_follows_the_shorter_side_in_every_direction() {
+        assert_eq!(square_corner([10.0, 10.0], [40.0, 20.0]), [20.0, 20.0]);
+        assert_eq!(square_corner([10.0, 10.0], [5.0, 40.0]), [5.0, 15.0]);
+        assert_eq!(square_corner([10.0, 10.0], [-20.0, -5.0]), [-5.0, -5.0]);
+        assert_eq!(square_corner([10.0, 10.0], [30.0, 10.0]), [10.0, 10.0]);
+        assert_eq!(square_corner([10.0, 10.0], [10.0, 10.0]), [10.0, 10.0]);
+    }
+
+    #[test]
+    fn axis_lock_waits_for_a_clear_movement_then_stays() {
+        let anchor = [100.0, 100.0];
+        let mut axis = None;
+        assert_eq!(axis_locked(anchor, Pos2::new(100.5, 101.0), &mut axis), Pos2::new(100.5, 100.0));
+        assert_eq!(axis, None);
+        assert_eq!(axis_locked(anchor, Pos2::new(101.0, 105.0), &mut axis), Pos2::new(100.0, 105.0));
+        assert_eq!(axis, Some(false));
+        assert_eq!(axis_locked(anchor, Pos2::new(180.0, 110.0), &mut axis), Pos2::new(100.0, 110.0));
+        assert_eq!(axis, Some(false));
+    }
+
+    #[test]
+    fn axis_lock_picks_horizontal_on_a_diagonal() {
+        let mut axis = None;
+        assert_eq!(axis_locked([0.0, 0.0], Pos2::new(-4.0, 4.0), &mut axis), Pos2::new(-4.0, 0.0));
+        assert_eq!(axis, Some(true));
+        assert_eq!(axis_locked([0.0, 0.0], Pos2::new(1.0, 50.0), &mut axis), Pos2::new(1.0, 0.0));
+    }
+
+    /// A 200 × 100 source image at 2 points per pixel, centered at (300, 200) and turned clockwise.
+    fn turned_frame() -> PaintFrame {
+        let mut rotation = view_rotation::Rotation::default();
+        rotation.turn(true);
+        let center = Pos2::new(300.0, 200.0);
+        PaintFrame {
+            shown: Rect::from_center_size(center, Vec2::new(200.0, 400.0)),
+            source_shown: Rect::from_center_size(center, Vec2::new(400.0, 200.0)),
+            rotation,
+            size: (200, 100),
+            sx: 2.0,
+            sy: 2.0,
+            scale_x: 2.0,
+            scale_y: 2.0,
+            pointer: None,
+            pressed: false,
+            released: false,
+            hovered: false,
+        }
+    }
+
+    #[test]
+    fn source_and_screen_points_follow_the_view_rotation() {
+        let frame = turned_frame();
+        assert_eq!(frame.screen_point([0.0, 0.0]), frame.shown.right_top());
+        assert_eq!(frame.screen_point([200.0, 100.0]), frame.shown.left_bottom());
+        for p in [[0.0, 0.0], [12.5, 40.0], [199.0, 99.0]] {
+            let back = frame.source_point(frame.screen_point(p));
+            assert!((back[0] - p[0]).abs() < 0.001 && (back[1] - p[1]).abs() < 0.001);
+        }
+    }
+
+    #[test]
+    fn source_point_stays_inside_the_last_pixel() {
+        let frame = turned_frame();
+        assert_eq!(frame.source_point(Pos2::new(5000.0, -1000.0)), [0.0, 0.0]);
+        assert_eq!(frame.source_point(Pos2::new(-1000.0, 5000.0)), [199.999, 99.999]);
+        assert_eq!(frame.source_point(Pos2::new(5000.0, 5000.0)), [199.999, 0.0]);
     }
 }
