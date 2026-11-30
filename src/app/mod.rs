@@ -22,6 +22,13 @@ use std::{
 };
 use ui::TOOLBAR_BUTTON_SIZE;
 
+/// Asks for the frame in which a change `delay` from now is due. eframe wakes up to a frame
+/// before the requested time, so one frame is added: otherwise every early frame asks again and
+/// a run of frames is painted just before the change.
+pub(crate) fn repaint_when_due(ctx: &egui::Context, delay: Duration) {
+    ctx.request_repaint_after(delay + Duration::from_secs_f32(ctx.input(|i| i.predicted_dt)));
+}
+
 /// The application: persistent settings, grouped runtime state and long-lived services.
 pub(crate) struct App {
     pub(crate) settings: Settings,
@@ -339,14 +346,7 @@ impl App {
     }
     /// Advances the slideshow, wrapping around at the end of the folder.
     fn advance_slideshow(&mut self) {
-        if self.slideshow.active
-            && !self.slideshow.paused
-            && !self.background.busy
-            && self.document.loading.is_none()
-            && self.feedback.dialog.is_none()
-            && self.feedback.error.is_none()
-            && self.slideshow.last_advance.elapsed().as_secs_f32() >= self.settings.slide_seconds
-        {
+        if self.next_slide_in() == Some(Duration::ZERO) {
             if self.document.index + 1 >= self.document.files.len() {
                 self.document.index = 0;
                 if let Some(p) = self.document.files.first().cloned() {
@@ -356,6 +356,39 @@ impl App {
                 self.navigate(1);
             }
             self.slideshow.last_advance = Instant::now();
+        }
+    }
+    /// Time left before the slideshow advances; `None` while it is stopped, paused or waiting
+    /// for a load, a job, a dialog or an error, which all end with an event that repaints.
+    fn next_slide_in(&self) -> Option<Duration> {
+        let waiting = self.slideshow.paused
+            || self.background.busy
+            || self.document.loading.is_some()
+            || self.feedback.dialog.is_some()
+            || self.feedback.error.is_some();
+        (self.slideshow.active && !waiting).then(|| {
+            Duration::from_secs_f32(self.settings.slide_seconds.max(0.0))
+                .saturating_sub(self.slideshow.last_advance.elapsed())
+        })
+    }
+    /// Asks for a frame when something time-based changes on screen: the next slide, the end of
+    /// a notice, the loading text. Everything else repaints through input or job messages.
+    fn schedule_repaint(&self, ctx: &egui::Context) {
+        const NOTICE: Duration = Duration::from_secs(4);
+        const LOADING_TEXT_AFTER: Duration = Duration::from_millis(250);
+        // The Pause key is read by polling, so watch it while a slideshow runs.
+        const PAUSE_KEY_POLL: Duration = Duration::from_millis(50);
+        let notice = self.feedback.notice.as_ref().map(|(_, shown)| NOTICE.checked_sub(shown.elapsed()));
+        let loading = self
+            .document
+            .loading
+            .as_ref()
+            .map(|(_, started)| LOADING_TEXT_AFTER.checked_sub(started.elapsed()));
+        let pause_key = (platform::PAUSE_KEY_AVAILABLE && self.slideshow.active).then_some(PAUSE_KEY_POLL);
+        if let Some(delay) =
+            [self.next_slide_in(), notice.flatten(), loading.flatten(), pause_key].into_iter().flatten().min()
+        {
+            repaint_when_due(ctx, delay);
         }
     }
     /// Sets the window title from the file name, dimensions, zoom and position in the folder.
@@ -453,18 +486,7 @@ impl eframe::App for App {
             },
         );
         self.window_title(ctx);
-        if self.background.busy
-            || self.document.loading.is_some()
-            || self.slideshow.active
-            || self
-                .feedback
-                .notice
-                .as_ref()
-                .map(|(_, t)| t.elapsed() < Duration::from_secs(4))
-                .unwrap_or(false)
-        {
-            ctx.request_repaint_after(Duration::from_millis(50));
-        }
+        self.schedule_repaint(ctx);
     }
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.settings.save(storage);

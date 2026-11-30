@@ -193,7 +193,8 @@ impl App {
         let settled =
             self.document.loading.is_none() && self.last_navigation.elapsed() >= Duration::from_millis(150);
         if self.last_navigation.elapsed() < Duration::from_millis(150) {
-            ctx.request_repaint_after(
+            crate::app::repaint_when_due(
+                ctx,
                 Duration::from_millis(150).saturating_sub(self.last_navigation.elapsed()),
             );
         }
@@ -618,7 +619,8 @@ impl App {
                                 ui.painter().galley(bounds.min + Vec2::new(0.5, 0.0), galley, Color32::WHITE);
                             });
                     });
-                ctx.request_repaint_after(
+                crate::app::repaint_when_due(
+                    ctx,
                     Duration::from_secs(3) - started.elapsed().min(Duration::from_secs(3)),
                 );
             }
