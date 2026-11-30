@@ -1,12 +1,15 @@
 use eframe::egui::{self, Pos2, Sense, Stroke, Vec2};
 
 /// The application icon, the cat artwork at 128 × 128 pixels: the window icon and the logo.
-pub fn cat_icon() -> egui::IconData {
-    let im = image::load_from_memory(include_bytes!("../assets/lumeview-cat.webp"))
-        .expect("LumeView icon")
-        .resize_exact(128, 128, image::imageops::FilterType::Lanczos3)
-        .into_rgba8();
-    egui::IconData { rgba: im.into_raw(), width: 128, height: 128 }
+/// Decoded once; the embedded PNG already has the final size.
+pub fn cat_icon() -> &'static egui::IconData {
+    static ICON: std::sync::OnceLock<egui::IconData> = std::sync::OnceLock::new();
+    ICON.get_or_init(|| {
+        let im = image::load_from_memory(include_bytes!("../assets/lumeview-cat-128.png"))
+            .expect("LumeView icon")
+            .into_rgba8();
+        egui::IconData { width: im.width(), height: im.height(), rgba: im.into_raw() }
+    })
 }
 
 const ARROWS: [(char, &str); 4] = [

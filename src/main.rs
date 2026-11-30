@@ -41,7 +41,7 @@ fn main() -> eframe::Result<()> {
         "LumeView",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
-                .with_icon(icons::cat_icon())
+                .with_icon(icons::cat_icon().clone())
                 // Wayland/X11: matches LumeView.desktop so compositors show the right name and icon.
                 // eframe also derives the settings directory from it, so keep it equal to the app name.
                 .with_app_id("LumeView")
