@@ -25,8 +25,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut GoTo) -> Outcom
         response.request_focus();
         *focus = false;
     }
-    let destination =
-        number.trim().parse::<usize>().ok().filter(|n| *n >= 1 && *n <= app.document.files.len());
+    let destination = image_number(number, app.document.files.len());
     if ui.add_enabled(destination.is_some(), egui::Button::new(t("Ir"))).clicked()
         || (enter && destination.is_some())
     {
@@ -36,4 +35,25 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut GoTo) -> Outcom
         }
     }
     outcome
+}
+
+/// The one-based image number typed as `text` when it names one of `len` images.
+fn image_number(text: &str, len: usize) -> Option<usize> {
+    text.trim().parse::<usize>().ok().filter(|n| *n >= 1 && *n <= len)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn image_number_accepts_only_numbers_in_the_folder() {
+        assert_eq!(image_number(" 3 ", 5), Some(3));
+        assert_eq!(image_number("1", 1), Some(1));
+        assert_eq!(image_number("5", 5), Some(5));
+        for text in ["0", "6", "", "-1", "2.0", "x"] {
+            assert_eq!(image_number(text, 5), None);
+        }
+        assert_eq!(image_number("1", 0), None);
+    }
 }
