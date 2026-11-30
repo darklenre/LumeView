@@ -1,0 +1,201 @@
+use crate::{backend, i18n::t, preferences};
+use eframe::egui;
+use image::RgbaImage;
+
+pub struct Dialog {
+    original: (u32, u32),
+    width: String,
+    height: String,
+    relative: bool,
+    anchor: [usize; 2],
+    transparent: bool,
+    color: [u8; 3],
+}
+
+pub struct Change {
+    size: (u32, u32),
+    anchor: [usize; 2],
+    fill: [u8; 4],
+}
+
+impl Dialog {
+    pub fn new(original: (u32, u32)) -> Self {
+        Self {
+            original,
+            width: original.0.to_string(),
+            height: original.1.to_string(),
+            relative: false,
+            anchor: [1, 1],
+            transparent: true,
+            color: [255; 3],
+        }
+    }
+
+    pub fn ui(&mut self, ui: &mut egui::Ui) -> Option<Change> {
+        ui.set_width(380.0);
+        let (width, height) = self.original;
+        ui.label(format!("{} · {width} × {height} px", t("Tamanho atual")));
+
+        let previous = self.dimensions().unwrap_or(self.original);
+        if ui.checkbox(&mut self.relative, t("Relativo ao tamanho atual")).changed() {
+            let base = if self.relative { self.original } else { (0, 0) };
+            self.width = (i64::from(previous.0) - i64::from(base.0)).to_string();
+            self.height = (i64::from(previous.1) - i64::from(base.1)).to_string();
+        }
+        ui.horizontal(|ui| {
+            ui.label(t("Largura"));
+            ui.add(egui::TextEdit::singleline(&mut self.width).desired_width(64.0));
+            ui.label(t("Altura"));
+            ui.add(egui::TextEdit::singleline(&mut self.height).desired_width(64.0));
+            ui.label("px");
+        });
+
+        ui.separator();
+        ui.label(t("Âncora"));
+        egui::Grid::new("canvas_size_anchor").show(ui, |ui| {
+            let columns = ["Esquerda", "Centro", "Direita"];
+            let rows = ["Topo", "Meio", "Embaixo"];
+            let symbols = [['↖', '↑', '↗'], ['←', '•', '→'], ['↙', '↓', '↘']];
+            for (y, row) in rows.into_iter().enumerate() {
+                for (x, column) in columns.into_iter().enumerate() {
+                    let position = format!("{} · {}", t(row), t(column));
+                    let selected = self.anchor == [x, y];
+                    let response = ui.add_sized(
+                        [30.0, 27.0],
+                        egui::Button::new(symbols[y][x].to_string()).selected(selected),
+                    );
+                    response.widget_info(|| {
+                        egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), selected, &position)
+                    });
+                    if response.on_hover_text(position).clicked() {
+                        self.anchor = [x, y];
+                    }
+                }
+                ui.end_row();
+            }
+        });
+
+        let size = self.dimensions();
+        if size.is_some_and(|(w, h)| w > width || h > height) {
+            ui.separator();
+            ui.checkbox(&mut self.transparent, t("Preenchimento transparente"));
+            if !self.transparent {
+                preferences::color_swatch(ui, &t("Cor da borda"), &mut self.color);
+            }
+        }
+        if size.is_some_and(|(w, h)| w < width || h < height) {
+            ui.small(t("As partes fora da nova área serão cortadas."));
+        }
+        if size.is_none() {
+            ui.small(t("Use dimensões de 1 a 30.000 px e até 100 megapixels."));
+        }
+        let size = size.filter(|&size| size != self.original);
+        if ui.add_enabled(size.is_some(), egui::Button::new(t("Aplicar"))).clicked() {
+            let [r, g, b] = self.color;
+            return size.map(|size| Change {
+                size,
+                anchor: self.anchor,
+                fill: if self.transparent { [0; 4] } else { [r, g, b, 255] },
+            });
+        }
+        None
+    }
+
+    fn dimensions(&self) -> Option<(u32, u32)> {
+        let dimension = |text: &str, original: u32| {
+            let value = text.trim().parse::<i64>().ok()?;
+            let base = if self.relative { i64::from(original) } else { 0 };
+            let size = value.checked_add(base)?;
+            (1..=30_000).contains(&size).then_some(size as u32)
+        };
+        let width = dimension(&self.width, self.original.0)?;
+        let height = dimension(&self.height, self.original.1)?;
+        (u64::from(width) * u64::from(height) <= 100_000_000).then_some((width, height))
+    }
+}
+
+impl Change {
+    pub fn apply(self, source: &RgbaImage) -> backend::Result<RgbaImage> {
+        let (width, height) = self.size;
+        let (source_width, source_height) = source.dimensions();
+        let (sx, dx, columns) = overlap(source_width, width, self.anchor[0]);
+        let (sy, dy, rows) = overlap(source_height, height, self.anchor[1]);
+        let len = width as usize * height as usize * 4;
+        let mut data = Vec::new();
+        data.try_reserve_exact(len)
+            .map_err(|_| "Não foi possível alocar memória para a nova área.")?;
+        data.resize(len, 0);
+        if self.fill != [0; 4] {
+            for pixel in data.chunks_exact_mut(4) {
+                pixel.copy_from_slice(&self.fill);
+            }
+        }
+        let source_stride = source_width as usize * 4;
+        let dest_stride = width as usize * 4;
+        let row_bytes = columns * 4;
+        for row in 0..rows {
+            let src = (sy + row) * source_stride + sx * 4;
+            let dst = (dy + row) * dest_stride + dx * 4;
+            data[dst..dst + row_bytes].copy_from_slice(&source.as_raw()[src..src + row_bytes]);
+        }
+        Ok(RgbaImage::from_raw(width, height, data).expect("canvas buffer matches its dimensions"))
+    }
+}
+
+fn overlap(source: u32, dest: u32, anchor: usize) -> (usize, usize, usize) {
+    let gap = source.abs_diff(dest) as usize;
+    let offset = match anchor {
+        0 => 0,
+        1 => gap / 2,
+        _ => gap,
+    };
+    let (src, dst) = if source > dest { (offset, 0) } else { (0, offset) };
+    (src, dst, source.min(dest) as usize)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::Rgba;
+
+    #[test]
+    fn grows_and_crops_on_independent_axes_without_compositing_pixels() {
+        let source = RgbaImage::from_fn(2, 3, |x, y| Rgba([x as u8, y as u8, 42, 0]));
+        let result = Change {
+            size: (4, 2),
+            anchor: [2, 2],
+            fill: [100, 50, 20, 255],
+        }
+        .apply(&source)
+        .unwrap();
+        assert_eq!(result.dimensions(), (4, 2));
+        assert_eq!(result.get_pixel(1, 0).0, [100, 50, 20, 255]);
+        assert_eq!(result.get_pixel(2, 0), source.get_pixel(0, 1));
+        assert_eq!(result.get_pixel(3, 1), source.get_pixel(1, 2));
+    }
+
+    #[test]
+    fn centered_growth_keeps_pixels_and_leaves_transparent_padding() {
+        let pixel = Rgba([10, 20, 30, 128]);
+        let source = RgbaImage::from_pixel(1, 1, pixel);
+        let result = Change { size: (4, 3), anchor: [1, 1], fill: [0; 4] }
+            .apply(&source)
+            .unwrap();
+        assert_eq!(*result.get_pixel(1, 1), pixel);
+        assert_eq!(result.pixels().filter(|pixel| pixel[3] == 0).count(), 11);
+    }
+
+    #[test]
+    fn relative_sizes_are_validated_before_allocation() {
+        let mut dialog = Dialog::new((10, 20));
+        dialog.relative = true;
+        dialog.width = "+5".into();
+        dialog.height = "-10".into();
+        assert_eq!(dialog.dimensions(), Some((15, 10)));
+        dialog.height = "-20".into();
+        assert_eq!(dialog.dimensions(), None);
+        dialog.width = "10000".into();
+        dialog.height = "10000".into();
+        assert_eq!(dialog.dimensions(), None);
+    }
+}

@@ -78,6 +78,15 @@ fn english(text: &str) -> String {
     let text = text.trim_end_matches("...").trim_end_matches('…');
     let pairs = [
         ("Cor", "Color"),
+        ("Tamanho da tela", "Canvas Size"),
+        ("Tamanho atual", "Current size"),
+        ("Relativo ao tamanho atual", "Relative to current size"),
+        ("Âncora", "Anchor"),
+        ("Preenchimento transparente", "Transparent fill"),
+        ("Cor da borda", "Border color"),
+        ("As partes fora da nova área serão cortadas.", "Areas outside the new canvas will be cropped."),
+        ("Use dimensões de 1 a 30.000 px e até 100 megapixels.", "Use dimensions from 1 to 30,000 px and up to 100 megapixels."),
+        ("Não foi possível alocar memória para a nova área.", "Could not allocate memory for the new canvas."),
         ("Espessura", "Thickness"),
         ("Contorno", "Outline"),
         ("Preenchimento", "Fill"),

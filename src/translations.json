@@ -1,4 +1,13 @@
 {
+  "Canvas Size": ["Tamaño del lienzo", "Taille de la zone de travail"],
+  "Current size": ["Tamaño actual", "Taille actuelle"],
+  "Relative to current size": ["Relativo al tamaño actual", "Relatif à la taille actuelle"],
+  "Anchor": ["Ancla", "Ancrage"],
+  "Transparent fill": ["Relleno transparente", "Remplissage transparent"],
+  "Border color": ["Color del borde", "Couleur de la bordure"],
+  "Areas outside the new canvas will be cropped.": ["Se recortarán las zonas fuera del nuevo lienzo.", "Les zones en dehors de la nouvelle zone de travail seront rognées."],
+  "Use dimensions from 1 to 30,000 px and up to 100 megapixels.": ["Usa dimensiones de 1 a 30 000 px y hasta 100 megapíxeles.", "Utilisez des dimensions de 1 à 30 000 px et jusqu’à 100 mégapixels."],
+  "Could not allocate memory for the new canvas.": ["No se pudo reservar memoria para el nuevo lienzo.", "Impossible d’allouer de la mémoire pour la nouvelle zone de travail."],
   "Preserve metadata": ["Conservar metadatos", "Conserver les métadonnées"],
   "Metadata exceeds the JPEG EXIF limit. Choose another format.": ["Los metadatos superan el límite EXIF de JPEG. Elige otro formato.", "Les métadonnées dépassent la limite EXIF du JPEG. Choisissez un autre format."],
   "Lossless (WebP / JPEG XL)": ["Sin pérdida (WebP / JPEG XL)", "Sans perte (WebP / JPEG XL)"],

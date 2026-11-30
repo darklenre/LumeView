@@ -8,6 +8,7 @@ mod effects;
 mod editor;
 mod dialog_art;
 mod batch;
+mod canvas_size;
 mod animation;
 mod keymap;
 mod comic;
@@ -246,6 +247,7 @@ enum Dialog {
     },
     Rename(String, String, bool),
     Resize(String, String, bool),
+    CanvasSize(canvas_size::Dialog),
     Delete {
         permanent: bool,
         cancel_selected: bool,
@@ -1042,14 +1044,21 @@ impl App {
         self.selection = if self.selection == Some(entire) { None } else { Some(entire) };
     }
     fn apply_effect(&mut self, ctx: &egui::Context, effect: effects::Effect) {
+        self.start_pixel_edit(ctx, move |source| Ok(effects::apply(source, effect)));
+    }
+    fn start_pixel_edit(
+        &mut self,
+        ctx: &egui::Context,
+        edit: impl FnOnce(&RgbaImage) -> backend::Result<RgbaImage> + Send + 'static,
+    ) {
         if self.busy { return; }
         let Some(source) = self.image.clone() else { return; };
         self.busy = true;
         let tx = self.tx.clone();
         let context = ctx.clone();
         std::thread::spawn(move || {
-            let pixels = effects::apply(&source, effect);
-            let _ = tx.send(Message::Painted(source, Ok(pixels)));
+            let result = edit(&source);
+            let _ = tx.send(Message::Painted(source, result));
             context.request_repaint();
         });
     }
@@ -1082,7 +1091,11 @@ impl App {
         }
     }
     fn commit_paint(&mut self, ctx: &egui::Context, pixels:RgbaImage) {
+        let dimensions = pixels.dimensions();
         if let Some(old)=self.image.replace(Arc::new(pixels)) {
+            if old.dimensions() != dimensions {
+                self.pan = Vec2::ZERO;
+            }
             self.history.push((old,self.dirty));
             while self.history.len()>1 && (self.history.len()>8 || self.history.iter().map(|(im,_)|im.as_raw().len()).sum::<usize>()>256*1024*1024) {self.history.remove(0);}
         }
@@ -2129,11 +2142,12 @@ impl App {
                                         self.crop_choices(ui, true);
                                     });
                                 });
-                                if item(ui, "Aplicar recorte", "Enter / Ctrl+Y") {
-                                    self.apply_crop(ctx);
-                                }
-                                ui.add_enabled_ui(self.selection.is_some(), |ui| {
-                                    if item(ui, "Inverter proporção", "") {
+                                let crop_active = self.selection.is_some();
+                                ui.add_enabled_ui(crop_active && !self.busy && !self.fullscreen, |ui| {
+                                    if item(ui, "Aplicar recorte", "Enter / Ctrl+Y") {
+                                        self.apply_crop(ctx);
+                                    }
+                                    if crop_active && item(ui, "Inverter proporção", "") {
                                         self.invert_crop_ratio();
                                     }
                                 });
@@ -2191,6 +2205,11 @@ impl App {
                                     let (w, h) = self.dimensions();
                                     self.dialog = Some(Dialog::Resize(w.to_string(), h.to_string(), true));
                                 }
+                                ui.add_enabled_ui(self.image.is_some() && !self.busy && self.loading.is_none(), |ui| {
+                                    if item(ui, "Tamanho da tela", "") {
+                                        self.dialog = Some(Dialog::CanvasSize(canvas_size::Dialog::new(self.dimensions())));
+                                    }
+                                });
                             });
                             ui.menu_button(t("Exibir"), |ui| {
                                 if self.animation.is_some() { if ui.checkbox(&mut self.animation_paused,t("Pausar animação GIF")).changed() {self.animation_loops=0;} }
@@ -2855,6 +2874,7 @@ impl App {
             Dialog::Rename(..) => "Renomear arquivo",
             Dialog::ManualRatio { .. } => "Proporção manual",
             Dialog::Resize(..) => "Redimensionar",
+            Dialog::CanvasSize(_) => "Tamanho da tela",
             Dialog::Delete { .. } => "Excluir arquivo",
             Dialog::Help => "LumeView · Atalhos",
             Dialog::About => "Sobre o LumeView",
@@ -3030,6 +3050,12 @@ impl App {
                     if ui.add_enabled(dimensions.is_some(),egui::Button::new(t("Aplicar"))).clicked() {
                         if let Some((w,h))=dimensions { if w as u64*h as u64>100_000_000 { self.fail("Limite desta versão: 100 megapixels."); }
                         else { self.edit(ctx,|im|image::imageops::resize(im,w,h,image::imageops::FilterType::Lanczos3));keep=false; } }
+                    }
+                },
+                Dialog::CanvasSize(canvas) => {
+                    if let Some(change) = canvas.ui(ui) {
+                        self.start_pixel_edit(ctx, move |source| change.apply(source));
+                        keep = false;
                     }
                 },
                 Dialog::Delete { permanent, cancel_selected }=>{
@@ -3377,7 +3403,7 @@ impl App {
             } else {content(ui);}
             if !matches!(dialog,Dialog::Saving { .. }|Dialog::Delete { .. }|Dialog::FolderEnd { .. }|Dialog::Unsaved { .. }){
                 ui.add_space(4.0);ui.separator();
-                let label=if matches!(dialog,Dialog::Effect(..)|Dialog::Rename(..)|Dialog::Resize(..)|Dialog::ManualRatio{..}|Dialog::SaveOriginal(_)|Dialog::SaveAs{..}|Dialog::Batch{..}){"Cancelar"}else{"Fechar"};
+                let label=if matches!(dialog,Dialog::Effect(..)|Dialog::Rename(..)|Dialog::Resize(..)|Dialog::CanvasSize(_)|Dialog::ManualRatio{..}|Dialog::SaveOriginal(_)|Dialog::SaveAs{..}|Dialog::Batch{..}){"Cancelar"}else{"Fechar"};
                 if ui.button(t(label)).clicked(){keep=false;}
             }
             ui.add_space(4.0);
@@ -3632,7 +3658,7 @@ impl eframe::App for App {
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.busy
                 && !self.editor.pending()
-                && !matches!(self.dialog, Some(Dialog::Delete { .. }))
+                && !matches!(self.dialog, Some(Dialog::Delete { .. } | Dialog::CanvasSize(_)))
             {
                 self.open(p);
             }

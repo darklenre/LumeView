@@ -18,7 +18,7 @@ See the [manual installation instructions](docs/manual-installation.md).
 
 - Fast folder navigation, animated GIF playback and support for common image formats, SVG and CBZ comics.
 - Fullscreen viewing, slideshows, seven zoom modes and cursor-centered zoom.
-- Wallpaper cropping with preset or custom aspect ratios, plus lossless JPEG cropping and rotation.
+- Wallpaper cropping with preset or custom aspect ratios, anchored canvas resizing, and lossless JPEG cropping and rotation.
 - Basic editing in Paint dialog: brush, fill, clone stamp, spot healing, Remove, shapes, arrows and floating text, with undo/redo.
 - Image effects and adjustments, including black and white, sepia, brightness, contrast and saturation.
 - Batch resizing, conversion and renaming; horizontal or vertical panorama creation.
