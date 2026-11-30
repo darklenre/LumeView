@@ -45,8 +45,11 @@ pub fn to_rgba(image: DynamicImage) -> RgbaImage {
     let row = width as usize;
     let mut out = vec![0; source.len() / 3 * 4];
     in_bands(&mut out, row * 4, |rows, band| {
-        for (from, to) in
-            source[rows.start * row * 3..rows.end * row * 3].chunks_exact(3).zip(band.chunks_exact_mut(4))
+        for (from, to) in source[rows.start * row * 3..rows.end * row * 3]
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .zip(band.as_chunks_mut::<4>().0)
         {
             to[..3].copy_from_slice(from);
             to[3] = 255;
@@ -83,7 +86,7 @@ pub fn orient(image: RgbaImage, orientation: Orientation) -> RgbaImage {
     let mut out = vec![0; pixels.len()];
     in_bands(&mut out, out_w as usize * 4, |rows, band| {
         for (y, row) in rows.zip(band.chunks_exact_mut(out_w as usize * 4)) {
-            for (x, to) in row.chunks_exact_mut(4).enumerate() {
+            for (x, to) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                 let (sx, sy) = source(x, y, w, h);
                 let at = (sy * w + sx) * 4;
                 to.copy_from_slice(&pixels[at..at + 4]);
@@ -117,7 +120,7 @@ pub fn color_image(image: &RgbaImage) -> (egui::ColorImage, bool) {
     let mut converted = vec![egui::Color32::TRANSPARENT; source.len() / 4];
     let translucent = in_bands(&mut converted, row, |rows, band| {
         let mut translucent = false;
-        for (p, out) in source[rows.start * row * 4..rows.end * row * 4].chunks_exact(4).zip(band) {
+        for (p, out) in source[rows.start * row * 4..rows.end * row * 4].as_chunks::<4>().0.iter().zip(band) {
             translucent |= p[3] < 255;
             *out = egui::Color32::from_rgba_unmultiplied(p[0], p[1], p[2], p[3]);
         }
@@ -134,7 +137,7 @@ pub fn thumbnail(image: &RgbaImage, width: u32, height: u32) -> (RgbaImage, bool
     let (source_w, source_h) = image.dimensions();
     let translucent = |rows: Range<usize>| {
         let row = source_w as usize * 4;
-        image.as_raw()[rows.start * row..rows.end * row].chunks_exact(4).any(|p| p[3] < 255)
+        image.as_raw()[rows.start * row..rows.end * row].as_chunks::<4>().0.iter().any(|p| p[3] < 255)
     };
     if source_h < height {
         let small = image::imageops::thumbnail(image, width, height);
