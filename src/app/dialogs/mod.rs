@@ -2,6 +2,7 @@
 
 mod about;
 mod batch;
+mod canvas_size;
 mod confirmations;
 mod dependencies;
 mod effect;
@@ -53,6 +54,7 @@ pub(crate) enum Dialog {
     FolderEnd { selected: usize },
     Rename(Rename),
     Resize(Resize),
+    CanvasSize(crate::canvas_size::Dialog),
     Delete(Delete),
     Help,
     About,
@@ -85,6 +87,7 @@ impl Dialog {
             Dialog::Rename(..) => "Renomear arquivo",
             Dialog::ManualRatio(..) => "Proporção manual",
             Dialog::Resize(..) => "Redimensionar",
+            Dialog::CanvasSize(..) => "Tamanho da tela",
             Dialog::Delete(..) => "Excluir arquivo",
             Dialog::Help => "LumeView · Atalhos",
             Dialog::About => "Sobre o LumeView",
@@ -190,6 +193,7 @@ impl App {
                         | Dialog::Delete(..)
                         | Dialog::FolderEnd { .. }
                         | Dialog::Unsaved(..)
+                        | Dialog::CanvasSize(..)
                 ) {
                     ui.add_space(4.0);
                     ui.separator();
@@ -255,6 +259,7 @@ fn show_content(
         Dialog::ManualRatio(state) => manual_ratio::show(app, ui, state),
         Dialog::Effect(adjustment) => effect::show(app, ui, adjustment),
         Dialog::Resize(state) => resize::show(app, ui, state),
+        Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),
         Dialog::SaveAs(state) => save_as::show(app, ui, state),

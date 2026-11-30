@@ -1,6 +1,6 @@
 //! The interface language and the translation of interface text. Text is written in Portuguese;
-//! `translations.json` maps each Portuguese text to its English, Spanish, French and Italian
-//! versions.
+//! `translations.json` maps each Portuguese text to its English, Spanish, French, German, Italian
+//! and Japanese versions.
 
 use std::{cell::Cell, collections::HashMap, sync::OnceLock};
 
@@ -11,7 +11,9 @@ pub enum Language {
     English,
     Spanish,
     French,
+    German,
     Italian,
+    Japanese,
 }
 
 thread_local! { static LANGUAGE: Cell<Language> = const { Cell::new(Language::Portuguese) }; }
@@ -24,7 +26,9 @@ fn language_for_locale(locale: &str) -> Language {
         "pt" => Language::Portuguese,
         "es" => Language::Spanish,
         "fr" => Language::French,
+        "de" => Language::German,
         "it" => Language::Italian,
+        "ja" => Language::Japanese,
         _ => Language::English,
     }
 }
@@ -44,7 +48,10 @@ mod locale_tests {
         assert!(language_for_locale("es-MX") == Language::Spanish);
         assert!(language_for_locale("fr-CA") == Language::French);
         assert!(language_for_locale("en-US") == Language::English);
-        assert!(language_for_locale("ja-JP") == Language::English);
+        assert!(language_for_locale("ja-JP") == Language::Japanese);
+        assert!(language_for_locale("de_AT") == Language::German);
+        assert!(language_for_locale("de-DE") == Language::German);
+        assert!(language_for_locale("nl-NL") == Language::English);
         assert!(language_for_locale("it_IT.UTF-8") == Language::Italian);
         assert!(language_for_locale("it-CH") == Language::Italian);
         assert!(language_for_locale("pt_BR.UTF-8") == Language::Portuguese);
@@ -58,7 +65,9 @@ struct Entry {
     en: String,
     es: String,
     fr: String,
+    de: String,
     it: String,
+    ja: String,
 }
 
 /// `translations.json`, parsed on first use.
@@ -75,7 +84,9 @@ fn translate(source: &str, language: Language) -> Option<&str> {
         Language::English => &entry.en,
         Language::Spanish => &entry.es,
         Language::French => &entry.fr,
+        Language::German => &entry.de,
         Language::Italian => &entry.it,
+        Language::Japanese => &entry.ja,
     })
 }
 
@@ -95,12 +106,14 @@ pub fn t(text: &str) -> String {
 fn template(text: &str, language: Language) -> String {
     let part = |source| translate(source, language).unwrap_or(source);
     if let Some(rest) = text.strip_prefix("Exportar ") {
-        // "Exportar WebP (Qld 80%)", "Exportar PNG (sem perdas)"
-        return format!(
-            "{} {}",
-            part("Exportar"),
-            rest.replace("Qld", part("Qld")).replace("sem perdas", part("sem perdas"))
-        );
+        // "Exportar WebP (Qld 80%)", "Exportar PNG (sem perdas)"; German and Japanese put the verb
+        // after its object.
+        let rest = rest.replace("Qld", part("Qld")).replace("sem perdas", part("sem perdas"));
+        return match language {
+            Language::German => format!("{rest} exportieren"),
+            Language::Japanese => format!("{rest}を書き出し"),
+            _ => format!("{} {rest}", part("Exportar")),
+        };
     }
     if let Some(rest) = text.strip_prefix("Imagem salva: ") {
         // The notice after a lossless crop or rotation: "Imagem salva: photo_crop.jpg"
@@ -160,6 +173,18 @@ mod tests {
         assert_eq!(t("Abrir imagem"), "Apri immagine");
         let saved = serde_json::to_string(&Language::Italian).unwrap();
         assert!(serde_json::from_str::<Language>(&saved).unwrap() == Language::Italian);
+        set_language(Language::German);
+        assert_eq!(t("Arquivo"), "Datei");
+        assert_eq!(t("Tamanho da tela"), "Leinwandgröße");
+        assert_eq!(t("Exportar WebP (Qld 80%)"), "WebP (Qual. 80%) exportieren");
+        set_language(Language::Japanese);
+        assert_eq!(t("Arquivo"), "ファイル");
+        assert_eq!(t("Tamanho da tela"), "カンバスサイズ");
+        assert_eq!(t("Exportar WebP (Qld 80%)"), "WebP (品質 80%)を書き出し");
+        for language in [Language::German, Language::Japanese] {
+            let saved = serde_json::to_string(&language).unwrap();
+            assert!(serde_json::from_str::<Language>(&saved).unwrap() == language);
+        }
         set_language(Language::Portuguese);
         assert_eq!(t("Arquivo"), "Arquivo");
     }
@@ -213,7 +238,9 @@ mod tests {
                 ("en", Language::English),
                 ("es", Language::Spanish),
                 ("fr", Language::French),
+                ("de", Language::German),
                 ("it", Language::Italian),
+                ("ja", Language::Japanese),
             ] {
                 set_language(language);
                 let actual = t(source);
@@ -339,11 +366,11 @@ mod tests {
 
     /// Every interface text found in `src/` (this module aside, whose tests pass sample text to
     /// `t()`), the labels of the remappable shortcuts and the F1 rows are translated into all
-    /// four languages, or listed in [`SAME_IN_EVERY_LANGUAGE`].
+    /// languages, or listed in [`SAME_IN_EVERY_LANGUAGE`].
     #[test]
     fn every_ui_string_has_all_languages() {
         for (source, entry) in table() {
-            for text in [&entry.en, &entry.es, &entry.fr, &entry.it] {
+            for text in [&entry.en, &entry.es, &entry.fr, &entry.de, &entry.it, &entry.ja] {
                 assert!(!text.is_empty(), "{source:?} has an empty translation");
             }
         }
@@ -376,14 +403,20 @@ mod tests {
                 continue;
             }
             let source = text.trim_end_matches("...").trim_end_matches('…');
-            let versions: Vec<_> =
-                [Language::English, Language::Spanish, Language::French, Language::Italian]
-                    .into_iter()
-                    .map(|language| {
-                        set_language(language);
-                        t(text)
-                    })
-                    .collect();
+            let versions: Vec<_> = [
+                Language::English,
+                Language::Spanish,
+                Language::French,
+                Language::German,
+                Language::Italian,
+                Language::Japanese,
+            ]
+            .into_iter()
+            .map(|language| {
+                set_language(language);
+                t(text)
+            })
+            .collect();
             if versions.iter().any(String::is_empty) || versions.iter().all(|version| version == source) {
                 untranslated.push(text.as_str());
             }

@@ -27,7 +27,10 @@ impl Options {
                         "pt" => 1,
                         "es" => 2,
                         "fr" => 3,
-                        _ => return Err("Supported languages: en, pt, es, fr.".into()),
+                        "de" => 4,
+                        "ja" => 5,
+                        "it" => 6,
+                        _ => return Err("Supported languages: en, pt, es, fr, de, ja, it.".into()),
                     };
                 }
                 _ => return Err(format!("Unknown argument: {arg}")),
@@ -159,6 +162,9 @@ mod installer {
             "Instalar o LumeView para este usuário?\n\nCria um atalho e registra Abrir com. Seus aplicativos padrão não serão alterados.",
             "¿Instalar LumeView para este usuario?\n\nCrea un acceso directo y registra Abrir con. No cambia las aplicaciones predeterminadas.",
             "Installer LumeView pour cet utilisateur ?\n\nCrée un raccourci et ajoute Ouvrir avec. Les applications par défaut restent inchangées.",
+            "LumeView für dieses Benutzerkonto installieren?\n\nErstellt eine Verknüpfung und fügt LumeView zu „Öffnen mit“ hinzu. Die Standard-Apps bleiben unverändert.",
+            "このユーザーにLumeViewをインストールしますか？\n\nショートカットを作成し、LumeViewを「プログラムから開く」に追加します。既定のアプリは変更されません。",
+            "Installare LumeView per questo utente?\n\nCrea un collegamento e aggiunge LumeView ad Apri con. Le app predefinite non vengono modificate.",
         ];
         if !options.silent && message(prompts[options.language], MB_YESNO | MB_ICONINFORMATION) != IDYES {
             return 1602;
@@ -171,6 +177,9 @@ mod installer {
                         "LumeView instalado com sucesso.",
                         "LumeView instalado correctamente.",
                         "LumeView installé avec succès.",
+                        "LumeView wurde erfolgreich installiert.",
+                        "LumeViewをインストールしました。",
+                        "LumeView è stato installato.",
                     ];
                     message(completed[options.language], MB_ICONINFORMATION);
                 }
@@ -183,6 +192,9 @@ mod installer {
                         "Falha na instalação",
                         "Error de instalación",
                         "Échec de l’installation",
+                        "Installation fehlgeschlagen",
+                        "インストールに失敗しました",
+                        "Installazione non riuscita",
                     ];
                     message(&format!("{} ({code}):\n{error}", failed[options.language]), MB_ICONERROR);
                 }
@@ -212,6 +224,9 @@ mod tests {
             assert_eq!(options.language, 3);
         }
         assert!(Options::parse(["--lang=xx".into()].into_iter()).is_err());
+        assert_eq!(Options::parse(["--lang=de".into()].into_iter()).unwrap().language, 4);
+        assert_eq!(Options::parse(["--lang=ja".into()].into_iter()).unwrap().language, 5);
+        assert_eq!(Options::parse(["--lang=it".into()].into_iter()).unwrap().language, 6);
         assert!(Options::parse(["--stage-only".into()].into_iter()).is_err());
         assert!(Options::parse(["/invalid".into()].into_iter()).is_err());
         let options =

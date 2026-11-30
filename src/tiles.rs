@@ -26,6 +26,15 @@ struct Ready {
     key: Key,
     image: egui::ColorImage,
 }
+/// Where the tiled image is drawn on the canvas.
+#[derive(Clone, Copy)]
+pub(crate) struct TilePlacement {
+    /// The unrotated image rectangle that `rotation` maps onto the screen.
+    pub(crate) shown: Rect,
+    /// The canvas area to cover.
+    pub(crate) view: Rect,
+    pub(crate) rotation: crate::view_rotation::Rotation,
+}
 #[derive(Default)]
 pub struct Renderer {
     generation: Arc<AtomicU64>,
@@ -81,17 +90,17 @@ impl Renderer {
         self.worker = Some(tx);
         self.ready = Some(ready);
     }
-    #[allow(clippy::too_many_arguments)]
-    pub fn draw(
+    /// Paints the visible tiles of `image`, and the matching part of `preview` where a tile is not
+    /// prepared yet.
+    pub(crate) fn draw(
         &mut self,
         ctx: &egui::Context,
         painter: &egui::Painter,
         image: Arc<RgbaImage>,
-        shown: Rect,
-        view: Rect,
         preview: egui::TextureId,
-        rotation: crate::view_rotation::Rotation,
+        placement: &TilePlacement,
     ) {
+        let TilePlacement { shown, view, rotation } = *placement;
         let view = rotation.inverse().rect(view, shown.center());
         self.start();
         let generation = self.generation.load(Ordering::Relaxed);

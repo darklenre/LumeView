@@ -127,6 +127,13 @@ pub fn native_save_dialog(
 }
 
 /// Whether [`pause_key_down`] can report the Pause key.
+/// Installed memory in bytes, from `/proc/meminfo`; `None` where it is not available.
+pub fn total_memory() -> Option<u64> {
+    let info = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let kib = info.lines().find_map(|line| line.strip_prefix("MemTotal:"))?.trim().strip_suffix("kB")?;
+    kib.trim().parse::<u64>().ok().map(|kib| kib * 1024)
+}
+
 pub const PAUSE_KEY_AVAILABLE: bool = false;
 
 /// The Pause key is not read outside Windows.

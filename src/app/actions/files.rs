@@ -10,7 +10,9 @@ use crate::{
     backend::{self, Error, Format},
     batch,
     i18n::t,
-    image_details, model, platform, save_dialog, save_metadata,
+    image_details,
+    jobs::Reporter,
+    model, platform, save_dialog, save_metadata,
 };
 use eframe::egui::{self, Vec2};
 use image::RgbaImage;
@@ -120,8 +122,10 @@ impl App {
                 self.document.file_bytes = None;
                 self.document.created = None;
                 self.document.file_undo = None;
-                if !self.document.files.is_empty() {
-                    self.document.index = self.document.index.min(self.document.files.len() - 1);
+                if let Some(index) =
+                    model::index_after_removal(self.document.index, self.document.files.len())
+                {
+                    self.document.index = index;
                     self.request_load(self.document.files[self.document.index].clone());
                 }
             }
@@ -264,82 +268,25 @@ impl App {
             Message::Export(result)
         });
     }
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn start_batch(
-        &mut self,
-        files: Vec<PathBuf>,
-        dest: PathBuf,
-        format: Format,
-        quality: u8,
-        resize: Option<batch::Resize>,
-        naming: Option<batch::Naming>,
-        convert: bool,
-        preserve_ai: bool,
-    ) {
-        if files.is_empty() {
+    /// Runs `job` on a background thread, reporting progress per file.
+    pub(crate) fn start_batch(&mut self, job: BatchJob) {
+        if job.files.is_empty() {
             return;
         }
         self.background.busy = true;
         self.background.saves.begin();
-        self.background.batch_progress = Some((0, files.len()));
+        self.background.batch_progress = Some((0, job.files.len()));
         let reporter = self.background.jobs.sender();
         let cancel = Arc::new(AtomicBool::new(false));
         self.background.batch_cancel = Some(cancel.clone());
         self.background.jobs.spawn(move || {
             let mut errors = vec![];
-            let total = files.len();
-            for (n, p) in files.iter().enumerate() {
+            let total = job.files.len();
+            for (n, p) in job.files.iter().enumerate() {
                 if cancel.load(Ordering::Relaxed) {
                     break;
                 }
-                let r = (|| {
-                    if !convert && resize.is_none() {
-                        let naming = naming.as_ref().ok_or(Error::Message("Nome ou numeração inválidos."))?;
-                        let extension = p.extension().unwrap_or_default().to_string_lossy();
-                        let name = naming.filename(n, &extension)?;
-                        let new = batch::rename_file(p, &name)?;
-                        reporter.send(Message::BatchRenamed(p.clone(), new));
-                        return Ok(());
-                    }
-                    let source_extension = p.extension().unwrap_or_default().to_string_lossy();
-                    let extension = if convert { format.ext() } else { source_extension.as_ref() };
-                    let filename = if let Some(naming) = &naming {
-                        naming.filename(n, extension)?
-                    } else {
-                        format!("{}.{}", p.file_stem().unwrap_or_default().to_string_lossy(), extension)
-                    };
-                    let mut target = dest.join(&filename);
-                    let mut count = 1;
-                    while target.exists() {
-                        if naming.is_some() {
-                            return Err(Error::Message(
-                                "O destino já existe. Nenhum arquivo foi substituído.",
-                            ));
-                        }
-                        let stem = Path::new(&filename).file_stem().unwrap_or_default().to_string_lossy();
-                        target = dest.join(format!("{stem}-{count}.{extension}"));
-                        count += 1;
-                    }
-                    let im = backend::load(p)?;
-                    let resized = resize.map(|r| batch::resized(&im.pixels, r)).transpose()?;
-                    if convert {
-                        batch::export_converted(
-                            resized.as_ref().unwrap_or(&im.pixels),
-                            p,
-                            &target,
-                            format,
-                            quality,
-                            preserve_ai,
-                        )
-                    } else {
-                        batch::export_resized_original(
-                            resized.as_ref().unwrap_or(&im.pixels),
-                            p,
-                            &target,
-                            quality,
-                        )
-                    }
-                })();
+                let r = batch_file(&job, n, p, &reporter);
                 if let Err(e) = r {
                     errors.push((p.clone(), e));
                 }
@@ -443,5 +390,110 @@ impl App {
             gap: "0".into(),
             color: [0, 0, 0],
         }));
+    }
+}
+
+/// One run of the batch dialog: what to do with each of `files`.
+pub(crate) struct BatchJob {
+    pub(crate) files: Vec<PathBuf>,
+    /// Output folder.
+    pub(crate) dest: PathBuf,
+    pub(crate) format: Format,
+    pub(crate) quality: u8,
+    pub(crate) resize: Option<batch::Resize>,
+    pub(crate) naming: Option<batch::Naming>,
+    pub(crate) convert: bool,
+    pub(crate) preserve_ai: bool,
+}
+
+/// Renames, or converts and resizes, the `n`th file `p` of `job`.
+fn batch_file(job: &BatchJob, n: usize, p: &Path, reporter: &Reporter<Message>) -> Result<(), Error> {
+    let &BatchJob { ref dest, format, quality, resize, ref naming, convert, preserve_ai, .. } = job;
+    if !convert && resize.is_none() {
+        let naming = naming.as_ref().ok_or(Error::Message("Nome ou numeração inválidos."))?;
+        let extension = p.extension().unwrap_or_default().to_string_lossy();
+        let name = naming.filename(n, &extension)?;
+        let new = batch::rename_file(p, &name)?;
+        reporter.send(Message::BatchRenamed(p.to_path_buf(), new));
+        return Ok(());
+    }
+    let source_extension = p.extension().unwrap_or_default().to_string_lossy();
+    let extension = if convert { format.ext() } else { source_extension.as_ref() };
+    let filename = if let Some(naming) = naming {
+        naming.filename(n, extension)?
+    } else {
+        format!("{}.{}", p.file_stem().unwrap_or_default().to_string_lossy(), extension)
+    };
+    let target = batch_target(dest, &filename, extension, naming.is_some(), Path::exists)?;
+    let im = backend::load(p)?;
+    let resized = resize.map(|r| batch::resized(&im.pixels, r)).transpose()?;
+    if convert {
+        batch::export_converted(
+            resized.as_ref().unwrap_or(&im.pixels),
+            p,
+            &target,
+            format,
+            quality,
+            preserve_ai,
+        )
+    } else {
+        batch::export_resized_original(resized.as_ref().unwrap_or(&im.pixels), p, &target, quality)
+    }
+}
+
+/// The output path for `filename` in `dest` that `exists` reports free. A taken numbered name
+/// (`numbered`) is an error; any other taken name gets `-1`, `-2`, … appended to its stem, with
+/// `extension`.
+fn batch_target(
+    dest: &Path,
+    filename: &str,
+    extension: &str,
+    numbered: bool,
+    exists: impl Fn(&Path) -> bool,
+) -> Result<PathBuf, Error> {
+    let mut target = dest.join(filename);
+    let mut count = 1;
+    while exists(&target) {
+        if numbered {
+            return Err(Error::Message("O destino já existe. Nenhum arquivo foi substituído."));
+        }
+        let stem = Path::new(filename).file_stem().unwrap_or_default().to_string_lossy();
+        target = dest.join(format!("{stem}-{count}.{extension}"));
+        count += 1;
+    }
+    Ok(target)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn taken<'a>(names: &'a [&'a str]) -> impl Fn(&Path) -> bool + 'a {
+        move |p| names.iter().any(|n| p == Path::new("out").join(n))
+    }
+
+    #[test]
+    fn free_batch_name_is_used_as_is() {
+        let target = batch_target(Path::new("out"), "photo.webp", "webp", false, taken(&[])).unwrap();
+        assert_eq!(target, Path::new("out").join("photo.webp"));
+        let target = batch_target(Path::new("out"), "img_001.png", "png", true, taken(&["img_002.png"]));
+        assert_eq!(target.unwrap(), Path::new("out").join("img_001.png"));
+    }
+
+    #[test]
+    fn taken_batch_name_gets_the_first_free_counter() {
+        let names = ["photo.webp", "photo-1.webp", "photo-2.webp"];
+        let target = batch_target(Path::new("out"), "photo.webp", "webp", false, taken(&names)).unwrap();
+        assert_eq!(target, Path::new("out").join("photo-3.webp"));
+        let target =
+            batch_target(Path::new("out"), "archive.tar.gz", "gz", false, taken(&["archive.tar.gz"]))
+                .unwrap();
+        assert_eq!(target, Path::new("out").join("archive.tar-1.gz"));
+    }
+
+    #[test]
+    fn taken_numbered_batch_name_is_never_replaced() {
+        let target = batch_target(Path::new("out"), "img_001.png", "png", true, taken(&["img_001.png"]));
+        assert!(target.is_err());
     }
 }

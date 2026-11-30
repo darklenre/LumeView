@@ -5,4 +5,5 @@ mod files;
 mod navigation;
 mod view;
 
+pub(crate) use files::BatchJob;
 pub(crate) use view::FITS;

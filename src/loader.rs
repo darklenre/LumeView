@@ -12,7 +12,24 @@ use std::{
     time::SystemTime,
 };
 
-const BUDGET: usize = 256 * 1024 * 1024;
+const MAX_ENTRIES: usize = 8;
+const MIB: u64 = 1024 * 1024;
+
+/// Cache size for decoded images: an eighth of the installed memory, between 256 MiB and 2 GiB.
+/// A fixed 256 MiB held one or two 24 MP photos, so neighbours prefetched for them were evicted
+/// before they were shown.
+fn cache_budget(total_memory: Option<u64>) -> usize {
+    total_memory.map_or(256 * MIB, |total| (total / 8).clamp(256 * MIB, 2048 * MIB)) as usize
+}
+
+/// Memory a decoded image will take in the cache, from its header; `None` when the header cannot
+/// be read without decoding (formats handled by ImageMagick, comic pages not yet extracted).
+fn estimated_bytes(path: &Path, limit: u32) -> Option<usize> {
+    let (width, height) =
+        image::ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_dimensions().ok()?;
+    let display = if width > limit || height > limit { limit * limit } else { width * height };
+    Some((width as usize * height as usize + display as usize) * 4)
+}
 static SERIAL: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone, PartialEq, Eq)]
@@ -116,6 +133,7 @@ struct State {
     speculative_keys: Vec<Key>,
     cache: VecDeque<(Key, Arc<Prepared>)>,
     preload: Option<Preload>,
+    budget: usize,
     stopped: bool,
 }
 impl State {
@@ -132,18 +150,34 @@ impl State {
         self.cache.push_back(entry);
         Some(value)
     }
+    /// Eviction rank, lowest kept longest: the selected file, then the prefetched neighbours in
+    /// the order they were requested, then everything else.
+    fn rank(&self, key: &Key) -> usize {
+        if self.target.as_ref().is_some_and(|j| &j.key == key) {
+            0
+        } else {
+            self.speculative_keys.iter().position(|k| k == key).map_or(usize::MAX, |i| i + 1)
+        }
+    }
+    /// Whether an image of `bytes` for `key` fits beside the cached entries that outrank it.
+    fn has_room(&self, key: &Key, bytes: usize) -> bool {
+        let rank = self.rank(key);
+        let kept: usize =
+            self.cache.iter().filter(|(k, _)| self.rank(k) < rank).map(|(_, v)| v.bytes()).sum();
+        kept + bytes <= self.budget
+    }
     fn insert(&mut self, key: Key, value: Arc<Prepared>) {
         self.cache.retain(|(k, _)| k != &key);
         self.cache.push_back((key, value));
         while self.cache.len() > 1
-            && (self.cache.len() > 8 || self.cache.iter().map(|(_, v)| v.bytes()).sum::<usize>() > BUDGET)
+            && (self.cache.len() > MAX_ENTRIES
+                || self.cache.iter().map(|(_, v)| v.bytes()).sum::<usize>() > self.budget)
         {
-            let remove = self
-                .cache
-                .iter()
-                .position(|(k, _)| self.target.as_ref().map(|j| &j.key != k).unwrap_or(true))
-                .unwrap_or(0);
-            self.cache.remove(remove);
+            // The highest rank goes first; among equals the least recently used.
+            let victim = (0..self.cache.len())
+                .max_by_key(|&i| (self.rank(&self.cache[i].0), std::cmp::Reverse(i)))
+                .expect("the cache is not empty");
+            self.cache.remove(victim);
         }
     }
 }
@@ -155,7 +189,8 @@ pub struct Loader {
 }
 impl Loader {
     pub fn new(ctx: egui::Context, preload: Option<Preload>) -> Self {
-        let shared = Arc::new((Mutex::new(State { preload, ..State::default() }), Condvar::new()));
+        let budget = cache_budget(crate::platform::total_memory());
+        let shared = Arc::new((Mutex::new(State { preload, budget, ..State::default() }), Condvar::new()));
         let (tx, ready) = mpsc::channel();
         for foreground in [true, false] {
             let shared = shared.clone();
@@ -190,6 +225,15 @@ impl Loader {
                         state = cv.wait(state).unwrap();
                     }
                 };
+                // A neighbour that cannot stay cached beside the images that outrank it would be
+                // decoded only to be evicted.
+                if !foreground {
+                    if let Some(bytes) = estimated_bytes(&job.key.path, job.key.limit) {
+                        if !shared.0.lock().unwrap().has_room(&job.key, bytes) {
+                            continue;
+                        }
+                    }
+                }
                 let decoded = preload
                     .and_then(|preload| preload.take(&job.key.path))
                     .unwrap_or_else(|| backend::load(&job.key.path));
@@ -250,8 +294,10 @@ impl Loader {
         state.speculative_keys.clear();
         for path in paths {
             let key = Key::new(path, state.revision, self.limit);
+            // In a two-file folder the next and the previous file are the same.
             if state.cache.iter().any(|(k, _)| k == &key)
                 || state.target.as_ref().map(|j| j.key == key).unwrap_or(false)
+                || state.speculative_keys.contains(&key)
             {
                 continue;
             }
@@ -368,5 +414,74 @@ mod tests {
         let decoded = Preload::start(&a).unwrap().take(&a).unwrap().unwrap();
         assert_eq!(decoded.pixels.dimensions(), (3, 2));
         assert!(Preload::start(&a).unwrap().take(&b).is_none());
+    }
+
+    fn sized(pixels: u32) -> Arc<Prepared> {
+        let image = image::RgbaImage::new(pixels, 1);
+        Arc::new(Prepared::new(Loaded { pixels: Arc::new(image), jpeg: None }, 4096))
+    }
+
+    #[test]
+    fn budget_follows_installed_memory() {
+        assert_eq!(cache_budget(None), 256 << 20);
+        assert_eq!(cache_budget(Some(1 << 30)), 256 << 20);
+        assert_eq!(cache_budget(Some(8 << 30)), 1 << 30);
+        assert_eq!(cache_budget(Some(64 << 30)), 2 << 30);
+    }
+
+    #[test]
+    fn eviction_keeps_the_selected_file_and_the_nearest_neighbours() {
+        let key = |name: &str| Key::new(Path::new(name).into(), 0, 4096);
+        let (current, next, previous, after_next) = (key("2.png"), key("3.png"), key("1.png"), key("4.png"));
+        // Each entry takes 800 bytes (pixels plus display copy); room for three.
+        let mut state = State {
+            target: Some(Job { id: 1, key: current.clone() }),
+            speculative_keys: vec![next.clone(), previous.clone(), after_next.clone()],
+            budget: 2400,
+            ..Default::default()
+        };
+        state.insert(current.clone(), sized(100));
+        for neighbour in [&next, &previous] {
+            state.insert(neighbour.clone(), sized(100));
+        }
+        assert!(!state.has_room(&after_next, 800), "would push out a nearer neighbour");
+        state.insert(after_next.clone(), sized(100));
+        assert!(state.has_room(&next, 800));
+        let kept: Vec<_> = state.cache.iter().map(|(k, _)| k.path.clone()).collect();
+        assert_eq!(kept, [current.path, next.path, previous.path]);
+    }
+
+    #[test]
+    fn images_no_longer_wanted_are_evicted_before_neighbours() {
+        let key = |name: &str| Key::new(Path::new(name).into(), 0, 4096);
+        let (old, current, next) = (key("old.png"), key("a.png"), key("b.png"));
+        let mut state = State { budget: 1600, ..Default::default() };
+        state.insert(old.clone(), sized(100));
+        state.target = Some(Job { id: 1, key: current.clone() });
+        state.speculative_keys = vec![next.clone()];
+        state.insert(current.clone(), sized(100));
+        state.insert(next.clone(), sized(100));
+        let kept: Vec<_> = state.cache.iter().map(|(k, _)| k.path.clone()).collect();
+        assert_eq!(kept, [current.path, next.path]);
+    }
+
+    #[test]
+    fn header_estimate_counts_pixels_and_display_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("wide.png");
+        image::RgbaImage::new(300, 20).save(&file).unwrap();
+        assert_eq!(estimated_bytes(&file, 4096), Some(2 * 300 * 20 * 4));
+        assert_eq!(estimated_bytes(&file, 100), Some((300 * 20 + 100 * 100) * 4));
+        assert_eq!(estimated_bytes(&dir.path().join("missing.png"), 4096), None);
+    }
+
+    #[test]
+    fn a_neighbour_is_queued_once() {
+        let mut loader = Loader::new(egui::Context::default(), None);
+        loader.cancel();
+        loader.prefetch(vec!["b.png".into(), "b.png".into(), "c.png".into()]);
+        let state = loader.shared.0.lock().unwrap();
+        let queued: Vec<_> = state.speculative_keys.iter().map(|k| k.path.clone()).collect();
+        assert_eq!(queued, [PathBuf::from("b.png"), PathBuf::from("c.png")]);
     }
 }

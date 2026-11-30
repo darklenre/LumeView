@@ -99,6 +99,16 @@ pub fn apply_published_mode(dest: &Path, replaced: Option<std::fs::Permissions>)
 }
 
 /// Whether [`pause_key_down`] can report the Pause key.
+/// Installed memory in bytes.
+pub fn total_memory() -> Option<u64> {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    // SAFETY: MEMORYSTATUSEX is plain data, valid when zeroed; the call needs only its size set.
+    let mut status: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+    status.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+    // SAFETY: `status` is a valid, writable MEMORYSTATUSEX.
+    (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some(status.ullTotalPhys)
+}
+
 pub const PAUSE_KEY_AVAILABLE: bool = true;
 
 /// Whether the Pause key is held, read from the keyboard state because egui has no Pause key.

@@ -1,4 +1,5 @@
 //! Incremental swept-disk mask; opacity is applied once when drawing the preview.
+use crate::editor::ImagePlacement;
 use eframe::egui::{self, Color32, Pos2, Rect, Vec2};
 use image::RgbaImage;
 use std::collections::{HashMap, HashSet};
@@ -81,19 +82,16 @@ impl Preview {
         self.processed = path.len();
         dirty
     }
-    #[allow(clippy::too_many_arguments)]
-    pub fn paint(
+    pub(crate) fn paint(
         &mut self,
         ctx: &egui::Context,
         painter: &egui::Painter,
         path: &[[f32; 2]],
         diameter: f32,
         dimensions: (u32, u32),
-        source: Rect,
-        shown: Rect,
-        scale: Vec2,
-        rotation: crate::view_rotation::Rotation,
+        placement: &ImagePlacement,
     ) {
+        let &ImagePlacement { shown, source_rect: source, scale, rotation } = placement;
         for key in self.update_mask(path, diameter, dimensions) {
             let tile = self.tiles.get_mut(&key).unwrap();
             let image = egui::ColorImage::from_rgba_unmultiplied(

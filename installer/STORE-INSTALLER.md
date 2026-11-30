@@ -1,10 +1,10 @@
-# LumeView installer 0.38.11
+# LumeView installer 0.38.15
 
 Microsoft Store EXE installer parameters: `/S`
 
 Do not select the option stating that no silent switches are required.
-Architecture: x64. Application languages: English, Portuguese, Spanish, French.
-Interactive installer language: `--lang=en`, `--lang=pt`, `--lang=es`, `--lang=fr` (English by default).
+Architecture: x64. Application languages: English, Portuguese, Spanish, French, German, Italian, Japanese.
+Interactive installer language: `--lang=en`, `--lang=pt`, `--lang=es`, `--lang=fr`, `--lang=de`, `--lang=ja`, `--lang=it` (English by default).
 
 ## Exit codes
 

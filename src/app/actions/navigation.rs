@@ -169,15 +169,11 @@ impl App {
                 self.document.texture_cache.pop_front();
             }
         }
-        let len = self.document.files.len();
-        if len > 1 {
-            let mut paths = vec![
-                self.document.files[(self.document.index + 1) % len].clone(),
-                self.document.files[(self.document.index + len - 1) % len].clone(),
-            ];
-            if len > 2 {
-                paths.push(self.document.files[(self.document.index + 2) % len].clone());
-            }
+        let paths: Vec<_> = model::prefetch_indices(self.document.index, self.document.files.len())
+            .into_iter()
+            .map(|n| self.document.files[n].clone())
+            .collect();
+        if !paths.is_empty() {
             self.loader.prefetch(paths);
         }
     }

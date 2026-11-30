@@ -306,6 +306,27 @@ pub fn next_index(index: usize, delta: isize, len: usize) -> usize {
     }
 }
 
+/// The folder positions to decode ahead around `index` in a folder of `len` files: the next, the
+/// previous and, with more than two files, the one after the next. Empty with fewer than two files.
+pub fn prefetch_indices(index: usize, len: usize) -> Vec<usize> {
+    let mut indices = Vec::new();
+    if len > 1 {
+        indices.push((index + 1) % len);
+        indices.push((index + len - 1) % len);
+        if len > 2 {
+            indices.push((index + 2) % len);
+        }
+    }
+    indices
+}
+
+/// The position to show after the file at `index` was removed and `remaining` files are left: the
+/// file that took its place, or the new last file when the last one was removed. `None` when the
+/// folder is empty.
+pub fn index_after_removal(index: usize, remaining: usize) -> Option<usize> {
+    (remaining > 0).then(|| index.min(remaining - 1))
+}
+
 pub fn folder_files(path: &Path) -> Vec<PathBuf> {
     let mut files: Vec<_> = std::fs::read_dir(path.parent().unwrap_or(Path::new(".")))
         .into_iter()
@@ -457,6 +478,26 @@ mod tests {
         assert_eq!(next_index(1, 5, 3), 0);
         assert_eq!(next_index(0, 1, 1), 0);
         assert_eq!(next_index(0, 1, 0), 0);
+    }
+    #[test]
+    fn prefetch_wraps_around_and_never_repeats_the_current_file() {
+        assert!(prefetch_indices(0, 0).is_empty());
+        assert!(prefetch_indices(0, 1).is_empty());
+        assert_eq!(prefetch_indices(0, 2), [1, 1]);
+        assert_eq!(prefetch_indices(1, 2), [0, 0]);
+        assert_eq!(prefetch_indices(0, 3), [1, 2, 2]);
+        assert_eq!(prefetch_indices(4, 5), [0, 3, 1]);
+        assert_eq!(prefetch_indices(3, 5), [4, 2, 0]);
+        assert_eq!(prefetch_indices(0, 10), [1, 9, 2]);
+    }
+    #[test]
+    fn removal_keeps_the_position_and_clamps_to_the_new_last_file() {
+        assert_eq!(index_after_removal(0, 0), None);
+        assert_eq!(index_after_removal(3, 0), None);
+        assert_eq!(index_after_removal(1, 4), Some(1));
+        assert_eq!(index_after_removal(0, 1), Some(0));
+        assert_eq!(index_after_removal(4, 4), Some(3));
+        assert_eq!(index_after_removal(9, 2), Some(1));
     }
     #[test]
     fn crop_keeps_bounds_and_lossless_edges() {
