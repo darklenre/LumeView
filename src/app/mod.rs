@@ -112,6 +112,7 @@ impl App {
                 rect: Rect::NOTHING,
                 hide_cursor: false,
                 menu_bottom: 25.0,
+                title: String::new(),
             },
             feedback: Feedback {
                 dialog: None,
@@ -333,7 +334,7 @@ impl App {
         }
     }
     /// Sets the window title from the file name, dimensions, zoom and position in the folder.
-    fn window_title(&self, ctx: &egui::Context) {
+    fn window_title(&mut self, ctx: &egui::Context) {
         let (w, h) = self.dimensions();
         let s = model::display_scale(
             self.view.fit,
@@ -358,7 +359,10 @@ impl App {
         } else {
             "LumeView".into()
         };
-        ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+        if title != self.chrome.title {
+            self.chrome.title = title.clone();
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+        }
     }
 }
 

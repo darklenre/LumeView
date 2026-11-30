@@ -68,6 +68,8 @@ pub(crate) struct Chrome {
     pub(crate) rect: Rect,
     pub(crate) hide_cursor: bool,
     pub(crate) menu_bottom: f32,
+    /// The window title last sent; every viewport command makes egui paint another frame.
+    pub(crate) title: String,
 }
 
 /// Slideshow timing and pause state.
