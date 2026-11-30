@@ -1,7 +1,13 @@
 //! The batch conversion dialog.
 
 use super::Outcome;
-use crate::{app::App, backend::Format, batch, i18n::t, platform};
+use crate::{
+    app::{actions::BatchJob, App},
+    backend::Format,
+    batch,
+    i18n::t,
+    platform,
+};
 use eframe::egui;
 use std::path::PathBuf;
 
@@ -191,16 +197,16 @@ fn run_button(app: &mut App, ui: &mut egui::Ui, state: &mut Batch) -> Outcome {
         && (!*rename || naming.is_some())
         && (!*resize || resize_option.is_some());
     if ui.add_enabled(valid, egui::Button::new(t("Executar lote"))).clicked() {
-        app.start_batch(
-            files.clone(),
-            dest.clone(),
-            *format,
-            *quality,
-            if *resize { resize_option } else { None },
-            if *rename { naming } else { None },
-            *convert,
-            *preserve_ai,
-        );
+        app.start_batch(BatchJob {
+            files: files.clone(),
+            dest: dest.clone(),
+            format: *format,
+            quality: *quality,
+            resize: if *resize { resize_option } else { None },
+            naming: if *rename { naming } else { None },
+            convert: *convert,
+            preserve_ai: *preserve_ai,
+        });
         outcome = Outcome::Close;
     }
     outcome
