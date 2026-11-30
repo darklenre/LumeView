@@ -311,8 +311,10 @@ pub fn folder_files(path: &Path) -> Vec<PathBuf> {
         .into_iter()
         .flatten()
         .filter_map(Result::ok)
+        .filter(|e| supported(Path::new(&e.file_name())))
+        // The directory entry knows its type without a stat call, except for symbolic links.
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file() || (t.is_symlink() && e.path().is_file())))
         .map(|e| e.path())
-        .filter(|p| p.is_file() && supported(p))
         .collect();
     // Natural order: photo2 precedes photo10.
     files.sort_by_cached_key(|p| natural_key(&p.file_name().unwrap_or_default().to_string_lossy()));
