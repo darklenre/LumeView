@@ -115,13 +115,7 @@ impl App {
         if let Some(im) = self.document.image.take() {
             let new = f(&im);
             self.edits.history.push((im, self.edits.dirty));
-            while self.edits.history.len() > 1
-                && (self.edits.history.len() > 8
-                    || self.edits.history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>()
-                        > 256 * 1024 * 1024)
-            {
-                self.edits.history.remove(0);
-            }
+            trim_history(&mut self.edits.history, HISTORY_BYTES);
             self.edits.redo.clear();
             self.document.image = Some(Arc::new(new));
             self.edits.dirty = true;
@@ -133,13 +127,7 @@ impl App {
     pub(crate) fn commit_paint(&mut self, ctx: &egui::Context, pixels: RgbaImage) {
         if let Some(old) = self.document.image.replace(Arc::new(pixels)) {
             self.edits.history.push((old, self.edits.dirty));
-            while self.edits.history.len() > 1
-                && (self.edits.history.len() > 8
-                    || self.edits.history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>()
-                        > 256 * 1024 * 1024)
-            {
-                self.edits.history.remove(0);
-            }
+            trim_history(&mut self.edits.history, HISTORY_BYTES);
         }
         self.edits.redo.clear();
         self.edits.dirty = true;
@@ -204,5 +192,69 @@ impl App {
             self.edits.selection = None;
             self.update_texture(ctx);
         }
+    }
+}
+
+/// Most undo steps kept in memory.
+const HISTORY_STEPS: usize = 8;
+/// Pixel bytes the undo steps may hold together.
+const HISTORY_BYTES: usize = 256 * 1024 * 1024;
+
+/// Drops the oldest undo steps while there are more than `HISTORY_STEPS` or their pixels take more
+/// than `max_bytes`. The newest step is always kept.
+fn trim_history(history: &mut Vec<(Arc<RgbaImage>, bool)>, max_bytes: usize) {
+    while history.len() > 1
+        && (history.len() > HISTORY_STEPS
+            || history.iter().map(|(im, _)| im.as_raw().len()).sum::<usize>() > max_bytes)
+    {
+        history.remove(0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One undo step: a `side` × `side` image whose first pixel holds `id`.
+    fn step(id: u8, side: u32) -> (Arc<RgbaImage>, bool) {
+        let mut im = RgbaImage::new(side, side);
+        im.get_pixel_mut(0, 0)[0] = id;
+        (Arc::new(im), id.is_multiple_of(2))
+    }
+
+    fn ids(history: &[(Arc<RgbaImage>, bool)]) -> Vec<u8> {
+        history.iter().map(|(im, _)| im.get_pixel(0, 0)[0]).collect()
+    }
+
+    #[test]
+    fn history_keeps_the_newest_steps_up_to_the_step_limit() {
+        let mut history: Vec<_> = (0..10).map(|id| step(id, 1)).collect();
+        trim_history(&mut history, HISTORY_BYTES);
+        assert_eq!(ids(&history), [2, 3, 4, 5, 6, 7, 8, 9]);
+        assert!(history[0].1);
+        let mut short: Vec<_> = (0..3).map(|id| step(id, 1)).collect();
+        trim_history(&mut short, HISTORY_BYTES);
+        assert_eq!(ids(&short), [0, 1, 2]);
+    }
+
+    #[test]
+    fn history_drops_the_oldest_steps_beyond_the_byte_budget() {
+        // Each 4 × 4 step holds 64 bytes.
+        let mut history: Vec<_> = (0..4).map(|id| step(id, 4)).collect();
+        trim_history(&mut history, 128);
+        assert_eq!(ids(&history), [2, 3]);
+        let mut exact: Vec<_> = (0..2).map(|id| step(id, 4)).collect();
+        trim_history(&mut exact, 128);
+        assert_eq!(ids(&exact), [0, 1]);
+    }
+
+    #[test]
+    fn history_keeps_one_step_larger_than_the_budget() {
+        let mut history = vec![step(0, 4), step(1, 8)];
+        trim_history(&mut history, 16);
+        assert_eq!(ids(&history), [1]);
+        let mut empty = Vec::new();
+        trim_history(&mut empty, 0);
+        assert!(empty.is_empty());
     }
 }
