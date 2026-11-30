@@ -38,6 +38,9 @@ windows-sys = { version = "0.59", features = ["Win32_Globalization", "Win32_Stor
 [profile.release]
 opt-level = 2
 strip = true
+# Whole-program optimization: about a fifth smaller binary for a slower release build.
+lto = "fat"
+codegen-units = 1
 
 
 [features]
