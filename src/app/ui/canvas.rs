@@ -393,7 +393,9 @@ impl App {
         else {
             return;
         };
-        for (width, color) in [(4.0, Color32::from_black_alpha(160)), (2.0, Color32::from_rgb(255, 210, 0))] {
+        for (width, color) in
+            [(4.0_f32, Color32::from_black_alpha(160)), (2.0, Color32::from_rgb(255, 210, 0))]
+        {
             ui.painter().line_segment([a, b], Stroke::new(width, color));
         }
         if response.drag_stopped() {
