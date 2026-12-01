@@ -73,6 +73,8 @@ impl App {
                 lossless: false,
                 ratio: None,
                 drag_start: None,
+                effects: crate::effects::catalog(),
+                reselect: None,
             },
             animation: AnimationState {
                 current: None,

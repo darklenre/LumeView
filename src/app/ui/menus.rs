@@ -292,32 +292,7 @@ impl App {
                 self.edit(ctx, image::imageops::flip_vertical);
             }
         });
-        ui.menu_button(t("Effects"), |ui| {
-            if item(ui, "Black and white", &shortcuts::label(Action::Grayscale)) {
-                self.apply_effect(effects::Effect::Grayscale);
-            }
-            if item(ui, "Sepia", "") {
-                self.apply_effect(effects::Effect::Sepia);
-            }
-            if item(ui, "Negative", "") {
-                self.apply_effect(effects::Effect::Negative);
-            }
-            for (label, effect) in [
-                (
-                    "Brightness and contrast",
-                    effects::Effect::BrightnessContrast { brightness: 0.0, contrast: 0.0 },
-                ),
-                ("Saturation", effects::Effect::Saturation(100.0)),
-                ("Warm or cool tones", effects::Effect::Temperature(0.0)),
-                ("Posterize", effects::Effect::Posterize(4)),
-            ] {
-                if item(ui, label, "") {
-                    if let Some(image) = &self.document.image {
-                        self.feedback.dialog = Some(Dialog::Effect(effects::Adjustment::new(image, effect)));
-                    }
-                }
-            }
-        });
+        ui.menu_button(t("Effects"), |ui| self.effects_menu(ui));
         if item(ui, "Resize", &shortcuts::label(Action::Resize)) {
             let (w, h) = self.dimensions();
             self.feedback.dialog =
@@ -332,6 +307,114 @@ impl App {
                 }
             },
         );
+    }
+    /// The Effects submenu: effects without settings apply at once, the others open the Effects
+    /// dialog on their entry.
+    fn effects_menu(&mut self, ui: &mut egui::Ui) {
+        use effects::{Channel, Effect};
+        if item(ui, "Effects browser", "") {
+            self.effect_dialog(Effect::Corrections(effects::Corrections::default()));
+        }
+        ui.separator();
+        if item(ui, "Black and white", &shortcuts::label(Action::Grayscale)) {
+            self.apply_effect(Effect::Grayscale);
+        }
+        if item(ui, "Sepia", "") {
+            self.apply_effect(Effect::Sepia);
+        }
+        ui.menu_button(t("Negative"), |ui| {
+            if item(ui, "All channels", &shortcuts::label(Action::Negative)) {
+                self.apply_effect(Effect::Negative);
+            }
+            for (label, channel) in [
+                ("Red channel", Channel::Red),
+                ("Green channel", Channel::Green),
+                ("Blue channel", Channel::Blue),
+            ] {
+                if item(ui, label, "") {
+                    self.apply_effect(Effect::InvertChannel(channel));
+                }
+            }
+        });
+        ui.menu_button(t("Swap colors"), |ui| {
+            for (order, label) in effects::SWAPS {
+                if item(ui, label, "") {
+                    self.apply_effect(Effect::SwapChannels(order));
+                }
+            }
+        });
+        ui.menu_button(t("Show channel"), |ui| {
+            for (label, channel) in [
+                ("Red channel", Channel::Red),
+                ("Green channel", Channel::Green),
+                ("Blue channel", Channel::Blue),
+                ("Alpha channel", Channel::Alpha),
+            ] {
+                if item(ui, label, "") {
+                    self.apply_effect(Effect::ShowChannel(channel));
+                }
+            }
+        });
+        ui.separator();
+        if item(ui, "Auto-adjust colors", &shortcuts::label(Action::AutoAdjustColors)) {
+            self.apply_effect(Effect::AutoLevels);
+        }
+        for (label, effect) in [
+            ("Color corrections", Effect::Corrections(effects::Corrections::default())),
+            ("Brightness and contrast", Effect::BrightnessContrast { brightness: 0.0, contrast: 0.0 }),
+            ("Saturation", Effect::Saturation(100.0)),
+            ("Warm or cool tones", Effect::Temperature(0.0)),
+            ("Replace color", Effect::ReplaceColor { from: [0; 3], to: [0; 3], tolerance: 0 }),
+            ("Reduce colors", Effect::ReduceColors { colors: 256, dither: true }),
+            ("Posterize", Effect::Posterize(4)),
+            (
+                "Transparency",
+                Effect::Transparency { by_color: true, color: [0; 3], tolerance: 0, opacity: 100.0 },
+            ),
+        ] {
+            if item(ui, label, "") {
+                self.effect_dialog(effect);
+            }
+        }
+        ui.separator();
+        if item(ui, "Sharpen", &shortcuts::label(Action::Sharpen)) {
+            self.apply_last_effect(Effect::Sharpen(0));
+        }
+        for (label, effect) in [("Blur", Effect::Blur(0.0)), ("Median filter", Effect::Median(0))] {
+            if item(ui, label, "") {
+                self.effect_dialog(effect);
+            }
+        }
+        if item(ui, "Red-eye reduction", &shortcuts::label(Action::RedEye)) {
+            self.apply_last_effect(Effect::RedEye(effects::EyeColor::Red));
+        }
+        ui.menu_button(t("Artistic effects"), |ui| {
+            if item(ui, "Emboss", "") {
+                self.apply_effect(Effect::Emboss);
+            }
+            if item(ui, "Edge detection", "") {
+                self.apply_effect(Effect::Edges);
+            }
+            for (label, effect) in [
+                ("Oil paint", Effect::OilPaint(0)),
+                ("Explosion", Effect::Explosion(0)),
+                ("Pixelize", Effect::Pixelize(0)),
+                ("3D button", Effect::Button3d(0)),
+                ("Stained glass", Effect::StainedGlass(0)),
+                (
+                    "Tilt-shift (miniature)",
+                    Effect::TiltShift {
+                        focus: crate::filters::Focus { center: 0.0, size: 0.0, circle: false },
+                        blur: 0.0,
+                        saturation: 0.0,
+                    },
+                ),
+            ] {
+                if item(ui, label, "") {
+                    self.effect_dialog(effect);
+                }
+            }
+        });
     }
     /// The Exibir menu: bars, view rotation, reload, slideshow, fullscreen and zoom.
     fn view_menu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {

@@ -46,7 +46,7 @@ pub(crate) enum PendingAction {
 /// The open modal dialog and its state.
 pub(crate) enum Dialog {
     Saving { close_selected: bool },
-    Effect(effects::Adjustment),
+    Effect(Box<effects::Adjustment>),
     GoTo(GoTo),
     Panorama(Panorama),
     ManualRatio(ManualRatio),

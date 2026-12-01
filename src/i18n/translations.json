@@ -3782,5 +3782,445 @@
     "de": "Zoom: links oben",
     "it": "Zoom: angolo in alto a sinistra",
     "ja": "ズーム：左上"
+  },
+  "2 (black and white)": {
+    "pt": "2 (preto e branco)",
+    "es": "2 (blanco y negro)",
+    "fr": "2 (noir et blanc)",
+    "de": "2 (Schwarzweiß)",
+    "it": "2 (bianco e nero)",
+    "ja": "2（白黒）"
+  },
+  "3D button": {
+    "pt": "Botão 3D",
+    "es": "Botón 3D",
+    "fr": "Bouton 3D",
+    "de": "3D-Schaltfläche",
+    "it": "Pulsante 3D",
+    "ja": "3D ボタン"
+  },
+  "After": {
+    "pt": "Depois",
+    "es": "Después",
+    "fr": "Après",
+    "de": "Nachher",
+    "it": "Dopo",
+    "ja": "適用後"
+  },
+  "All channels": {
+    "pt": "Todos os canais",
+    "es": "Todos los canales",
+    "fr": "Tous les canaux",
+    "de": "Alle Kanäle",
+    "it": "Tutti i canali",
+    "ja": "すべてのチャンネル"
+  },
+  "Alpha (transparency)": {
+    "pt": "Alfa (transparência)",
+    "es": "Alfa (transparencia)",
+    "fr": "Alpha (transparence)",
+    "de": "Alpha (Transparenz)",
+    "it": "Alfa (trasparenza)",
+    "ja": "アルファ（透明度）"
+  },
+  "Amount": {
+    "pt": "Intensidade",
+    "es": "Intensidad",
+    "fr": "Intensité",
+    "de": "Stärke",
+    "it": "Intensità",
+    "ja": "強さ"
+  },
+  "Artistic effects": {
+    "pt": "Efeitos artísticos",
+    "es": "Efectos artísticos",
+    "fr": "Effets artistiques",
+    "de": "Künstlerische Effekte",
+    "it": "Effetti artistici",
+    "ja": "アート効果"
+  },
+  "Auto-adjust colors": {
+    "pt": "Ajustar cores automaticamente",
+    "es": "Ajustar colores automáticamente",
+    "fr": "Ajuster les couleurs automatiquement",
+    "de": "Farben automatisch anpassen",
+    "it": "Regola colori automaticamente",
+    "ja": "色を自動補正"
+  },
+  "Before": {
+    "pt": "Antes",
+    "es": "Antes",
+    "fr": "Avant",
+    "de": "Vorher",
+    "it": "Prima",
+    "ja": "適用前"
+  },
+  "Blue": {
+    "pt": "Azul",
+    "es": "Azul",
+    "fr": "Bleu",
+    "de": "Blau",
+    "it": "Blu",
+    "ja": "青"
+  },
+  "Blur": {
+    "pt": "Desfocar",
+    "es": "Desenfocar",
+    "fr": "Flou",
+    "de": "Weichzeichnen",
+    "it": "Sfocatura",
+    "ja": "ぼかし"
+  },
+  "Border width": {
+    "pt": "Largura da borda",
+    "es": "Ancho del borde",
+    "fr": "Largeur de la bordure",
+    "de": "Randbreite",
+    "it": "Larghezza del bordo",
+    "ja": "縁の幅"
+  },
+  "Cell size": {
+    "pt": "Tamanho das células",
+    "es": "Tamaño de las celdas",
+    "fr": "Taille des cellules",
+    "de": "Zellengröße",
+    "it": "Dimensione delle celle",
+    "ja": "セルのサイズ"
+  },
+  "Color corrections": {
+    "pt": "Correções de cor",
+    "es": "Correcciones de color",
+    "fr": "Corrections des couleurs",
+    "de": "Farbkorrekturen",
+    "it": "Correzioni colore",
+    "ja": "色補正"
+  },
+  "Color to replace": {
+    "pt": "Cor a substituir",
+    "es": "Color a reemplazar",
+    "fr": "Couleur à remplacer",
+    "de": "Zu ersetzende Farbe",
+    "it": "Colore da sostituire",
+    "ja": "置き換える色"
+  },
+  "Edge detection": {
+    "pt": "Detecção de bordas",
+    "es": "Detección de bordes",
+    "fr": "Détection des contours",
+    "de": "Kantenerkennung",
+    "it": "Rilevamento dei bordi",
+    "ja": "エッジ検出"
+  },
+  "Effects browser": {
+    "pt": "Navegador de efeitos",
+    "es": "Explorador de efectos",
+    "fr": "Navigateur d’effets",
+    "de": "Effekt-Browser",
+    "it": "Browser degli effetti",
+    "ja": "効果ブラウザー"
+  },
+  "Emboss": {
+    "pt": "Relevo",
+    "es": "Relieve",
+    "fr": "Relief",
+    "de": "Prägung",
+    "it": "Rilievo",
+    "ja": "エンボス"
+  },
+  "Explosion": {
+    "pt": "Explosão",
+    "es": "Explosión",
+    "fr": "Explosion",
+    "de": "Explosion",
+    "it": "Esplosione",
+    "ja": "爆発"
+  },
+  "Floyd–Steinberg dithering": {
+    "pt": "Pontilhado Floyd–Steinberg",
+    "es": "Tramado Floyd–Steinberg",
+    "fr": "Tramage Floyd–Steinberg",
+    "de": "Floyd-Steinberg-Dithering",
+    "it": "Retinatura Floyd–Steinberg",
+    "ja": "Floyd–Steinberg ディザリング"
+  },
+  "Gamma": {
+    "pt": "Gama",
+    "es": "Gamma",
+    "fr": "Gamma",
+    "de": "Gamma",
+    "it": "Gamma",
+    "ja": "ガンマ"
+  },
+  "Green": {
+    "pt": "Verde",
+    "es": "Verde",
+    "fr": "Vert",
+    "de": "Grün",
+    "it": "Verde",
+    "ja": "緑"
+  },
+  "Green eyes": {
+    "pt": "Olhos verdes",
+    "es": "Ojos verdes",
+    "fr": "Yeux verts",
+    "de": "Grüne Augen",
+    "it": "Occhi verdi",
+    "ja": "緑色の目"
+  },
+  "Make this color transparent": {
+    "pt": "Tornar esta cor transparente",
+    "es": "Hacer transparente este color",
+    "fr": "Rendre cette couleur transparente",
+    "de": "Diese Farbe transparent machen",
+    "it": "Rendi trasparente questo colore",
+    "ja": "この色を透明にする"
+  },
+  "Median filter": {
+    "pt": "Filtro mediano",
+    "es": "Filtro de mediana",
+    "fr": "Filtre médian",
+    "de": "Medianfilter",
+    "it": "Filtro mediano",
+    "ja": "メディアン フィルター"
+  },
+  "Median filter (noise reduction)": {
+    "pt": "Filtro mediano (redução de ruído)",
+    "es": "Filtro de mediana (reducción de ruido)",
+    "fr": "Filtre médian (réduction du bruit)",
+    "de": "Medianfilter (Rauschminderung)",
+    "it": "Filtro mediano (riduzione del rumore)",
+    "ja": "メディアン フィルター（ノイズ除去）"
+  },
+  "Negative of one channel": {
+    "pt": "Negativo de um canal",
+    "es": "Negativo de un canal",
+    "fr": "Négatif d’un canal",
+    "de": "Negativ eines Kanals",
+    "it": "Negativo di un canale",
+    "ja": "1 チャンネルのネガ"
+  },
+  "New color": {
+    "pt": "Nova cor",
+    "es": "Nuevo color",
+    "fr": "Nouvelle couleur",
+    "de": "Neue Farbe",
+    "it": "Nuovo colore",
+    "ja": "新しい色"
+  },
+  "Oil paint": {
+    "pt": "Pintura a óleo",
+    "es": "Pintura al óleo",
+    "fr": "Peinture à l’huile",
+    "de": "Ölgemälde",
+    "it": "Pittura a olio",
+    "ja": "油絵"
+  },
+  "Opacity": {
+    "pt": "Opacidade",
+    "es": "Opacidad",
+    "fr": "Opacité",
+    "de": "Deckkraft",
+    "it": "Opacità",
+    "ja": "不透明度"
+  },
+  "Pixelize": {
+    "pt": "Pixelizar",
+    "es": "Pixelar",
+    "fr": "Pixéliser",
+    "de": "Verpixeln",
+    "it": "Pixelizza",
+    "ja": "モザイク"
+  },
+  "Position of the sharp area": {
+    "pt": "Posição da área nítida",
+    "es": "Posición del área nítida",
+    "fr": "Position de la zone nette",
+    "de": "Position des scharfen Bereichs",
+    "it": "Posizione dell’area nitida",
+    "ja": "ピントが合う範囲の位置"
+  },
+  "Radius": {
+    "pt": "Raio",
+    "es": "Radio",
+    "fr": "Rayon",
+    "de": "Radius",
+    "it": "Raggio",
+    "ja": "半径"
+  },
+  "Red": {
+    "pt": "Vermelho",
+    "es": "Rojo",
+    "fr": "Rouge",
+    "de": "Rot",
+    "it": "Rosso",
+    "ja": "赤"
+  },
+  "Red channel": {
+    "pt": "Canal vermelho",
+    "es": "Canal rojo",
+    "fr": "Canal rouge",
+    "de": "Rotkanal",
+    "it": "Canale rosso",
+    "ja": "赤チャンネル"
+  },
+  "Green channel": {
+    "pt": "Canal verde",
+    "es": "Canal verde",
+    "fr": "Canal vert",
+    "de": "Grünkanal",
+    "it": "Canale verde",
+    "ja": "緑チャンネル"
+  },
+  "Blue channel": {
+    "pt": "Canal azul",
+    "es": "Canal azul",
+    "fr": "Canal bleu",
+    "de": "Blaukanal",
+    "it": "Canale blu",
+    "ja": "青チャンネル"
+  },
+  "Alpha channel": {
+    "pt": "Canal alfa",
+    "es": "Canal alfa",
+    "fr": "Canal alpha",
+    "de": "Alphakanal",
+    "it": "Canale alfa",
+    "ja": "アルファ チャンネル"
+  },
+  "Red eyes": {
+    "pt": "Olhos vermelhos",
+    "es": "Ojos rojos",
+    "fr": "Yeux rouges",
+    "de": "Rote Augen",
+    "it": "Occhi rossi",
+    "ja": "赤目"
+  },
+  "Red-eye reduction": {
+    "pt": "Redução de olhos vermelhos",
+    "es": "Reducción de ojos rojos",
+    "fr": "Réduction des yeux rouges",
+    "de": "Rote-Augen-Korrektur",
+    "it": "Riduzione occhi rossi",
+    "ja": "赤目補正"
+  },
+  "Red-eye reduction in the selection": {
+    "pt": "Redução de olhos vermelhos na seleção",
+    "es": "Reducción de ojos rojos en la selección",
+    "fr": "Réduction des yeux rouges dans la sélection",
+    "de": "Rote-Augen-Korrektur in der Auswahl",
+    "it": "Riduzione occhi rossi nella selezione",
+    "ja": "選択範囲の赤目補正"
+  },
+  "Reduce colors": {
+    "pt": "Reduzir cores",
+    "es": "Reducir colores",
+    "fr": "Réduire les couleurs",
+    "de": "Farben reduzieren",
+    "it": "Riduci colori",
+    "ja": "減色"
+  },
+  "Replace color": {
+    "pt": "Substituir cor",
+    "es": "Reemplazar color",
+    "fr": "Remplacer une couleur",
+    "de": "Farbe ersetzen",
+    "it": "Sostituisci colore",
+    "ja": "色の置き換え"
+  },
+  "Round sharp area": {
+    "pt": "Área nítida redonda",
+    "es": "Área nítida redonda",
+    "fr": "Zone nette ronde",
+    "de": "Runder scharfer Bereich",
+    "it": "Area nitida rotonda",
+    "ja": "円形のピント範囲"
+  },
+  "Select the eyes first, then apply red-eye reduction.": {
+    "pt": "Selecione primeiro os olhos e depois aplique a redução de olhos vermelhos.",
+    "es": "Selecciona primero los ojos y luego aplica la reducción de ojos rojos.",
+    "fr": "Sélectionnez d’abord les yeux, puis appliquez la réduction des yeux rouges.",
+    "de": "Wählen Sie zuerst die Augen aus und wenden Sie dann die Rote-Augen-Korrektur an.",
+    "it": "Seleziona prima gli occhi, poi applica la riduzione occhi rossi.",
+    "ja": "先に目を選択してから赤目補正を適用してください。"
+  },
+  "Sharpen": {
+    "pt": "Nitidez",
+    "es": "Enfocar",
+    "fr": "Netteté",
+    "de": "Schärfen",
+    "it": "Nitidezza",
+    "ja": "シャープ"
+  },
+  "Show channel": {
+    "pt": "Mostrar canal",
+    "es": "Mostrar canal",
+    "fr": "Afficher un canal",
+    "de": "Kanal anzeigen",
+    "it": "Mostra canale",
+    "ja": "チャンネルを表示"
+  },
+  "Size of the sharp area": {
+    "pt": "Tamanho da área nítida",
+    "es": "Tamaño del área nítida",
+    "fr": "Taille de la zone nette",
+    "de": "Größe des scharfen Bereichs",
+    "it": "Dimensione dell’area nitida",
+    "ja": "ピントが合う範囲のサイズ"
+  },
+  "Stained glass": {
+    "pt": "Vitral",
+    "es": "Vitral",
+    "fr": "Vitrail",
+    "de": "Buntglas",
+    "it": "Vetrata",
+    "ja": "ステンドグラス"
+  },
+  "Swap colors": {
+    "pt": "Trocar cores",
+    "es": "Intercambiar colores",
+    "fr": "Permuter les couleurs",
+    "de": "Farben tauschen",
+    "it": "Scambia colori",
+    "ja": "色の入れ替え"
+  },
+  "The effect applies to the selection.": {
+    "pt": "O efeito é aplicado à seleção.",
+    "es": "El efecto se aplica a la selección.",
+    "fr": "L’effet s’applique à la sélection.",
+    "de": "Der Effekt wird auf die Auswahl angewendet.",
+    "it": "L’effetto si applica alla selezione.",
+    "ja": "効果は選択範囲に適用されます。"
+  },
+  "The preview shows a detail at 100%.": {
+    "pt": "A pré-visualização mostra um detalhe a 100%.",
+    "es": "La vista previa muestra un detalle al 100 %.",
+    "fr": "L’aperçu montre un détail à 100 %.",
+    "de": "Die Vorschau zeigt einen Ausschnitt in 100 %.",
+    "it": "L’anteprima mostra un dettaglio al 100%.",
+    "ja": "プレビューは一部を 100% で表示します。"
+  },
+  "Tilt-shift (miniature)": {
+    "pt": "Tilt-shift (miniatura)",
+    "es": "Tilt-shift (miniatura)",
+    "fr": "Tilt-shift (miniature)",
+    "de": "Tilt-Shift (Miniatur)",
+    "it": "Tilt-shift (miniatura)",
+    "ja": "ティルトシフト（ミニチュア）"
+  },
+  "Works inside the selection: select the eyes first.": {
+    "pt": "Funciona dentro da seleção: selecione primeiro os olhos.",
+    "es": "Funciona dentro de la selección: selecciona primero los ojos.",
+    "fr": "Agit dans la sélection : sélectionnez d’abord les yeux.",
+    "de": "Wirkt innerhalb der Auswahl: Wählen Sie zuerst die Augen aus.",
+    "it": "Agisce nella selezione: seleziona prima gli occhi.",
+    "ja": "選択範囲内で動作します。先に目を選択してください。"
+  },
+  "Yellow eyes": {
+    "pt": "Olhos amarelos",
+    "es": "Ojos amarillos",
+    "fr": "Yeux jaunes",
+    "de": "Gelbe Augen",
+    "it": "Occhi gialli",
+    "ja": "黄色の目"
   }
 }

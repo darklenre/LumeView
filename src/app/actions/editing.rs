@@ -1,7 +1,7 @@
 //! In-memory edits, crop selection, undo and redo, and lossless JPEG rotation.
 
 use crate::{
-    app::{messages::Message, App},
+    app::{dialogs::Dialog, messages::Message, App},
     backend, effects,
     error::{self, Error},
     model::Crop,
@@ -93,8 +93,37 @@ impl App {
         let entire = Crop { x: 0, y: 0, w, h };
         self.edits.selection = if self.edits.selection == Some(entire) { None } else { Some(entire) };
     }
+    /// Applies `effect` in the background, inside the selection when there is one; the
+    /// selection stays.
     pub(crate) fn apply_effect(&mut self, effect: effects::Effect) {
-        self.start_pixel_edit(move |source| Ok(effects::apply(source, effect)));
+        if self.background.busy || self.document.image.is_none() {
+            return;
+        }
+        let region = self.edits.selection.filter(|_| !self.edits.lossless);
+        if matches!(effect, effects::Effect::RedEye(_)) && region.is_none() {
+            self.toast("Select the eyes first, then apply red-eye reduction.");
+            return;
+        }
+        self.edits.reselect = region;
+        self.start_pixel_edit(move |source| Ok(effects::apply_in(source, effect, region)));
+    }
+    /// Applies `effect` with the settings last used in the Effects dialog.
+    pub(crate) fn apply_last_effect(&mut self, effect: effects::Effect) {
+        let last = self.edits.effects[effects::position(&self.edits.effects, effect)];
+        self.apply_effect(last);
+    }
+    /// Opens the Effects dialog on the effect of the same kind as `effect`.
+    pub(crate) fn effect_dialog(&mut self, effect: effects::Effect) {
+        let region = self.edits.selection.filter(|_| !self.edits.lossless);
+        if let Some(image) = &self.document.image {
+            let selected = effects::position(&self.edits.effects, effect);
+            self.feedback.dialog = Some(Dialog::Effect(Box::new(effects::Adjustment::new(
+                image,
+                region,
+                self.edits.effects.clone(),
+                selected,
+            ))));
+        }
     }
     /// Runs `edit` on the image in the background; the result becomes the next undo step.
     pub(crate) fn start_pixel_edit(

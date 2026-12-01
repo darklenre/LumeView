@@ -44,6 +44,10 @@ pub(crate) struct Edits {
     pub(crate) lossless: bool,
     pub(crate) ratio: Option<f32>,
     pub(crate) drag_start: Option<(Pos2, Crop, u8)>,
+    /// Every effect with the settings last applied from the Effects dialog.
+    pub(crate) effects: Vec<crate::effects::Effect>,
+    /// The selection to restore once the effect running inside it has finished.
+    pub(crate) reselect: Option<Crop>,
 }
 
 /// How the image is positioned and scaled on the canvas.

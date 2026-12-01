@@ -1675,6 +1675,7 @@ dependencies = [
  "arboard",
  "ashpd",
  "chrono",
+ "color_quant",
  "eframe",
  "flate2",
  "image",

@@ -150,9 +150,13 @@ impl App {
 
     fn on_painted(&mut self, ctx: &egui::Context, source: Arc<RgbaImage>, result: error::Result<RgbaImage>) {
         self.background.busy = false;
+        let reselect = self.edits.reselect.take();
         if self.document.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
             match result {
-                Ok(pixels) => self.commit_paint(ctx, pixels),
+                Ok(pixels) => {
+                    self.commit_paint(ctx, pixels);
+                    self.edits.selection = reselect;
+                }
                 Err(error) => self.fail(error),
             }
         }

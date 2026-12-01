@@ -213,6 +213,10 @@ impl App {
             Action::Redo => self.redo(ctx),
             Action::OriginalSize => self.set_fit(Fit::Original),
             Action::Grayscale => self.apply_effect(effects::Effect::Grayscale),
+            Action::Negative => self.apply_effect(effects::Effect::Negative),
+            Action::AutoAdjustColors => self.apply_effect(effects::Effect::AutoLevels),
+            Action::Sharpen => self.apply_last_effect(effects::Effect::Sharpen(0)),
+            Action::RedEye => self.apply_last_effect(effects::Effect::RedEye(effects::EyeColor::Red)),
             Action::Resize => self.resize_dialog(),
             Action::Save => self.save_original(),
             Action::LosslessCrop => {
@@ -500,6 +504,10 @@ mod tests {
             Action::ApplyCrop,
             Action::Resize,
             Action::Grayscale,
+            Action::Negative,
+            Action::Sharpen,
+            Action::AutoAdjustColors,
+            Action::RedEye,
             Action::Search,
             Action::RandomImage,
             Action::Slideshow,
@@ -556,6 +564,10 @@ mod tests {
                 | Action::ApplyCrop
                 | Action::Resize
                 | Action::Grayscale
+                | Action::Negative
+                | Action::Sharpen
+                | Action::AutoAdjustColors
+                | Action::RedEye
                 | Action::Search
                 | Action::RandomImage
                 | Action::Slideshow

@@ -10,7 +10,7 @@ const PARALLEL_FROM: usize = if cfg!(test) { 1 } else { 4 << 20 };
 
 /// Runs `pass` on bands of whole rows of `out`, each row `row_len` items long, and returns the
 /// result of every band in order. `pass` receives the band's row numbers and its items.
-fn in_bands<T: Send, R: Send>(
+pub(crate) fn in_bands<T: Send, R: Send>(
     out: &mut [T],
     row_len: usize,
     pass: impl Fn(Range<usize>, &mut [T]) -> R + Sync,
