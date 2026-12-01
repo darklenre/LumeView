@@ -99,6 +99,58 @@ pub(crate) struct Settings {
     pub(crate) manual_ratio: [f32; 2],
     pub(crate) neon_color: [u8; 3],
     pub(crate) shortcuts: std::collections::BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) selection_shape: crate::selection::Shape,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) selection_grid: crate::selection::Grid,
+    /// Spacing in image pixels of the grid drawn over the image; 0 hides it.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) fixed_grid: u32,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) sort: crate::model::Sort,
+    /// Recently opened files, newest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) recent: Vec<std::path::PathBuf>,
+    /// Recently saved or exported files, newest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) recent_saved: Vec<std::path::PathBuf>,
+    /// Keep the zoom factor when moving to another image.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) lock_zoom: bool,
+    /// Keep the scroll position when moving to another image.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) keep_scroll: bool,
+    /// The format options last chosen in the Save dialog.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) encoding: crate::backend::Encoding,
+    /// Give saved files the modification date of the original.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) keep_date: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_random: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_stop_at_end: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_fade: bool,
+    /// Text drawn on each slide, with `$` placeholders.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_text: String,
+}
+
+/// How many recent files each list keeps.
+const RECENT: usize = 15;
+
+/// Puts `path` first in `list`, without duplicates, keeping at most [`RECENT`] entries.
+pub(crate) fn remember(list: &mut Vec<std::path::PathBuf>, path: &std::path::Path) {
+    list.retain(|p| p != path);
+    list.insert(0, path.to_owned());
+    list.truncate(RECENT);
+}
+
+/// Whether `value` is its type's default, so that settings added later are written only once
+/// they change and older settings files keep their exact form.
+fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
 }
 impl Settings {
     /// Reads the settings saved in `storage`. Missing or unreadable settings
@@ -131,7 +183,14 @@ impl Settings {
             Format::Jpeg => self.jpeg_quality,
             Format::Webp => self.webp_quality,
             Format::Jxl => self.jxl_quality,
-            Format::Png => 100,
+            Format::Avif | Format::Jp2 | Format::Pdf => self.save_quality,
+            Format::Png
+            | Format::Gif
+            | Format::Bmp
+            | Format::Tiff
+            | Format::Ico
+            | Format::Tga
+            | Format::Pnm => 100,
         }
     }
 
@@ -174,6 +233,20 @@ impl Default for Settings {
             manual_ratio: [2.0, 1.0],
             neon_color: [0, 255, 200],
             shortcuts: Default::default(),
+            selection_shape: crate::selection::Shape::default(),
+            selection_grid: crate::selection::Grid::default(),
+            fixed_grid: 0,
+            sort: crate::model::Sort::default(),
+            recent: Vec::new(),
+            recent_saved: Vec::new(),
+            lock_zoom: false,
+            keep_scroll: false,
+            encoding: crate::backend::Encoding::default(),
+            keep_date: false,
+            slide_random: false,
+            slide_stop_at_end: false,
+            slide_fade: false,
+            slide_text: String::new(),
         }
     }
 }
@@ -336,6 +409,34 @@ mod tests {
     fn load_moves_the_jpeg_xl_export_off_a_custom_x_binding() {
         assert_eq!(load_shortcuts(r#"{"E":"X"}"#), map(&[("E", "X"), ("X", "D")]));
         assert_eq!(load_shortcuts(r#"{"X":"Alt+J"}"#), map(&[("X", "Alt+J")]));
+    }
+
+    #[test]
+    fn recent_lists_put_the_latest_first_without_duplicates() {
+        let mut list = Vec::new();
+        for n in 0..20 {
+            remember(&mut list, std::path::Path::new(&format!("{n}.png")));
+        }
+        remember(&mut list, std::path::Path::new("10.png"));
+        assert_eq!(list.len(), 15);
+        assert_eq!(list[0], std::path::Path::new("10.png"));
+        assert_eq!(list[1], std::path::Path::new("19.png"));
+        assert_eq!(list.iter().filter(|p| p.ends_with("10.png")).count(), 1);
+    }
+
+    #[test]
+    fn selection_settings_persist_once_changed() {
+        let settings = Settings {
+            selection_shape: crate::selection::Shape::Ellipse,
+            selection_grid: crate::selection::Grid::GoldenSection,
+            fixed_grid: 50,
+            ..Settings::default()
+        };
+        let loaded: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(loaded.selection_shape, crate::selection::Shape::Ellipse);
+        assert_eq!(loaded.selection_grid, crate::selection::Grid::GoldenSection);
+        assert_eq!(loaded.fixed_grid, 50);
+        assert!(!serde_json::to_string(&Settings::default()).unwrap().contains("selection_shape"));
     }
 
     #[test]

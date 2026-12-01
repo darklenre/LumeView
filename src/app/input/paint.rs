@@ -132,6 +132,7 @@ impl App {
             let p = source_point(pointer.unwrap());
             let mut text = text_layer::TextLayer::new(im, self.edits.editor.color);
             text.position = [p[0].round() as i32, p[1].round() as i32];
+            text.placeholders = self.text_placeholders();
             self.edits.editor.text = Some(text);
             self.slideshow.active = false;
             self.animation.paused = true;

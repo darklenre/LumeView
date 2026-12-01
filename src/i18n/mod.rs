@@ -264,6 +264,7 @@ mod tests {
         "Pause (Windows)",
         "OK",
         "Zoom",
+        "cm",
     ];
 
     /// The string literal at the start of `code`, unescaped, and the bytes it spans.

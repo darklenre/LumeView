@@ -233,7 +233,7 @@ pub fn scale(mode: Fit, image: (u32, u32), view: (f32, f32), zoom: f32) -> (f32,
 pub const EXTRA_EXTENSIONS: &[&str] = &[
     "psd", "psb", "xcf", "tga", "dds", "exr", "hdr", "jp2", "j2k", "qoi", "pcx", "pict", "pct", "pbm", "pgm",
     "ppm", "pnm", "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "raf", "orf", "rw2", "srw", "pef", "wmf",
-    "emf",
+    "emf", "pdf", "eps", "ps", "ai", "dcx",
 ];
 
 pub fn supported(path: &Path) -> bool {
@@ -327,7 +327,95 @@ pub fn index_after_removal(index: usize, remaining: usize) -> Option<usize> {
     (remaining > 0).then(|| index.min(remaining - 1))
 }
 
-pub fn folder_files(path: &Path) -> Vec<PathBuf> {
+/// What the folder's images are ordered by.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
+pub enum SortKey {
+    /// File name with numbers compared by value: photo2 before photo10.
+    #[default]
+    NaturalName,
+    Name,
+    Modified,
+    Size,
+    Extension,
+    /// The EXIF date the photo was taken; files without one come last.
+    Taken,
+}
+
+/// The order of the folder's images.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Sort {
+    pub key: SortKey,
+    pub descending: bool,
+}
+
+/// The EXIF date taken of `path` as "YYYY:MM:DD HH:MM:SS", when it has one.
+pub fn date_taken(path: &Path) -> Option<String> {
+    let file = std::fs::File::open(path).ok()?;
+    let exif = exif::Reader::new().read_from_container(&mut std::io::BufReader::new(file)).ok()?;
+    let field = exif.get_field(exif::Tag::DateTimeOriginal, exif::In::PRIMARY)?;
+    match &field.value {
+        exif::Value::Ascii(values) => values.first().map(|v| String::from_utf8_lossy(v).into_owned()),
+        _ => None,
+    }
+}
+
+/// `files` in the order `sort` asks for.
+pub fn sort_files(files: &mut [PathBuf], sort: Sort) {
+    let name = |p: &PathBuf| p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    match sort.key {
+        SortKey::NaturalName => files.sort_by_cached_key(|p| natural_key(&name(p))),
+        SortKey::Name => files.sort_by_cached_key(|p| name(p).to_lowercase()),
+        SortKey::Modified => files.sort_by_cached_key(|p| {
+            (std::fs::metadata(p).and_then(|m| m.modified()).ok(), natural_key(&name(p)))
+        }),
+        SortKey::Size => {
+            files.sort_by_cached_key(|p| (std::fs::metadata(p).map(|m| m.len()).ok(), natural_key(&name(p))))
+        }
+        SortKey::Extension => files.sort_by_cached_key(|p| {
+            (p.extension().unwrap_or_default().to_string_lossy().to_lowercase(), natural_key(&name(p)))
+        }),
+        SortKey::Taken => files.sort_by_cached_key(|p| {
+            let taken = date_taken(p);
+            (taken.is_none(), taken, natural_key(&name(p)))
+        }),
+    }
+    if sort.descending {
+        files.reverse();
+    }
+}
+
+/// Extensions of files that describe an image beside it, such as photo.xmp or photo.jpg.xmp.
+const SIDECARS: &[&str] = &["xmp", "aae", "json", "txt"];
+
+/// The existing sidecar files of `old` and the names they take when the image becomes `new`.
+/// Both `photo.xmp` and `photo.jpg.xmp` are recognised; a sidecar whose new name is taken is left.
+pub fn sidecar_renames(old: &Path, new: &Path) -> Vec<(PathBuf, PathBuf)> {
+    let mut renames = Vec::new();
+    for extension in SIDECARS {
+        for upper in [false, true] {
+            let extension = if upper { extension.to_ascii_uppercase() } else { (*extension).to_owned() };
+            let candidates = [
+                (old.with_extension(&extension), new.with_extension(&extension)),
+                (
+                    PathBuf::from(format!("{}.{extension}", old.display())),
+                    PathBuf::from(format!("{}.{extension}", new.display())),
+                ),
+            ];
+            for (from, to) in candidates {
+                if from.is_file()
+                    && !to.exists()
+                    && !renames.iter().any(|(f, _): &(PathBuf, PathBuf)| *f == from)
+                {
+                    renames.push((from, to));
+                }
+            }
+        }
+    }
+    renames
+}
+
+pub fn folder_files(path: &Path, sort: Sort) -> Vec<PathBuf> {
     let mut files: Vec<_> = std::fs::read_dir(path.parent().unwrap_or(Path::new(".")))
         .into_iter()
         .flatten()
@@ -337,8 +425,7 @@ pub fn folder_files(path: &Path) -> Vec<PathBuf> {
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file() || (t.is_symlink() && e.path().is_file())))
         .map(|e| e.path())
         .collect();
-    // Natural order: photo2 precedes photo10.
-    files.sort_by_cached_key(|p| natural_key(&p.file_name().unwrap_or_default().to_string_lossy()));
+    sort_files(&mut files, sort);
     if !files.iter().any(|p| p == path) && path.is_file() {
         files.push(path.to_owned());
     }
@@ -381,6 +468,56 @@ pub fn validate_filename(name: &str) -> crate::error::Result<()> {
         return Err(Error::Message("This name is reserved by Windows."));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod sort_tests {
+    use super::*;
+
+    #[test]
+    fn sorts_by_name_extension_size_and_direction() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |name: &str, bytes: usize| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, vec![0u8; bytes]).unwrap();
+            path
+        };
+        let files = [write("b10.png", 30), write("b2.jpg", 10), write("A1.png", 20)];
+        let order = |sort: Sort| {
+            let mut list = files.to_vec();
+            sort_files(&mut list, sort);
+            list.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>()
+        };
+        assert_eq!(order(Sort::default()), ["A1.png", "b2.jpg", "b10.png"]);
+        assert_eq!(order(Sort { key: SortKey::Name, descending: false }), ["A1.png", "b10.png", "b2.jpg"]);
+        assert_eq!(order(Sort { key: SortKey::Size, descending: true }), ["b10.png", "A1.png", "b2.jpg"]);
+        assert_eq!(
+            order(Sort { key: SortKey::Extension, descending: false }),
+            ["b2.jpg", "A1.png", "b10.png"]
+        );
+        assert_eq!(order(Sort { key: SortKey::Taken, descending: false }), ["A1.png", "b2.jpg", "b10.png"]);
+    }
+
+    #[test]
+    fn sidecars_follow_a_renamed_image() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["photo.jpg", "photo.xmp", "photo.jpg.json", "other.xmp", "new.XMP"] {
+            std::fs::write(dir.path().join(name), b"x").unwrap();
+        }
+        let renames = sidecar_renames(&dir.path().join("photo.jpg"), &dir.path().join("new.jpg"));
+        let names: Vec<_> = renames
+            .iter()
+            .map(|(a, b)| {
+                (
+                    a.file_name().unwrap().to_string_lossy().into_owned(),
+                    b.file_name().unwrap().to_string_lossy().into_owned(),
+                )
+            })
+            .collect();
+        assert!(names.contains(&("photo.xmp".into(), "new.xmp".into())));
+        assert!(names.contains(&("photo.jpg.json".into(), "new.jpg.json".into())));
+        assert_eq!(names.len(), 2);
+    }
 }
 
 #[cfg(test)]

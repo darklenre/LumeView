@@ -6,7 +6,7 @@ mod paint;
 use crate::{
     app::{
         actions::FITS,
-        dialogs::{Dialog, Rename, Resize},
+        dialogs::{Dialog, GoTo, Rename, Resize},
         App,
     },
     backend::Format,
@@ -181,6 +181,7 @@ impl App {
             return;
         }
         match action {
+            Action::ScrollPage(direction, _) if self.step_animation(ctx, direction as isize) => {}
             Action::ScrollPage(direction, m) => self.page_scroll(direction, m, repeat),
             _ if repeat && !repeats(action) => {}
             _ => self.perform(action, ctx),
@@ -213,6 +214,56 @@ impl App {
             Action::Redo => self.redo(ctx),
             Action::OriginalSize => self.set_fit(Fit::Original),
             Action::Grayscale => self.apply_effect(effects::Effect::Grayscale),
+            Action::Negative => self.apply_effect(effects::Effect::Negative),
+            Action::AutoAdjustColors => self.apply_effect(effects::Effect::AutoLevels),
+            Action::Sharpen => self.apply_last_effect(effects::Effect::Sharpen(0)),
+            Action::RedEye => self.apply_last_effect(effects::Effect::RedEye(effects::EyeColor::Red)),
+            Action::Cut => self.cut(ctx, false),
+            Action::CustomSelection => self.custom_selection_dialog(),
+            Action::AutoCrop => self.auto_crop(ctx, false),
+            Action::SaveSelection => self.save_selection_as(),
+            Action::ClearDisplay => self.clear_display(),
+            Action::FineRotation => self.geometry_dialog(crate::app::dialogs::geometry::ROTATION),
+            Action::Frame => self.geometry_dialog(crate::app::dialogs::geometry::FRAME),
+            Action::InsertText => self.insert_text(),
+            Action::LockZoom => {
+                self.settings.lock_zoom = !self.settings.lock_zoom;
+                self.toast(if self.settings.lock_zoom {
+                    "Zoom locked between images."
+                } else {
+                    "Zoom unlocked."
+                });
+            }
+            Action::KeepScroll => {
+                self.settings.keep_scroll = !self.settings.keep_scroll;
+                self.toast(if self.settings.keep_scroll {
+                    "The scroll position is kept between images."
+                } else {
+                    "The scroll position resets between images."
+                });
+            }
+            Action::PauseAnimation => {
+                if self.animation.current.is_some() {
+                    self.animation.paused = !self.animation.paused;
+                    self.animation.loops = 0;
+                }
+            }
+            Action::Histogram => self.chrome.histogram = !self.chrome.histogram,
+            Action::Capture => self.feedback.dialog = Some(Dialog::Capture(Default::default())),
+            Action::LosslessOperations => {
+                if self.document.path.as_deref().is_some_and(crate::app::actions::is_jpeg) {
+                    self.feedback.dialog = Some(Dialog::Lossless(Default::default()));
+                }
+            }
+            Action::GoTo => {
+                if !self.document.files.is_empty() {
+                    self.feedback.dialog = Some(Dialog::GoTo(GoTo { number: String::new(), focus: true }));
+                }
+            }
+            Action::NewImage => {
+                self.feedback.dialog =
+                    Some(Dialog::NewImage(crate::app::dialogs::NewImage::new(self.dimensions())))
+            }
             Action::Resize => self.resize_dialog(),
             Action::Save => self.save_original(),
             Action::LosslessCrop => {
@@ -230,8 +281,16 @@ impl App {
             Action::LastImage => {
                 self.navigate(self.document.files.len() as isize - 1 - self.document.index as isize)
             }
-            Action::PreviousImage => self.navigate(-1),
-            Action::NextImage => self.navigate(1),
+            Action::PreviousImage => {
+                if !self.step_page(-1) {
+                    self.navigate(-1)
+                }
+            }
+            Action::NextImage => {
+                if !self.step_page(1) {
+                    self.navigate(1)
+                }
+            }
             Action::SkipForward => {
                 if self.edits.selection.is_none() {
                     self.navigate(5);
@@ -279,6 +338,15 @@ impl App {
             Action::ExportJxl => self.export_dialog(Format::Jxl),
             Action::Trash => self.confirm_delete(false),
             Action::DeletePermanently => self.confirm_delete(true),
+            Action::ZoomIn | Action::ZoomOut if self.slideshow.active => {
+                let step = if action == Action::ZoomIn { -0.5 } else { 0.5 };
+                self.settings.slide_seconds = (self.settings.slide_seconds + step).clamp(0.5, 60.0);
+                self.toast(format!(
+                    "{}: {:.1} s",
+                    crate::i18n::t("Time per image"),
+                    self.settings.slide_seconds
+                ));
+            }
             Action::ZoomIn => self.zoom_by(1.25),
             Action::ZoomOut => self.zoom_by(0.8),
             Action::ScrollPage(direction, m) => self.page_scroll(direction, m, false),
@@ -299,7 +367,9 @@ impl App {
             self.toast("Canceling after the current image");
             return;
         }
-        if self.edits.selection.take().is_some() {
+        if self.edits.straighten {
+            self.edits.straighten = false;
+        } else if self.edits.selection.take().is_some() {
             self.edits.lossless = false;
         } else if self.chrome.fullscreen {
             self.toggle_fullscreen(ctx);
@@ -320,8 +390,7 @@ impl App {
     }
     fn resize_dialog(&mut self) {
         let (w, h) = self.dimensions();
-        self.feedback.dialog =
-            Some(Dialog::Resize(Resize { width: w.to_string(), height: h.to_string(), locked: true }));
+        self.feedback.dialog = Some(Dialog::Resize(Resize::new((w, h))));
     }
     fn rename_dialog(&mut self) {
         if let Some(p) = &self.document.path {
@@ -342,7 +411,7 @@ impl App {
             }
         }
     }
-    fn random_image(&mut self) {
+    pub(crate) fn random_image(&mut self) {
         if !self.document.files.is_empty() {
             let n = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -500,6 +569,26 @@ mod tests {
             Action::ApplyCrop,
             Action::Resize,
             Action::Grayscale,
+            Action::Negative,
+            Action::Sharpen,
+            Action::AutoAdjustColors,
+            Action::RedEye,
+            Action::Cut,
+            Action::CustomSelection,
+            Action::AutoCrop,
+            Action::SaveSelection,
+            Action::ClearDisplay,
+            Action::FineRotation,
+            Action::Frame,
+            Action::NewImage,
+            Action::InsertText,
+            Action::LockZoom,
+            Action::KeepScroll,
+            Action::PauseAnimation,
+            Action::Histogram,
+            Action::GoTo,
+            Action::LosslessOperations,
+            Action::Capture,
             Action::Search,
             Action::RandomImage,
             Action::Slideshow,
@@ -556,6 +645,26 @@ mod tests {
                 | Action::ApplyCrop
                 | Action::Resize
                 | Action::Grayscale
+                | Action::Negative
+                | Action::Sharpen
+                | Action::AutoAdjustColors
+                | Action::RedEye
+                | Action::Cut
+                | Action::CustomSelection
+                | Action::AutoCrop
+                | Action::SaveSelection
+                | Action::ClearDisplay
+                | Action::FineRotation
+                | Action::Frame
+                | Action::NewImage
+                | Action::InsertText
+                | Action::LockZoom
+                | Action::KeepScroll
+                | Action::PauseAnimation
+                | Action::Histogram
+                | Action::GoTo
+                | Action::LosslessOperations
+                | Action::Capture
                 | Action::Search
                 | Action::RandomImage
                 | Action::Slideshow

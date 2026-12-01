@@ -3,13 +3,22 @@
 mod about;
 mod batch;
 mod canvas_size;
+mod compare;
 mod confirmations;
+mod contact_sheet;
+mod custom_selection;
 mod dependencies;
 mod effect;
+mod export_tiles;
+pub(crate) mod geometry;
 mod go_to;
 mod help;
 mod information;
+mod jpeg_tools;
 mod manual_ratio;
+mod multipage;
+mod new_image;
+mod palette;
 mod panorama;
 mod rename;
 mod resize;
@@ -17,15 +26,30 @@ mod save_as;
 mod save_original;
 mod search;
 mod settings;
+mod slideshow;
+mod tools;
+mod watermark;
 
 pub(crate) use batch::Batch;
+pub(crate) use compare::Compare;
 pub(crate) use confirmations::{Delete, Unsaved};
-pub(crate) use go_to::GoTo;
+pub(crate) use contact_sheet::ContactSheet;
+pub(crate) use custom_selection::CustomSelection;
+pub(crate) use export_tiles::ExportTiles;
+pub(crate) use geometry::{Geometry, Operation as GeometryOperation};
+pub(crate) use go_to::{wildcard, GoTo};
+pub(crate) use jpeg_tools::{ExifDate, JpegText, LosslessDialog};
 pub(crate) use manual_ratio::ManualRatio;
+pub(crate) use multipage::Multipage;
+pub(crate) use new_image::NewImage;
+pub(crate) use palette::Palette;
 pub(crate) use panorama::Panorama;
 pub(crate) use rename::Rename;
 pub(crate) use resize::Resize;
 pub(crate) use save_as::SaveAs;
+pub(crate) use slideshow::SlideshowDialog;
+pub(crate) use tools::{Capture, Ocr, PrintSetup};
+pub(crate) use watermark::Watermark;
 
 use super::{ui::widgets::dialog_header, App};
 use crate::{dialog_art, effects, i18n::t};
@@ -41,12 +65,15 @@ pub(crate) enum PendingAction {
     Panorama,
     Delete(bool),
     Close,
+    Clear,
+    NewImage(u32, u32, [u8; 4]),
+    Page(usize),
 }
 
 /// The open modal dialog and its state.
 pub(crate) enum Dialog {
     Saving { close_selected: bool },
-    Effect(effects::Adjustment),
+    Effect(Box<effects::Adjustment>),
     GoTo(GoTo),
     Panorama(Panorama),
     ManualRatio(ManualRatio),
@@ -64,7 +91,23 @@ pub(crate) enum Dialog {
     Dependencies,
     Settings,
     Search(String),
-    Batch(Batch),
+    Batch(Box<Batch>),
+    CustomSelection(CustomSelection),
+    Geometry(Box<Geometry>),
+    NewImage(NewImage),
+    ExportTiles(ExportTiles),
+    Watermark(Box<Watermark>),
+    Compare(Box<Compare>),
+    Multipage(Multipage),
+    Palette(Palette),
+    Lossless(LosslessDialog),
+    JpegText(Box<JpegText>),
+    ExifDate(ExifDate),
+    Slideshow(SlideshowDialog),
+    ContactSheet(ContactSheet),
+    Capture(Capture),
+    Ocr(Box<Ocr>),
+    PrintSetup(Box<PrintSetup>),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -98,6 +141,22 @@ impl Dialog {
             Dialog::Settings => "Preferences",
             Dialog::Search(_) => "Find in folder",
             Dialog::Batch(..) => "Batch conversion",
+            Dialog::CustomSelection(..) => "Create custom selection",
+            Dialog::Geometry(..) => "Transform",
+            Dialog::NewImage(..) => "New image",
+            Dialog::ExportTiles(..) => "Export image tiles",
+            Dialog::Watermark(..) => "Insert watermark image",
+            Dialog::Compare(..) => "Compare images",
+            Dialog::Multipage(..) => "Create multipage document",
+            Dialog::Palette(..) => "Palette",
+            Dialog::Lossless(..) => "Lossless JPEG operations",
+            Dialog::JpegText(..) => "Comment and IPTC",
+            Dialog::ExifDate(..) => "EXIF date and time",
+            Dialog::Slideshow(..) => "Slideshow",
+            Dialog::ContactSheet(..) => "Contact sheet",
+            Dialog::Capture(..) => "Screen capture",
+            Dialog::Ocr(..) => "Recognize text (OCR)",
+            Dialog::PrintSetup(..) => "Print",
         }
     }
 
@@ -200,6 +259,20 @@ impl App {
                     let label = if matches!(
                         dialog,
                         Dialog::Effect(..)
+                            | Dialog::CustomSelection(..)
+                            | Dialog::Geometry(..)
+                            | Dialog::NewImage(..)
+                            | Dialog::ExportTiles(..)
+                            | Dialog::Watermark(..)
+                            | Dialog::Multipage(..)
+                            | Dialog::Palette(..)
+                            | Dialog::Lossless(..)
+                            | Dialog::JpegText(..)
+                            | Dialog::ExifDate(..)
+                            | Dialog::Slideshow(..)
+                            | Dialog::ContactSheet(..)
+                            | Dialog::Capture(..)
+                            | Dialog::PrintSetup(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -259,6 +332,22 @@ fn show_content(
         Dialog::ManualRatio(state) => manual_ratio::show(app, ui, state),
         Dialog::Effect(adjustment) => effect::show(app, ui, adjustment),
         Dialog::Resize(state) => resize::show(app, ui, state),
+        Dialog::CustomSelection(state) => custom_selection::show(app, ui, state),
+        Dialog::Geometry(state) => geometry::show(app, ui, state),
+        Dialog::NewImage(state) => new_image::show(app, ui, state),
+        Dialog::ExportTiles(state) => export_tiles::show(app, ui, state),
+        Dialog::Watermark(state) => watermark::show(app, ui, state),
+        Dialog::Compare(state) => compare::show(app, ui, state),
+        Dialog::Multipage(state) => multipage::show(app, ui, state),
+        Dialog::Palette(state) => palette::show(app, ui, state),
+        Dialog::Lossless(state) => jpeg_tools::show_lossless(app, ui, state),
+        Dialog::JpegText(state) => jpeg_tools::show_text(app, ui, state),
+        Dialog::ExifDate(state) => jpeg_tools::show_date(app, ui, state),
+        Dialog::Slideshow(state) => slideshow::show(app, ui, state),
+        Dialog::ContactSheet(state) => contact_sheet::show(app, ui, state),
+        Dialog::Capture(state) => tools::show_capture(app, ui, state),
+        Dialog::Ocr(state) => tools::show_ocr(app, ui, state),
+        Dialog::PrintSetup(state) => tools::show_print(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

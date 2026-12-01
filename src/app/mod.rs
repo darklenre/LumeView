@@ -8,7 +8,7 @@ pub(crate) mod ui;
 
 use crate::{
     dialog_art, editor, error::Error, i18n, icons, jobs, loader, model, paint, platform, save_guard,
-    shortcuts, text_layer, tiles, ui_fonts, view_rotation,
+    shortcuts, text_layer, text_style, tiles, ui_fonts, view_rotation,
 };
 use dialogs::Dialog;
 use eframe::egui::{self, Color32, Rect, Stroke, Vec2};
@@ -73,6 +73,13 @@ impl App {
                 lossless: false,
                 ratio: None,
                 drag_start: None,
+                effects: crate::effects::catalog(),
+                reselect: None,
+                inverted: false,
+                last_selection: None,
+                geometry: dialogs::GeometryOperation::catalog(),
+                straighten: false,
+                straighten_from: None,
             },
             animation: AnimationState {
                 current: None,
@@ -126,6 +133,9 @@ impl App {
                 hide_cursor: false,
                 menu_bottom: 25.0,
                 title: String::new(),
+                histogram: false,
+                histogram_cache: None,
+                exif: None,
             },
             feedback: Feedback {
                 dialog: None,
@@ -140,12 +150,15 @@ impl App {
                 batch_progress: None,
                 batch_cancel: None,
                 force_close: false,
+                watch: None,
+                batch_pause: None,
             },
             slideshow: Slideshow {
                 active: false,
                 paused: false,
                 last_advance: Instant::now(),
                 pause_down: false,
+                faded_at: None,
             },
             loader: loader::Loader::new(cc.egui_ctx.clone(), preload),
             last_navigation: Instant::now(),
@@ -254,6 +267,17 @@ impl App {
             }
         }
     }
+    /// With the animation paused, shows the frame `delta` steps away, wrapping around.
+    pub(crate) fn step_animation(&mut self, ctx: &egui::Context, delta: isize) -> bool {
+        let Some(animation) = self.animation.current.as_ref().filter(|_| self.animation.paused) else {
+            return false;
+        };
+        let len = animation.frames.len() as isize;
+        self.animation.index = (self.animation.index as isize + delta).rem_euclid(len) as usize;
+        let pixels = animation.frames[self.animation.index].0.clone();
+        self.show_animation_frame(ctx, pixels);
+        true
+    }
     /// Shows the current animation frame, uploading its texture the first time.
     fn show_animation_frame(&mut self, ctx: &egui::Context, pixels: Arc<image::RgbaImage>) {
         let index = self.animation.index;
@@ -276,7 +300,12 @@ impl App {
     fn apply_text_layer(&mut self, ctx: &egui::Context) {
         if std::mem::take(&mut self.edits.editor.text_requested) {
             if let Some(image) = &self.document.image {
-                self.edits.editor.text = Some(text_layer::TextLayer::new(image, self.edits.editor.color));
+                let mut text = text_layer::TextLayer::new(image, self.edits.editor.color);
+                text.placeholders = self.text_placeholders();
+                if let Some(selection) = self.edits.selection {
+                    text.position = [selection.x as i32, selection.y as i32];
+                }
+                self.edits.editor.text = Some(text);
                 self.edits.selection = None;
                 self.slideshow.active = false;
                 self.animation.paused = true;
@@ -294,14 +323,28 @@ impl App {
                         text.pixels,
                     ) {
                         self.background.busy = true;
+                        let (position, inset, style, size) =
+                            (text.position, text.inset, text.style, text.size);
                         self.background.jobs.spawn(move || {
-                            let mut result = (*im).clone();
-                            image::imageops::overlay(
-                                &mut result,
-                                &*pixels,
-                                i64::from(text.position[0] - text.inset),
-                                i64::from(text.position[1] - text.inset),
-                            );
+                            let result = match style.placement {
+                                text_style::Placement::OnImage => {
+                                    let mut result = (*im).clone();
+                                    image::imageops::overlay(
+                                        &mut result,
+                                        &*pixels,
+                                        i64::from(position[0] - inset),
+                                        i64::from(position[1] - inset),
+                                    );
+                                    result
+                                }
+                                placement => text_style::caption(
+                                    &im,
+                                    &pixels,
+                                    placement == text_style::Placement::Above,
+                                    &style,
+                                    size,
+                                ),
+                            };
                             Message::Painted(im, Ok(result))
                         });
                     }
@@ -347,7 +390,24 @@ impl App {
     /// Advances the slideshow, wrapping around at the end of the folder.
     fn advance_slideshow(&mut self) {
         if self.next_slide_in() == Some(Duration::ZERO) {
-            if self.document.index + 1 >= self.document.files.len() {
+            if self.settings.slide_random && self.document.files.len() > 1 {
+                // Any other image of the list, never the one shown.
+                let len = self.document.files.len();
+                let seed = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .subsec_nanos() as usize;
+                let mut next = seed % (len - 1);
+                if next >= self.document.index {
+                    next += 1;
+                }
+                self.navigate(next as isize - self.document.index as isize);
+            } else if self.document.index + 1 >= self.document.files.len() {
+                if self.settings.slide_stop_at_end {
+                    self.slideshow.active = false;
+                    self.toast("Slideshow ended.");
+                    return;
+                }
                 self.document.index = 0;
                 if let Some(p) = self.document.files.first().cloned() {
                     self.request_load(p);
@@ -356,6 +416,9 @@ impl App {
                 self.navigate(1);
             }
             self.slideshow.last_advance = Instant::now();
+            if self.settings.slide_fade {
+                self.slideshow.faded_at = Some(Instant::now());
+            }
         }
     }
     /// Time left before the slideshow advances; `None` while it is stopped, paused or waiting
@@ -412,6 +475,10 @@ impl App {
                     String::new()
                 } else {
                     format!(" · {}/{}", self.document.index + 1, self.document.files.len())
+                } + &if self.multipage() {
+                    format!(" · {} {}/{}", i18n::t("page"), self.document.page + 1, self.document.pages)
+                } else {
+                    String::new()
                 }
             )
         } else {
@@ -464,6 +531,8 @@ impl eframe::App for App {
         self.apply_text_layer(ctx);
         self.apply_editor_requests();
         self.canvas(ctx);
+        self.histogram_window(ctx);
+        self.exif_window(ctx);
         self.show_dialogs(ctx);
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.background.busy

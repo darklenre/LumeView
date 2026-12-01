@@ -6,13 +6,50 @@ pub struct Animation {
     pub frames: Vec<(Arc<RgbaImage>, Duration)>,
     pub loops: Option<u32>,
 }
+/// Whether the file at `path` is an animation: any GIF, an animated WebP or an APNG. Only the
+/// first kilobytes are read.
+pub fn is_animated(path: &Path) -> bool {
+    use std::io::Read;
+    let mut head = vec![0; 4096];
+    let Ok(read) = std::fs::File::open(path).and_then(|mut file| file.read(&mut head)) else {
+        return false;
+    };
+    let head = &head[..read];
+    if head.starts_with(b"GIF8") {
+        return true;
+    }
+    if head.len() > 20 && &head[..4] == b"RIFF" && &head[8..12] == b"WEBP" && &head[12..16] == b"VP8X" {
+        return head[20] & 0x02 != 0;
+    }
+    if head.starts_with(b"\x89PNG") {
+        // An APNG has its animation control chunk before the first image data.
+        let actl = head.windows(4).position(|w| w == b"acTL");
+        let idat = head.windows(4).position(|w| w == b"IDAT").unwrap_or(usize::MAX);
+        return actl.is_some_and(|at| at < idat);
+    }
+    false
+}
+
+/// The frames of a GIF, animated WebP or APNG.
 pub fn load(path: &Path) -> Result<Animation> {
     let data = std::fs::read(path)?;
-    let loops = loop_count(&data);
-    let decoder = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(data))?;
+    if data.starts_with(b"GIF8") {
+        let loops = loop_count(&data);
+        let decoder = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(data))?;
+        return collect(decoder.into_frames(), loops);
+    }
+    if data.starts_with(b"RIFF") {
+        let decoder = image::codecs::webp::WebPDecoder::new(std::io::Cursor::new(data))?;
+        return collect(decoder.into_frames(), None);
+    }
+    let decoder = image::codecs::png::PngDecoder::new(std::io::Cursor::new(data))?;
+    collect(decoder.apng()?.into_frames(), None)
+}
+
+fn collect(decoded: image::Frames<'_>, loops: Option<u32>) -> Result<Animation> {
     let mut frames = Vec::new();
     let mut bytes = 0usize;
-    for frame in decoder.into_frames() {
+    for frame in decoded {
         let frame = frame?;
         bytes = bytes
             .checked_add(frame.buffer().as_raw().len())
@@ -30,6 +67,30 @@ pub fn load(path: &Path) -> Result<Animation> {
         return Err(Error::Message("GIF contains no frames."));
     }
     Ok(Animation { frames, loops })
+}
+
+#[cfg(test)]
+mod animated_formats {
+    use super::*;
+
+    #[test]
+    fn gifs_count_as_animated_and_still_pngs_do_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let frames: Vec<image::Frame> = (0..3)
+            .map(|n| image::Frame::new(RgbaImage::from_pixel(4, 3, image::Rgba([n * 80, 0, 0, 255]))))
+            .collect();
+        let path = dir.path().join("a.png");
+        image::RgbaImage::from_pixel(2, 2, image::Rgba([1, 2, 3, 255])).save(&path).unwrap();
+        assert!(!is_animated(&path));
+        let gif = dir.path().join("a.gif");
+        {
+            let mut file = std::fs::File::create(&gif).unwrap();
+            let mut encoder = image::codecs::gif::GifEncoder::new(&mut file);
+            encoder.encode_frames(frames).unwrap();
+        }
+        assert!(is_animated(&gif));
+        assert_eq!(load(&gif).unwrap().frames.len(), 3);
+    }
 }
 
 fn loop_count(data: &[u8]) -> Option<u32> {

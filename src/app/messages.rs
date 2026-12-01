@@ -35,6 +35,22 @@ pub(crate) enum Message {
     /// The batch ended; each file that failed, with its error.
     BatchDone(Vec<(PathBuf, Error)>),
     BatchRenamed(PathBuf, PathBuf),
+    /// The page count of a multipage document.
+    Pages(PathBuf, error::Result<usize>),
+    /// A page of the open multipage document, decoded.
+    Page(PathBuf, usize, error::Result<Loaded>),
+    /// JPEG files were rewritten or copied.
+    JpegWritten(error::Result<Vec<PathBuf>>),
+    /// A screenshot: where it was saved, if anywhere, and its pixels; the flag restores the window.
+    Captured(bool, error::Result<(Option<PathBuf>, Loaded)>),
+    /// The text recognized in the image.
+    Recognized(error::Result<String>),
+    /// A page laid out for printing, and the job title.
+    PrintPage(std::sync::Arc<RgbaImage>, String),
+    /// A new image appeared in the watched folder.
+    Watched(PathBuf),
+    /// Watching the folder stopped.
+    WatchEnded,
 }
 
 impl App {
@@ -46,6 +62,7 @@ impl App {
             let save_result = match &m {
                 Message::Saved(_, result) | Message::Export(result) => Some(result.is_ok()),
                 Message::Lossless(result) => Some(result.is_ok()),
+                Message::JpegWritten(result) => Some(result.is_ok()),
                 Message::Restore(result) => Some(result.is_ok()),
                 Message::BatchDone(errors) => Some(errors.is_empty()),
                 _ => None,
@@ -93,6 +110,19 @@ impl App {
             Message::BatchProgress(n, total) => self.background.batch_progress = Some((n, total)),
             Message::BatchDone(errors) => self.on_batch_done(errors),
             Message::Printed(result) => self.on_printed(result),
+            Message::Watched(path) => self.on_watched(path),
+            Message::JpegWritten(result) => self.on_jpeg_written(result),
+            Message::Captured(restore, result) => self.on_captured(ctx, restore, result),
+            Message::Recognized(result) => self.on_recognized(result),
+            Message::PrintPage(page, title) => self.on_print_page(page, title),
+            Message::Pages(path, Ok(pages)) => {
+                if self.document.path.as_ref() == Some(&path) {
+                    self.document.pages = pages;
+                }
+            }
+            Message::Pages(_, Err(_)) => {}
+            Message::Page(path, page, result) => self.on_page(ctx, path, page, result),
+            Message::WatchEnded => {}
         }
     }
 
@@ -150,9 +180,13 @@ impl App {
 
     fn on_painted(&mut self, ctx: &egui::Context, source: Arc<RgbaImage>, result: error::Result<RgbaImage>) {
         self.background.busy = false;
+        let reselect = self.edits.reselect.take();
         if self.document.image.as_ref().is_some_and(|current| Arc::ptr_eq(current, &source)) {
             match result {
-                Ok(pixels) => self.commit_paint(ctx, pixels),
+                Ok(pixels) => {
+                    self.commit_paint(ctx, pixels);
+                    self.edits.selection = reselect;
+                }
                 Err(error) => self.fail(error),
             }
         }
@@ -165,7 +199,7 @@ impl App {
                 self.edits.selection = None;
                 self.edits.lossless = false;
                 if let Some(source) = self.document.path.clone() {
-                    self.document.files = model::folder_files(&source);
+                    self.document.files = model::folder_files(&source, self.settings.sort);
                     self.document.index = self.document.files.iter().position(|p| p == &source).unwrap_or(0);
                 }
                 self.toast(format!(
@@ -178,6 +212,9 @@ impl App {
     }
 
     fn on_saved(&mut self, path: PathBuf, result: error::Result<()>) {
+        if result.is_ok() {
+            crate::app::settings::remember(&mut self.settings.recent_saved, &path);
+        }
         self.background.busy = false;
         match result {
             Ok(()) => {
@@ -217,6 +254,7 @@ impl App {
     fn on_batch_done(&mut self, errors: Vec<(PathBuf, Error)>) {
         self.background.busy = false;
         self.background.batch_progress = None;
+        self.background.batch_pause = None;
         let cancelled =
             self.background.batch_cancel.take().map(|c| c.load(Ordering::Relaxed)).unwrap_or(false);
         if errors.is_empty() {

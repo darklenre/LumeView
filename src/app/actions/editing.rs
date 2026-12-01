@@ -1,7 +1,11 @@
 //! In-memory edits, crop selection, undo and redo, and lossless JPEG rotation.
 
 use crate::{
-    app::{messages::Message, App},
+    app::{
+        dialogs::{self, Dialog, Geometry, GeometryOperation},
+        messages::Message,
+        App,
+    },
     backend, effects,
     error::{self, Error},
     model::Crop,
@@ -93,8 +97,60 @@ impl App {
         let entire = Crop { x: 0, y: 0, w, h };
         self.edits.selection = if self.edits.selection == Some(entire) { None } else { Some(entire) };
     }
+    /// Applies `effect` in the background, inside the selection when there is one; the
+    /// selection stays.
     pub(crate) fn apply_effect(&mut self, effect: effects::Effect) {
-        self.start_pixel_edit(move |source| Ok(effects::apply(source, effect)));
+        if self.background.busy || self.document.image.is_none() {
+            return;
+        }
+        let area = self.selection_area();
+        if matches!(effect, effects::Effect::RedEye(_)) && area.is_none() {
+            self.toast("Select the eyes first, then apply red-eye reduction.");
+            return;
+        }
+        self.edits.reselect = area.map(|a| a.crop);
+        self.start_pixel_edit(move |source| Ok(effects::apply_in(source, effect, area)));
+    }
+    /// Applies `effect` with the settings last used in the Effects dialog.
+    pub(crate) fn apply_last_effect(&mut self, effect: effects::Effect) {
+        let last = self.edits.effects[effects::position(&self.edits.effects, effect)];
+        self.apply_effect(last);
+    }
+    /// Opens the transform dialog on the operation at `selected` in its catalog.
+    pub(crate) fn geometry_dialog(&mut self, selected: usize) {
+        if let Some(image) = self.document.image.as_ref().filter(|_| !self.background.busy) {
+            self.feedback.dialog =
+                Some(Dialog::Geometry(Box::new(Geometry::new(image, self.edits.geometry.clone(), selected))));
+        }
+    }
+    /// Starts straighten mode: the next drag on the image gives the line to level.
+    pub(crate) fn start_straighten(&mut self) {
+        self.edits.straighten = true;
+        self.edits.selection = None;
+        self.toast("Drag along a line that should be horizontal or vertical; Esc cancels.");
+    }
+    /// Ends straighten mode with the line from `a` to `b` in screen points and opens Fine
+    /// rotation with the angle that levels it.
+    pub(crate) fn finish_straighten(&mut self, a: (f32, f32), b: (f32, f32)) {
+        self.edits.straighten = false;
+        let degrees = crate::geometry::straighten_angle(a, b);
+        if let GeometryOperation::Rotate(rotation) = &mut self.edits.geometry[dialogs::geometry::ROTATION] {
+            rotation.degrees = (degrees * 10.0).round() / 10.0;
+        }
+        self.geometry_dialog(dialogs::geometry::ROTATION);
+    }
+    /// Opens the Effects dialog on the effect of the same kind as `effect`.
+    pub(crate) fn effect_dialog(&mut self, effect: effects::Effect) {
+        let region = self.selection_area().filter(|a| !a.inverted).map(|a| a.crop);
+        if let Some(image) = &self.document.image {
+            let selected = effects::position(&self.edits.effects, effect);
+            self.feedback.dialog = Some(Dialog::Effect(Box::new(effects::Adjustment::new(
+                image,
+                region,
+                self.edits.effects.clone(),
+                selected,
+            ))));
+        }
     }
     /// Runs `edit` on the image in the background; the result becomes the next undo step.
     pub(crate) fn start_pixel_edit(

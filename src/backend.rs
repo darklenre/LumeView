@@ -10,27 +10,6 @@ use std::{
 
 pub use crate::error::{Error, Result};
 
-pub fn batch_resize(pixels: &RgbaImage, width: u32, height: u32, proportional: bool) -> Result<RgbaImage> {
-    if width == 0
-        || height == 0
-        || width > 30000
-        || height > 30000
-        || u64::from(width) * u64::from(height) > 100_000_000
-    {
-        return Err(Error::Message("Limit in this version: 100 megapixels."));
-    }
-    let (w, h) = if proportional {
-        let ratio = (width as f64 / pixels.width() as f64).min(height as f64 / pixels.height() as f64);
-        (
-            ((pixels.width() as f64 * ratio).round() as u32).clamp(1, width),
-            ((pixels.height() as f64 * ratio).round() as u32).clamp(1, height),
-        )
-    } else {
-        (width, height)
-    };
-    Ok(image::imageops::resize(pixels, w, h, image::imageops::FilterType::Lanczos3))
-}
-
 pub fn tool(name: &str) -> PathBuf {
     let env_name = format!("LUMEVIEW_{}", name.to_uppercase());
     if let Some(path) = std::env::var_os(env_name) {
@@ -64,7 +43,7 @@ pub(crate) fn command(name: &str) -> Command {
 
 /// Runs `c` and returns its output. A failed run shows the first 1500 characters of its error
 /// output.
-fn checked(c: &mut Command) -> Result<Vec<u8>> {
+pub(crate) fn checked(c: &mut Command) -> Result<Vec<u8>> {
     let tool = |c: &Command| c.get_program().to_string_lossy().into_owned();
     let o = c.output().map_err(|source| Error::ToolMissing { tool: tool(c), source })?;
     if !o.status.success() {
@@ -135,25 +114,45 @@ fn load_native(data: &[u8], jpeg: Option<JpegInfo>) -> Result<Loaded> {
     Ok(Loaded { pixels: Arc::new(pixels), jpeg })
 }
 
+/// Document formats that ImageMagick renders through Ghostscript, at a fixed resolution.
+pub const VECTOR_EXTENSIONS: &[&str] = &["pdf", "eps", "ps", "ai"];
+
+/// Dots per inch at which vector documents are rendered.
+const VECTOR_DPI: &str = "150";
+
+fn is_vector(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| VECTOR_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+}
+
 pub fn load_magick(path: &Path, jpeg: Option<JpegInfo>) -> Result<Loaded> {
+    load_magick_page(path, jpeg, 0)
+}
+
+/// Page `page` (from 0) of a file decoded by ImageMagick.
+pub fn load_magick_page(path: &Path, jpeg: Option<JpegInfo>, page: usize) -> Result<Loaded> {
     // Fallback only for formats without a native decoder, notably AVIF/HEIC.
     // ImageMagick emits raw RGBA, so no PNG encode/decode round trip is needed.
     let path = std::path::absolute(path)?;
-    let source = format!("{}[0]", path.to_string_lossy());
-    let raw = checked(
-        command("magick").args(["-limit", "memory", "512MiB", "-limit", "map", "1GiB"]).arg(source).args([
-            "-auto-orient",
-            "-colorspace",
-            "sRGB",
-            "-depth",
-            "8",
-            "-format",
-            "%w %h\n",
-            "-write",
-            "info:-",
-            "rgba:-",
-        ]),
-    )?;
+    let source = format!("{}[{page}]", path.to_string_lossy());
+    let mut command = command("magick");
+    command.args(["-limit", "memory", "512MiB", "-limit", "map", "1GiB"]);
+    if is_vector(&path) {
+        command.args(["-density", VECTOR_DPI, "-background", "white"]);
+    }
+    let raw = checked(command.arg(source).args([
+        "-auto-orient",
+        "-colorspace",
+        "sRGB",
+        "-depth",
+        "8",
+        "-format",
+        "%w %h\n",
+        "-write",
+        "info:-",
+        "rgba:-",
+    ]))?;
     let newline = raw.iter().position(|b| *b == b'\n').ok_or(Error::Message("Missing dimensions"))?;
     let header = String::from_utf8_lossy(&raw[..newline]);
     let dims: Vec<u32> = header.split_whitespace().filter_map(|v| v.parse().ok()).collect();
@@ -172,22 +171,219 @@ pub enum Format {
     Webp,
     Png,
     Jxl,
+    Avif,
+    Gif,
+    Bmp,
+    Tiff,
+    Ico,
+    Tga,
+    Pnm,
+    Jp2,
+    Pdf,
 }
 impl Format {
+    /// Every format that images can be saved in, in the order of the Save dialog.
+    pub const ALL: [Format; 13] = [
+        Format::Jpeg,
+        Format::Png,
+        Format::Webp,
+        Format::Jxl,
+        Format::Avif,
+        Format::Gif,
+        Format::Tiff,
+        Format::Bmp,
+        Format::Ico,
+        Format::Tga,
+        Format::Pnm,
+        Format::Jp2,
+        Format::Pdf,
+    ];
     pub fn ext(self) -> &'static str {
         match self {
             Self::Jpeg => "jpg",
             Self::Webp => "webp",
             Self::Png => "png",
             Self::Jxl => "jxl",
+            Self::Avif => "avif",
+            Self::Gif => "gif",
+            Self::Bmp => "bmp",
+            Self::Tiff => "tif",
+            Self::Ico => "ico",
+            Self::Tga => "tga",
+            Self::Pnm => "ppm",
+            Self::Jp2 => "jp2",
+            Self::Pdf => "pdf",
         }
     }
     pub fn coder(self) -> &'static str {
         match self {
             Self::Jpeg => "jpeg",
+            Self::Tiff => "tiff",
             other => other.ext(),
         }
     }
+    /// The name shown in format lists.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Jpeg => "JPEG",
+            Self::Webp => "WebP",
+            Self::Png => "PNG",
+            Self::Jxl => "JPEG XL",
+            Self::Avif => "AVIF",
+            Self::Gif => "GIF",
+            Self::Bmp => "BMP",
+            Self::Tiff => "TIFF",
+            Self::Ico => "ICO",
+            Self::Tga => "TGA",
+            Self::Pnm => "PPM",
+            Self::Jp2 => "JPEG 2000",
+            Self::Pdf => "PDF",
+        }
+    }
+    /// The format that the extension of `path` names.
+    pub fn from_path(path: &Path) -> Option<Format> {
+        let extension = path.extension()?.to_str()?.to_ascii_lowercase();
+        match extension.as_str() {
+            "jpeg" | "jfif" => Some(Format::Jpeg),
+            "tiff" => Some(Format::Tiff),
+            "pnm" | "pbm" | "pgm" => Some(Format::Pnm),
+            "j2k" => Some(Format::Jp2),
+            other => Format::ALL.into_iter().find(|f| f.ext() == other),
+        }
+    }
+    /// Whether the format has a lossy quality setting.
+    pub fn has_quality(self) -> bool {
+        matches!(self, Format::Jpeg | Format::Webp | Format::Jxl | Format::Avif | Format::Jp2 | Format::Pdf)
+    }
+}
+
+/// TIFF compression schemes offered by the Save dialog.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum TiffCompression {
+    None,
+    #[default]
+    Lzw,
+    Zip,
+    Jpeg,
+    PackBits,
+}
+
+impl TiffCompression {
+    pub const ALL: [TiffCompression; 5] = [
+        TiffCompression::None,
+        TiffCompression::Lzw,
+        TiffCompression::Zip,
+        TiffCompression::Jpeg,
+        TiffCompression::PackBits,
+    ];
+    pub fn name(self) -> &'static str {
+        match self {
+            TiffCompression::None => "None",
+            TiffCompression::Lzw => "LZW",
+            TiffCompression::Zip => "ZIP (Deflate)",
+            TiffCompression::Jpeg => "JPEG",
+            TiffCompression::PackBits => "PackBits",
+        }
+    }
+    fn magick(self) -> &'static str {
+        match self {
+            TiffCompression::None => "None",
+            TiffCompression::Lzw => "LZW",
+            TiffCompression::Zip => "Zip",
+            TiffCompression::Jpeg => "JPEG",
+            TiffCompression::PackBits => "RLE",
+        }
+    }
+}
+
+/// How an image is encoded: the quality and the options of each format.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Encoding {
+    pub quality: u8,
+    /// JPEG: progressive scan.
+    pub progressive: bool,
+    /// Save in grey levels.
+    pub grayscale: bool,
+    /// JPEG: no chroma subsampling (4:4:4).
+    pub full_chroma: bool,
+    /// JPEG: the largest file size in kilobytes; the quality is lowered to reach it.
+    pub target_kb: Option<u32>,
+    /// PNG: zlib compression level, 0–9.
+    pub png_level: u8,
+    pub tiff: TiffCompression,
+    /// GIF and PNG: interlaced.
+    pub interlace: bool,
+}
+
+impl Default for Encoding {
+    fn default() -> Self {
+        Self {
+            quality: 80,
+            progressive: false,
+            grayscale: false,
+            full_chroma: false,
+            target_kb: None,
+            png_level: 6,
+            tiff: TiffCompression::Lzw,
+            interlace: false,
+        }
+    }
+}
+
+impl Encoding {
+    pub fn with_quality(quality: u8) -> Self {
+        Self { quality, ..Self::default() }
+    }
+}
+
+/// The ImageMagick arguments that encode in `format` with `encoding`, after the input image.
+pub fn encoding_args(format: Format, encoding: &Encoding) -> Vec<String> {
+    let mut args: Vec<String> = vec!["-strip".into()];
+    let mut define = |value: String| {
+        args.push("-define".into());
+        args.push(value);
+    };
+    match format {
+        Format::Jxl => define("jxl:effort=7".into()),
+        Format::Webp if encoding.quality == 100 => {
+            define("webp:lossless=true".into());
+            define("webp:exact=true".into());
+        }
+        Format::Webp => define("webp:method=6".into()),
+        Format::Png => define(format!("png:compression-level={}", encoding.png_level.min(9))),
+        Format::Jpeg => {
+            if let Some(kb) = encoding.target_kb.filter(|kb| *kb > 0) {
+                define(format!("jpeg:extent={kb}KB"));
+            }
+        }
+        _ => {}
+    }
+    if format.has_quality() {
+        args.extend(["-quality".into(), encoding.quality.to_string()]);
+    }
+    if format == Format::Jpeg {
+        if encoding.progressive {
+            args.extend(["-interlace".into(), "JPEG".into()]);
+        }
+        if encoding.full_chroma {
+            args.extend(["-sampling-factor".into(), "1x1".into()]);
+        }
+    }
+    if matches!(format, Format::Gif | Format::Png) && encoding.interlace {
+        args.extend(["-interlace".into(), if format == Format::Gif { "GIF" } else { "PNG" }.into()]);
+    }
+    if format == Format::Tiff {
+        args.extend(["-compress".into(), encoding.tiff.magick().into()]);
+    }
+    if format == Format::Ico {
+        // Icons are at most 256 pixels on each side.
+        args.extend(["-resize".into(), "256x256>".into()]);
+    }
+    if encoding.grayscale {
+        args.extend(["-colorspace".into(), "Gray".into()]);
+    }
+    args
 }
 
 pub(crate) const DEFAULT_JXL_QUALITY: u8 = 90;
@@ -203,12 +399,26 @@ pub(crate) fn encoding_options(command: &mut Command, format: &str, quality: u8)
 }
 
 pub fn export(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8) -> Result<()> {
-    export_impl(pixels, dest, format, quality, true)
+    export_impl(pixels, dest, format, &Encoding::with_quality(quality), true)
 }
 pub fn export_new(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8) -> Result<()> {
-    export_impl(pixels, dest, format, quality, false)
+    export_impl(pixels, dest, format, &Encoding::with_quality(quality), false)
 }
-fn export_impl(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8, overwrite: bool) -> Result<()> {
+/// Saves `pixels` to a new file `dest`, never replacing one, with every option of `encoding`.
+pub fn export_new_with(pixels: &RgbaImage, dest: &Path, format: Format, encoding: &Encoding) -> Result<()> {
+    export_impl(pixels, dest, format, encoding, false)
+}
+/// Saves `pixels` to `dest`, replacing it, with every option of `encoding`.
+pub fn export_with(pixels: &RgbaImage, dest: &Path, format: Format, encoding: &Encoding) -> Result<()> {
+    export_impl(pixels, dest, format, encoding, true)
+}
+fn export_impl(
+    pixels: &RgbaImage,
+    dest: &Path,
+    format: Format,
+    encoding: &Encoding,
+    overwrite: bool,
+) -> Result<()> {
     let input = tempfile::Builder::new()
         .suffix(".png")
         .tempfile()
@@ -221,13 +431,10 @@ fn export_impl(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8, ove
     let target = format!("{}:{}", format.coder(), temp.path().to_string_lossy());
     let mut c = command("magick");
     c.arg(input.path());
-    if format == Format::Jpeg {
+    if matches!(format, Format::Jpeg | Format::Pnm | Format::Jp2 | Format::Pdf | Format::Bmp) {
         c.args(["-background", "white", "-alpha", "remove", "-alpha", "off"]);
     }
-    encoding_options(&mut c, format.coder(), quality);
-    if format == Format::Webp {
-        c.args(["-define", "webp:method=6"]);
-    }
+    c.args(encoding_args(format, encoding));
     checked(c.arg(target))?;
     temp.as_file()
         .sync_all()
@@ -417,6 +624,41 @@ pub fn save_lossless_crop(path: &Path, crop: Crop) -> Result<PathBuf> {
 #[cfg(test)]
 #[allow(clippy::items_after_test_module)]
 mod tests {
+    #[test]
+    fn encoding_arguments_follow_the_format_options() {
+        let args = |format, encoding: Encoding| encoding_args(format, &encoding).join(" ");
+        let jpeg = Encoding {
+            quality: 85,
+            progressive: true,
+            full_chroma: true,
+            target_kb: Some(300),
+            ..Encoding::default()
+        };
+        assert_eq!(
+            args(Format::Jpeg, jpeg),
+            "-strip -define jpeg:extent=300KB -quality 85 -interlace JPEG -sampling-factor 1x1"
+        );
+        assert_eq!(
+            args(Format::Png, Encoding { png_level: 9, ..Encoding::default() }),
+            "-strip -define png:compression-level=9"
+        );
+        assert_eq!(
+            args(Format::Tiff, Encoding { tiff: TiffCompression::Zip, ..Encoding::default() }),
+            "-strip -compress Zip"
+        );
+        assert_eq!(
+            args(Format::Gif, Encoding { interlace: true, grayscale: true, ..Encoding::default() }),
+            "-strip -interlace GIF -colorspace Gray"
+        );
+        assert!(args(Format::Webp, Encoding::with_quality(100)).contains("webp:lossless=true"));
+        assert!(args(Format::Ico, Encoding::default()).contains("256x256>"));
+        for format in Format::ALL {
+            assert_eq!(Format::from_path(Path::new(&format!("a.{}", format.ext()))), Some(format));
+        }
+        assert_eq!(Format::from_path(Path::new("b.JPEG")), Some(Format::Jpeg));
+        assert_eq!(Format::from_path(Path::new("c.xyz")), None);
+    }
+
     use super::*;
     #[test]
     fn lossless_webp_and_jpeg_xl_preserve_exported_rgba() {
@@ -436,7 +678,7 @@ mod tests {
         let path = dir.path().join("image.jxl");
         let pixels = RgbaImage::from_pixel(24, 16, image::Rgba([40, 60, 80, 128]));
         export_new(&pixels, &path, Format::Jxl, 50).unwrap();
-        assert_eq!(crate::model::folder_files(&path), vec![path.clone()]);
+        assert_eq!(crate::model::folder_files(&path, Default::default()), vec![path.clone()]);
         let decoded = load(&path).unwrap().pixels;
         assert_eq!(decoded.dimensions(), (24, 16));
         assert_eq!(decoded.get_pixel(10, 10)[3], 128);
@@ -465,16 +707,6 @@ mod tests {
         gzip.write_all(svg).unwrap();
         gzip.finish().unwrap();
         assert_eq!(load(&compressed).unwrap().pixels.dimensions(), (24, 16));
-    }
-    #[test]
-    fn batch_resize_preserves_source_and_fits_bounds() {
-        let source = RgbaImage::from_pixel(400, 200, image::Rgba([40, 60, 80, 100]));
-        let before = source.clone();
-        assert_eq!(batch_resize(&source, 100, 100, true).unwrap().dimensions(), (100, 50));
-        assert_eq!(batch_resize(&source, 100, 100, false).unwrap().dimensions(), (100, 100));
-        assert_eq!(source, before);
-        assert!(batch_resize(&source, 0, 100, true).is_err());
-        assert!(batch_resize(&source, 30000, 30000, false).is_err());
     }
     #[test]
     fn lossless_rotation_preserves_source_and_rejects_imperfect_edges() {

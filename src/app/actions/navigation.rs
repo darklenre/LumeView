@@ -78,7 +78,7 @@ impl App {
             return;
         }
         self.document.book = None;
-        self.document.files = model::folder_files(&p);
+        self.document.files = model::folder_files(&p, self.settings.sort);
         self.document.index = self.document.files.iter().position(|x| x == &p).unwrap_or(0);
         self.request_load(p);
     }
@@ -102,12 +102,14 @@ impl App {
         }
         self.animation.stop();
         self.animation.generation = self.animation.generation.wrapping_add(1);
-        self.view.fit = self.view.wheel_fit;
-        self.view.zoom = 1.0;
+        if !self.settings.lock_zoom {
+            self.view.fit = self.view.wheel_fit;
+            self.view.zoom = 1.0;
+        }
         // Keep the currently displayed page in place while the next one loads.
         // install_prepared resets the new page and aligns width-fit at the top
         // before its first canvas paint.
-        if self.view.fit != Fit::Width {
+        if self.view.fit != Fit::Width && !self.settings.keep_scroll {
             self.view.pan = Vec2::ZERO;
         }
         self.view.zoom_notice = None;
@@ -132,7 +134,10 @@ impl App {
     pub(crate) fn install_prepared(&mut self, ctx: &egui::Context, p: PathBuf, im: Arc<loader::Prepared>) {
         self.animation.stop();
         self.animation.generation = self.animation.generation.wrapping_add(1);
-        if self.document.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif")) {
+        let may_animate = p
+            .extension()
+            .is_some_and(|e| ["gif", "webp", "png", "apng"].iter().any(|a| e.eq_ignore_ascii_case(a)));
+        if self.document.book.is_none() && may_animate && animation::is_animated(&p) {
             let (path, generation) = (p.clone(), self.animation.generation);
             self.background.jobs.spawn(move || Message::Animation(generation, animation::load(&path)));
         }
@@ -150,8 +155,18 @@ impl App {
         self.edits.history.clear();
         self.edits.redo.clear();
         self.edits.selection = None;
-        self.view.pan = Vec2::ZERO;
-        self.view.align = true;
+        if !self.settings.keep_scroll {
+            self.view.pan = Vec2::ZERO;
+            self.view.align = true;
+        }
+        self.document.page = 0;
+        self.document.pages = 0;
+        if let Some(path) = self.document.path.clone() {
+            crate::app::settings::remember(&mut self.settings.recent, &path);
+            if crate::pages::multipage(&path) {
+                self.background.jobs.spawn(move || Message::Pages(path.clone(), crate::pages::count(&path)));
+            }
+        }
 
         if let Some((_, texture)) =
             self.document.texture_cache.iter().find(|(serial, _)| *serial == im.serial)

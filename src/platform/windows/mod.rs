@@ -11,6 +11,29 @@ use std::{
     process::Command,
 };
 
+/// Captures every screen into a temporary PNG through PowerShell and returns its path. Windows
+/// has no portal for choosing a region, so `interactive` captures the whole desktop too; Win+Shift+S
+/// and Paste choose a region instead.
+pub fn screenshot(_interactive: bool) -> crate::error::Result<PathBuf> {
+    let path = std::env::temp_dir().join(format!("lumeview-screenshot-{}.png", std::process::id()));
+    let script = format!(
+        "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \
+         $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; \
+         $p=New-Object System.Drawing.Bitmap $b.Width,$b.Height; \
+         $g=[System.Drawing.Graphics]::FromImage($p); \
+         $g.CopyFromScreen($b.Left,$b.Top,0,0,$p.Size); \
+         $p.Save('{}',[System.Drawing.Imaging.ImageFormat]::Png)",
+        path.display().to_string().replace('\'', "''")
+    );
+    crate::backend::checked(crate::backend::command("powershell").args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        &script,
+    ]))?;
+    Ok(path)
+}
+
 /// User interface language of the Windows account as a locale name such as `pt-BR`.
 pub fn system_locale() -> Option<String> {
     let mut locale = [0u16; 85];

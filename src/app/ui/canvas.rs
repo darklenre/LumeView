@@ -49,6 +49,7 @@ impl App {
                 if self.chrome.fullscreen && self.settings.show_art_title {
                     self.fullscreen_title(ui, rect);
                 }
+                self.slide_extras(ui, rect);
                 self.zoom_notice(ctx);
                 self.progress_text(ui, rect);
             });
@@ -70,7 +71,15 @@ impl App {
         let layout = self.place_image(ctx, response, rect, editing, source_dimensions);
         self.draw_checkerboard(ui, &layout);
         self.draw_image(ctx, ui, im, texture, source_dimensions, &layout);
+        self.draw_fixed_grid(ui, &layout);
+        if self.edits.straighten && !editing {
+            self.straighten_input(ui, response);
+            return;
+        }
         self.crop_selection_input(ctx, ui, response, editing, source_dimensions, &layout);
+        if self.edits.selection.is_some() {
+            self.edits.last_selection = self.edits.selection;
+        }
         if editing {
             self.paint_input(ctx, ui, response, &layout);
         }
@@ -289,16 +298,40 @@ impl App {
     /// Darkens the image outside the selection and draws its border, thirds, handles and size.
     fn draw_selection(&self, ui: &egui::Ui, shown: Rect, sel: Rect, c: Crop) {
         let dark = Color32::from_black_alpha(145);
-        for r in [
-            Rect::from_min_max(shown.min, Pos2::new(shown.max.x, sel.min.y)),
-            Rect::from_min_max(Pos2::new(shown.min.x, sel.max.y), shown.max),
-            Rect::from_min_max(Pos2::new(shown.min.x, sel.min.y), Pos2::new(sel.min.x, sel.max.y)),
-            Rect::from_min_max(Pos2::new(sel.max.x, sel.min.y), Pos2::new(shown.max.x, sel.max.y)),
-        ] {
-            ui.painter().rect_filled(r, 0.0, dark);
+        let shaped = !self.edits.lossless;
+        let ellipse = shaped && self.settings.selection_shape == crate::selection::Shape::Ellipse;
+        if shaped && self.edits.inverted {
+            // The inside is what stays untouched: dim it instead of the surroundings.
+            if ellipse {
+                ui.painter().add(egui::Shape::ellipse_filled(sel.center(), sel.size() / 2.0, dark));
+            } else {
+                ui.painter().rect_filled(sel, 0.0, dark);
+            }
+        } else {
+            for r in [
+                Rect::from_min_max(shown.min, Pos2::new(shown.max.x, sel.min.y)),
+                Rect::from_min_max(Pos2::new(shown.min.x, sel.max.y), shown.max),
+                Rect::from_min_max(Pos2::new(shown.min.x, sel.min.y), Pos2::new(sel.min.x, sel.max.y)),
+                Rect::from_min_max(Pos2::new(sel.max.x, sel.min.y), Pos2::new(shown.max.x, sel.max.y)),
+            ] {
+                ui.painter().rect_filled(r, 0.0, dark);
+            }
         }
         ui.painter().rect_stroke(sel, 0.0, Stroke::new(1.0_f32, Color32::WHITE), egui::StrokeKind::Inside);
-        for fraction in [1.0 / 3.0, 2.0 / 3.0] {
+        if ellipse {
+            let radius = sel.size() / 2.0;
+            ui.painter().add(egui::Shape::ellipse_stroke(
+                sel.center(),
+                radius,
+                Stroke::new(3.0_f32, Color32::from_black_alpha(150)),
+            ));
+            ui.painter().add(egui::Shape::ellipse_stroke(
+                sel.center(),
+                radius,
+                Stroke::new(1.5_f32, Color32::WHITE),
+            ));
+        }
+        for &fraction in self.settings.selection_grid.fractions() {
             let x = sel.left() + sel.width() * fraction;
             let y = sel.top() + sel.height() * fraction;
             for line in [
@@ -350,6 +383,51 @@ impl App {
             ui.painter().text(pos + offset, egui::Align2::LEFT_TOP, &label, font.clone(), Color32::BLACK);
         }
         ui.painter().text(pos, egui::Align2::LEFT_TOP, label, font, Color32::WHITE);
+    }
+    /// Straighten mode: a drag draws the line to level; releasing it opens Fine rotation.
+    fn straighten_input(&mut self, ui: &egui::Ui, response: &egui::Response) {
+        if response.drag_started_by(egui::PointerButton::Primary) {
+            self.edits.straighten_from = ui.ctx().input(|i| i.pointer.press_origin());
+        }
+        let (Some(a), Some(b)) = (self.edits.straighten_from, ui.ctx().input(|i| i.pointer.latest_pos()))
+        else {
+            return;
+        };
+        for (width, color) in [(4.0, Color32::from_black_alpha(160)), (2.0, Color32::from_rgb(255, 210, 0))] {
+            ui.painter().line_segment([a, b], Stroke::new(width, color));
+        }
+        if response.drag_stopped() {
+            self.edits.straighten_from = None;
+            if a.distance(b) > 8.0 {
+                self.finish_straighten((a.x, a.y), (b.x, b.y));
+            }
+        }
+    }
+    /// Lines every `settings.fixed_grid` image pixels over the image.
+    fn draw_fixed_grid(&self, ui: &egui::Ui, layout: &ImageLayout) {
+        let spacing = self.settings.fixed_grid;
+        if spacing == 0 {
+            return;
+        }
+        let ImageLayout { shown, sx, sy, .. } = *layout;
+        let (step_x, step_y) = (spacing as f32 * sx, spacing as f32 * sy);
+        if step_x < 4.0 || step_y < 4.0 {
+            return;
+        }
+        let visible = shown.intersect(ui.clip_rect());
+        let stroke = Stroke::new(1.0_f32, Color32::from_white_alpha(110));
+        let first =
+            |start: f32, origin: f32, step: f32| origin + ((start - origin) / step).ceil().max(1.0) * step;
+        let mut x = first(visible.left(), shown.left(), step_x);
+        while x < visible.right() {
+            ui.painter().vline(x, visible.y_range(), stroke);
+            x += step_x;
+        }
+        let mut y = first(visible.top(), shown.top(), step_y);
+        while y < visible.bottom() {
+            ui.painter().hline(visible.x_range(), y, stroke);
+            y += step_y;
+        }
     }
     /// Records which corner, edge or the inside of the selection a drag starts on.
     fn begin_selection_drag(
@@ -463,6 +541,29 @@ impl App {
         if item(ui, "Copy", &shortcuts::label(Action::Copy)) {
             self.clipboard_copy();
         }
+        if item(ui, "Paste as new image", &shortcuts::label(Action::Paste)) {
+            self.clipboard_paste(ctx);
+        }
+        if item(ui, "Undo", &shortcuts::label(Action::Undo)) {
+            self.undo(ctx);
+        }
+        if item(ui, "Insert text", &shortcuts::label(Action::InsertText)) {
+            self.insert_text();
+        }
+        ui.separator();
+        if item(ui, "Open", &shortcuts::label(Action::Open)) {
+            self.choose_open();
+        }
+        if item(ui, "Save image", &shortcuts::label(Action::Save)) {
+            self.save_original();
+        }
+        if item(ui, "Print", &shortcuts::label(Action::Print)) {
+            self.print_image();
+        }
+        if item(ui, "Start slideshow", &shortcuts::label(Action::Slideshow)) {
+            self.slideshow.active = true;
+            self.slideshow.last_advance = Instant::now();
+        }
         ui.separator();
         self.view_rotation_menu(ui);
         ui.add_enabled_ui(!self.document.files.is_empty(), |ui| {
@@ -558,6 +659,41 @@ impl App {
             }
         }
     }
+    /// During a slideshow: the fade-in of a new slide and the slide text.
+    fn slide_extras(&mut self, ui: &egui::Ui, rect: Rect) {
+        if !self.slideshow.active {
+            return;
+        }
+        const FADE: Duration = Duration::from_millis(450);
+        if let Some(start) = self.slideshow.faded_at {
+            let elapsed = start.elapsed();
+            if elapsed >= FADE || self.document.loading.is_some() {
+                if self.document.loading.is_none() {
+                    self.slideshow.faded_at = None;
+                }
+            } else {
+                let [r, g, b] = self.settings.screen_color;
+                let alpha = (255.0 * (1.0 - elapsed.as_secs_f32() / FADE.as_secs_f32())) as u8;
+                ui.painter().rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(r, g, b, alpha));
+                ui.ctx().request_repaint();
+            }
+        }
+        if !self.settings.slide_text.trim().is_empty() && self.document.image.is_some() {
+            let text = crate::text_style::expand(&self.settings.slide_text, &self.text_placeholders());
+            let pos = rect.left_bottom() + Vec2::new(16.0, -40.0);
+            let font = egui::FontId::proportional(20.0);
+            for offset in [Vec2::new(1.5, 1.5), Vec2::new(-1.0, -1.0)] {
+                ui.painter().text(
+                    pos + offset,
+                    egui::Align2::LEFT_BOTTOM,
+                    &text,
+                    font.clone(),
+                    Color32::from_black_alpha(200),
+                );
+            }
+            ui.painter().text(pos, egui::Align2::LEFT_BOTTOM, text, font, Color32::WHITE);
+        }
+    }
     /// The progress text while busy or loading, otherwise the latest notice.
     fn progress_text(&self, ui: &egui::Ui, rect: Rect) {
         if self.background.busy
@@ -568,11 +704,17 @@ impl App {
                 .map(|(_, t)| t.elapsed() > Duration::from_millis(250))
                 .unwrap_or(false)
         {
+            let paused = self
+                .background
+                .batch_pause
+                .as_ref()
+                .is_some_and(|p| p.load(std::sync::atomic::Ordering::Relaxed));
             let text = self
                 .background
                 .batch_progress
                 .map(|(n, t)| format!("Converting {n}/{t}"))
                 .unwrap_or_else(|| "Processing".into());
+            let text = if paused { format!("{} · {}", i18n::t(&text), i18n::t("paused")) } else { text };
             ui.painter().text(
                 rect.left_bottom() + Vec2::new(12.0, -12.0),
                 egui::Align2::LEFT_BOTTOM,

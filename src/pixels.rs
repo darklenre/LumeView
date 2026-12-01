@@ -10,7 +10,7 @@ const PARALLEL_FROM: usize = if cfg!(test) { 1 } else { 4 << 20 };
 
 /// Runs `pass` on bands of whole rows of `out`, each row `row_len` items long, and returns the
 /// result of every band in order. `pass` receives the band's row numbers and its items.
-fn in_bands<T: Send, R: Send>(
+pub(crate) fn in_bands<T: Send, R: Send>(
     out: &mut [T],
     row_len: usize,
     pass: impl Fn(Range<usize>, &mut [T]) -> R + Sync,
@@ -133,6 +133,20 @@ pub fn color_image(image: &RgbaImage) -> (egui::ColorImage, bool) {
 /// `image::imageops::thumbnail` to `width` × `height`, and whether any source pixel is
 /// translucent. When shrinking vertically each band of output rows is computed from its own
 /// band of source rows.
+/// `image` scaled down to fit within `max_width`×`max_height` with its proportions; a smaller
+/// image keeps its size.
+pub fn fit_within<I>(image: &I, max_width: u32, max_height: u32) -> RgbaImage
+where
+    I: image::GenericImageView<Pixel = image::Rgba<u8>>,
+{
+    let (w, h) = image.dimensions();
+    let scale = (f64::from(max_width) / f64::from(w.max(1)))
+        .min(f64::from(max_height) / f64::from(h.max(1)))
+        .min(1.0);
+    let size = |v: u32| ((f64::from(v) * scale).round() as u32).max(1);
+    image::imageops::thumbnail(image, size(w), size(h))
+}
+
 pub fn thumbnail(image: &RgbaImage, width: u32, height: u32) -> (RgbaImage, bool) {
     let (source_w, source_h) = image.dimensions();
     let translucent = |rows: Range<usize>| {
@@ -170,6 +184,14 @@ pub fn display_image(pixels: &RgbaImage, limit: u32) -> (egui::ColorImage, bool)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fit_within_keeps_the_proportions() {
+        let wide = RgbaImage::new(900, 300);
+        assert_eq!(fit_within(&wide, 600, 600).dimensions(), (600, 200));
+        assert_eq!(fit_within(&wide, 300, 50).dimensions(), (150, 50));
+        assert_eq!(fit_within(&RgbaImage::new(40, 20), 600, 600).dimensions(), (40, 20));
+    }
 
     fn sample(width: u32, height: u32) -> RgbaImage {
         RgbaImage::from_fn(width, height, |x, y| image::Rgba([x as u8, y as u8, (x * 7 + y * 3) as u8, 255]))

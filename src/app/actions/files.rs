@@ -7,7 +7,7 @@ use crate::{
         messages::Message,
         App,
     },
-    backend::{self, Error, Format},
+    backend::{self, Encoding, Error, Format},
     batch,
     i18n::t,
     image_details,
@@ -41,14 +41,19 @@ impl App {
             self.fail(Error::Message("A file with this name already exists. No file was replaced."));
             return;
         }
+        let sidecars = model::sidecar_renames(&p, &dest);
         match std::fs::rename(&p, &dest) {
             Ok(()) => {
+                for (from, to) in sidecars {
+                    // A sidecar that cannot follow keeps its name; the image is already renamed.
+                    let _ = std::fs::rename(from, to);
+                }
                 if let Some(u) = &mut self.document.file_undo {
                     if u.path == p {
                         u.path = dest.clone();
                     }
                 }
-                self.document.files = model::folder_files(&dest);
+                self.document.files = model::folder_files(&dest, self.settings.sort);
                 self.document.index = self.document.files.iter().position(|f| f == &dest).unwrap_or(0);
                 self.document.path = Some(dest);
                 self.toast("File renamed. Its content and format were not converted.");
@@ -226,49 +231,81 @@ impl App {
         preserve_metadata: bool,
         quality: Option<u8>,
     ) -> bool {
-        if self.document.image.is_none() || self.background.busy {
+        let Some(p) = self.pick_export_path(format) else {
             return false;
+        };
+        // The native dialog already confirms replacement of this exact path.
+        self.export_to(p, format, preserve_metadata, quality, None);
+        true
+    }
+    /// Save dialog: asks for the file name and saves with every option of `encoding`.
+    pub(crate) fn save_with_encoding(
+        &mut self,
+        format: Format,
+        preserve_metadata: bool,
+        encoding: Encoding,
+    ) -> bool {
+        let Some(p) = self.pick_export_path(format) else {
+            return false;
+        };
+        self.export_to(p, format, preserve_metadata, Some(encoding.quality), Some(encoding));
+        true
+    }
+    /// The destination chosen in a file dialog for an export in `format`.
+    fn pick_export_path(&mut self, format: Format) -> Option<PathBuf> {
+        if self.document.image.is_none() || self.background.busy {
+            return None;
         }
         let stem =
             self.document.path.as_ref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
         let mut d = platform::file_dialog()
             .set_file_name(format!("{stem}-export.{}", format.ext()))
-            .add_filter(format.coder(), &[format.ext()]);
-        if let Some(p) = &self.document.path {
-            if let Some(parent) = p.parent() {
-                d = d.set_directory(parent);
-            }
+            .add_filter(format.name(), &[format.ext()]);
+        if let Some(parent) = self.document.path.as_ref().and_then(|p| p.parent()) {
+            d = d.set_directory(parent);
         }
-        let Some(p) = d.save_file() else {
-            return false;
-        };
-        // The native dialog already confirms replacement of this exact path.
-        self.export_to(p, format, preserve_metadata, quality);
-        true
+        d.save_file()
     }
-    fn export_to(&mut self, p: PathBuf, format: Format, preserve_metadata: bool, quality: Option<u8>) {
+    fn export_to(
+        &mut self,
+        p: PathBuf,
+        format: Format,
+        preserve_metadata: bool,
+        quality: Option<u8>,
+        encoding: Option<Encoding>,
+    ) {
         let Some(im) = self.document.image.clone() else {
             return;
         };
         self.background.busy = true;
         self.background.saves.begin();
+        crate::app::settings::remember(&mut self.settings.recent_saved, &p);
         let q = quality.unwrap_or_else(|| self.settings.export_quality(format));
-        let source = preserve_metadata
-            .then(|| {
-                self.document.path.clone().or_else(|| {
-                    self.document.book.as_ref().and_then(|book| book.pages.get(self.document.index).cloned())
-                })
-            })
-            .flatten();
+        let original = self.document.path.clone().or_else(|| {
+            self.document.book.as_ref().and_then(|book| book.pages.get(self.document.index).cloned())
+        });
+        let source = original.clone().filter(|_| preserve_metadata);
+        // The original's date, for Save with the original date.
+        let date = original
+            .filter(|_| encoding.is_some() && self.settings.keep_date)
+            .and_then(|o| std::fs::metadata(o).and_then(|m| m.modified()).ok());
         self.background.jobs.spawn(move || {
-            let result = match source.as_deref() {
-                Some(source) => save_metadata::save(&im, source, &p, format, q),
-                None => backend::export(&im, &p, format, q),
+            let mut result = match (source.as_deref(), encoding) {
+                (Some(source), _) => save_metadata::save(&im, source, &p, format, q),
+                (None, Some(encoding)) => backend::export_with(&im, &p, format, &encoding),
+                (None, None) => backend::export(&im, &p, format, q),
             };
+            if let (Ok(()), Some(date)) = (&result, date) {
+                result = std::fs::File::options()
+                    .write(true)
+                    .open(&p)
+                    .and_then(|file| file.set_modified(date))
+                    .map_err(Error::from);
+            }
             Message::Export(result)
         });
     }
-    /// Runs `job` on a background thread, reporting progress per file.
+    /// Runs `job` in the background on `job.threads` workers, reporting progress per file.
     pub(crate) fn start_batch(&mut self, job: BatchJob) {
         if job.files.is_empty() {
             return;
@@ -278,27 +315,44 @@ impl App {
         self.background.batch_progress = Some((0, job.files.len()));
         let reporter = self.background.jobs.sender();
         let cancel = Arc::new(AtomicBool::new(false));
+        let paused = Arc::new(AtomicBool::new(false));
         self.background.batch_cancel = Some(cancel.clone());
+        self.background.batch_pause = Some(paused.clone());
         self.background.jobs.spawn(move || {
-            let mut errors = vec![];
             let total = job.files.len();
-            for (n, p) in job.files.iter().enumerate() {
-                if cancel.load(Ordering::Relaxed) {
-                    break;
+            let next = std::sync::atomic::AtomicUsize::new(0);
+            let done = std::sync::atomic::AtomicUsize::new(0);
+            let errors = std::sync::Mutex::new(Vec::new());
+            // Renaming in place keeps the order of the numbers, so it runs on one worker.
+            let workers = if job.renames_only() { 1 } else { job.threads.clamp(1, 16) };
+            std::thread::scope(|scope| {
+                for _ in 0..workers {
+                    scope.spawn(|| loop {
+                        while paused.load(Ordering::Relaxed) && !cancel.load(Ordering::Relaxed) {
+                            std::thread::sleep(std::time::Duration::from_millis(100));
+                        }
+                        if cancel.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        let n = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(p) = job.files.get(n) else {
+                            break;
+                        };
+                        if let Err(e) = batch_file(&job, n, p, &reporter) {
+                            errors.lock().unwrap_or_else(|e| e.into_inner()).push((p.clone(), e));
+                        }
+                        let finished = done.fetch_add(1, Ordering::Relaxed) + 1;
+                        reporter.send(Message::BatchProgress(finished, total));
+                    });
                 }
-                let r = batch_file(&job, n, p, &reporter);
-                if let Err(e) = r {
-                    errors.push((p.clone(), e));
-                }
-                reporter.send(Message::BatchProgress(n + 1, total));
-            }
-            Message::BatchDone(errors)
+            });
+            Message::BatchDone(errors.into_inner().unwrap_or_else(|e| e.into_inner()))
         });
     }
     pub(crate) fn clipboard_copy(&mut self) {
         if let Some(im) = &self.document.image {
-            let selected =
-                self.edits.selection.map(|c| image::imageops::crop_imm(&**im, c.x, c.y, c.w, c.h).to_image());
+            let shape = self.settings.selection_shape;
+            let selected = self.edits.selection.map(|c| crate::selection::cut_out(im, c, shape));
             let im = selected.as_ref().unwrap_or(im);
             let r = (|| {
                 if self.clipboard.is_none() {
@@ -353,19 +407,11 @@ impl App {
             Err(_) => self.fail(Error::Message("Could not access the clipboard.")),
         }
     }
+    /// Opens the Print dialog, where the page layout is chosen before printing.
     pub(crate) fn print_image(&mut self) {
-        let Some(pixels) = self.document.image.clone() else {
-            return;
-        };
-        let title = self
-            .document
-            .path
-            .as_ref()
-            .and_then(|p| p.file_name())
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "LumeView".into());
-        let reporter = self.background.jobs.sender();
-        platform::print(pixels, title, move |result| reporter.send(Message::Printed(result)));
+        if self.document.image.is_some() && !self.background.busy {
+            self.feedback.dialog = Some(Dialog::PrintSetup(Default::default()));
+        }
     }
     pub(crate) fn show_information(&mut self) {
         let Some(pixels) = self.document.image.clone() else {
@@ -396,49 +442,89 @@ impl App {
 /// One run of the batch dialog: what to do with each of `files`.
 pub(crate) struct BatchJob {
     pub(crate) files: Vec<PathBuf>,
-    /// Output folder.
-    pub(crate) dest: PathBuf,
+    /// Output folder; `None` writes beside each source file.
+    pub(crate) dest: Option<PathBuf>,
     pub(crate) format: Format,
-    pub(crate) quality: u8,
+    pub(crate) encoding: Encoding,
     pub(crate) resize: Option<batch::Resize>,
+    /// Let a resize make an image larger.
+    pub(crate) enlarge: bool,
     pub(crate) naming: Option<batch::Naming>,
     pub(crate) convert: bool,
     pub(crate) preserve_ai: bool,
+    /// Image edits applied in order after the resize.
+    pub(crate) edits: Vec<batch::Edit>,
+    /// Replace existing output files instead of numbering the new ones.
+    pub(crate) overwrite: bool,
+    /// Move each original to the recycle bin once its output is written.
+    pub(crate) delete_originals: bool,
+    /// Give each output file the modification date of its source.
+    pub(crate) keep_date: bool,
+    pub(crate) threads: usize,
 }
 
-/// Renames, or converts and resizes, the `n`th file `p` of `job`.
+impl BatchJob {
+    /// Whether the job only renames files in place.
+    fn renames_only(&self) -> bool {
+        !self.convert && self.resize.is_none() && self.edits.is_empty()
+    }
+}
+
+/// Renames, or converts, resizes and edits, the `n`th file `p` of `job`.
 fn batch_file(job: &BatchJob, n: usize, p: &Path, reporter: &Reporter<Message>) -> Result<(), Error> {
-    let &BatchJob { ref dest, format, quality, resize, ref naming, convert, preserve_ai, .. } = job;
-    if !convert && resize.is_none() {
-        let naming = naming.as_ref().ok_or(Error::Message("Invalid name or numbering."))?;
+    if job.renames_only() {
+        let naming = job.naming.as_ref().ok_or(Error::Message("Invalid name or numbering."))?;
         let extension = p.extension().unwrap_or_default().to_string_lossy();
-        let name = naming.filename(n, &extension)?;
+        let name = naming.filename(n, p, &extension)?;
         let new = batch::rename_file(p, &name)?;
         reporter.send(Message::BatchRenamed(p.to_path_buf(), new));
         return Ok(());
     }
     let source_extension = p.extension().unwrap_or_default().to_string_lossy();
-    let extension = if convert { format.ext() } else { source_extension.as_ref() };
-    let filename = if let Some(naming) = naming {
-        naming.filename(n, extension)?
-    } else {
-        format!("{}.{}", p.file_stem().unwrap_or_default().to_string_lossy(), extension)
+    let extension = if job.convert { job.format.ext() } else { source_extension.as_ref() };
+    let filename = match &job.naming {
+        Some(naming) => naming.filename(n, p, extension)?,
+        None => format!("{}.{}", p.file_stem().unwrap_or_default().to_string_lossy(), extension),
     };
-    let target = batch_target(dest, &filename, extension, naming.is_some(), Path::exists)?;
+    let dir = job.dest.clone().unwrap_or_else(|| p.parent().unwrap_or(Path::new(".")).to_path_buf());
+    let target = if job.overwrite {
+        dir.join(&filename)
+    } else {
+        batch_target(&dir, &filename, extension, job.naming.is_some(), Path::exists)?
+    };
+    if target == p && !job.overwrite {
+        return Err(Error::Message("The destination already exists. No file was replaced."));
+    }
     let im = backend::load(p)?;
-    let resized = resize.map(|r| batch::resized(&im.pixels, r)).transpose()?;
-    if convert {
+    let mut pixels = match job.resize {
+        Some(resize) => batch::resized(&im.pixels, resize, job.enlarge)?,
+        None => (*im.pixels).clone(),
+    };
+    for edit in &job.edits {
+        pixels = edit(&pixels, p);
+    }
+    if job.convert {
         batch::export_converted(
-            resized.as_ref().unwrap_or(&im.pixels),
+            &pixels,
             p,
             &target,
-            format,
-            quality,
-            preserve_ai,
-        )
+            job.format,
+            &job.encoding,
+            job.preserve_ai,
+            job.overwrite,
+        )?;
     } else {
-        batch::export_resized_original(resized.as_ref().unwrap_or(&im.pixels), p, &target, quality)
+        batch::export_resized_original(&pixels, p, &target, job.encoding.quality, job.overwrite)?;
     }
+    if job.keep_date {
+        if let Ok(date) = std::fs::metadata(p).and_then(|m| m.modified()) {
+            std::fs::File::options().write(true).open(&target)?.set_modified(date)?;
+        }
+    }
+    if job.delete_originals && target != p {
+        trash::delete(p).map_err(|e| Error::Other(e.to_string()))?;
+    }
+    Ok(())
 }
 
 /// The output path for `filename` in `dest` that `exists` reports free. A taken numbered name

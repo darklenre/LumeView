@@ -3782,5 +3782,3005 @@
     "de": "Zoom: links oben",
     "it": "Zoom: angolo in alto a sinistra",
     "ja": "ズーム：左上"
+  },
+  "2 (black and white)": {
+    "pt": "2 (preto e branco)",
+    "es": "2 (blanco y negro)",
+    "fr": "2 (noir et blanc)",
+    "de": "2 (Schwarzweiß)",
+    "it": "2 (bianco e nero)",
+    "ja": "2（白黒）"
+  },
+  "3D button": {
+    "pt": "Botão 3D",
+    "es": "Botón 3D",
+    "fr": "Bouton 3D",
+    "de": "3D-Schaltfläche",
+    "it": "Pulsante 3D",
+    "ja": "3D ボタン"
+  },
+  "After": {
+    "pt": "Depois",
+    "es": "Después",
+    "fr": "Après",
+    "de": "Nachher",
+    "it": "Dopo",
+    "ja": "適用後"
+  },
+  "All channels": {
+    "pt": "Todos os canais",
+    "es": "Todos los canales",
+    "fr": "Tous les canaux",
+    "de": "Alle Kanäle",
+    "it": "Tutti i canali",
+    "ja": "すべてのチャンネル"
+  },
+  "Alpha (transparency)": {
+    "pt": "Alfa (transparência)",
+    "es": "Alfa (transparencia)",
+    "fr": "Alpha (transparence)",
+    "de": "Alpha (Transparenz)",
+    "it": "Alfa (trasparenza)",
+    "ja": "アルファ（透明度）"
+  },
+  "Amount": {
+    "pt": "Intensidade",
+    "es": "Intensidad",
+    "fr": "Intensité",
+    "de": "Stärke",
+    "it": "Intensità",
+    "ja": "強さ"
+  },
+  "Artistic effects": {
+    "pt": "Efeitos artísticos",
+    "es": "Efectos artísticos",
+    "fr": "Effets artistiques",
+    "de": "Künstlerische Effekte",
+    "it": "Effetti artistici",
+    "ja": "アート効果"
+  },
+  "Auto-adjust colors": {
+    "pt": "Ajustar cores automaticamente",
+    "es": "Ajustar colores automáticamente",
+    "fr": "Ajuster les couleurs automatiquement",
+    "de": "Farben automatisch anpassen",
+    "it": "Regola colori automaticamente",
+    "ja": "色を自動補正"
+  },
+  "Before": {
+    "pt": "Antes",
+    "es": "Antes",
+    "fr": "Avant",
+    "de": "Vorher",
+    "it": "Prima",
+    "ja": "適用前"
+  },
+  "Blue": {
+    "pt": "Azul",
+    "es": "Azul",
+    "fr": "Bleu",
+    "de": "Blau",
+    "it": "Blu",
+    "ja": "青"
+  },
+  "Blur": {
+    "pt": "Desfocar",
+    "es": "Desenfocar",
+    "fr": "Flou",
+    "de": "Weichzeichnen",
+    "it": "Sfocatura",
+    "ja": "ぼかし"
+  },
+  "Border width": {
+    "pt": "Largura da borda",
+    "es": "Ancho del borde",
+    "fr": "Largeur de la bordure",
+    "de": "Randbreite",
+    "it": "Larghezza del bordo",
+    "ja": "縁の幅"
+  },
+  "Cell size": {
+    "pt": "Tamanho das células",
+    "es": "Tamaño de las celdas",
+    "fr": "Taille des cellules",
+    "de": "Zellengröße",
+    "it": "Dimensione delle celle",
+    "ja": "セルのサイズ"
+  },
+  "Color corrections": {
+    "pt": "Correções de cor",
+    "es": "Correcciones de color",
+    "fr": "Corrections des couleurs",
+    "de": "Farbkorrekturen",
+    "it": "Correzioni colore",
+    "ja": "色補正"
+  },
+  "Color to replace": {
+    "pt": "Cor a substituir",
+    "es": "Color a reemplazar",
+    "fr": "Couleur à remplacer",
+    "de": "Zu ersetzende Farbe",
+    "it": "Colore da sostituire",
+    "ja": "置き換える色"
+  },
+  "Edge detection": {
+    "pt": "Detecção de bordas",
+    "es": "Detección de bordes",
+    "fr": "Détection des contours",
+    "de": "Kantenerkennung",
+    "it": "Rilevamento dei bordi",
+    "ja": "エッジ検出"
+  },
+  "Effects browser": {
+    "pt": "Navegador de efeitos",
+    "es": "Explorador de efectos",
+    "fr": "Navigateur d’effets",
+    "de": "Effekt-Browser",
+    "it": "Browser degli effetti",
+    "ja": "効果ブラウザー"
+  },
+  "Emboss": {
+    "pt": "Relevo",
+    "es": "Relieve",
+    "fr": "Relief",
+    "de": "Prägung",
+    "it": "Rilievo",
+    "ja": "エンボス"
+  },
+  "Explosion": {
+    "pt": "Explosão",
+    "es": "Explosión",
+    "fr": "Explosion",
+    "de": "Explosion",
+    "it": "Esplosione",
+    "ja": "爆発"
+  },
+  "Floyd–Steinberg dithering": {
+    "pt": "Pontilhado Floyd–Steinberg",
+    "es": "Tramado Floyd–Steinberg",
+    "fr": "Tramage Floyd–Steinberg",
+    "de": "Floyd-Steinberg-Dithering",
+    "it": "Retinatura Floyd–Steinberg",
+    "ja": "Floyd–Steinberg ディザリング"
+  },
+  "Gamma": {
+    "pt": "Gama",
+    "es": "Gamma",
+    "fr": "Gamma",
+    "de": "Gamma",
+    "it": "Gamma",
+    "ja": "ガンマ"
+  },
+  "Green": {
+    "pt": "Verde",
+    "es": "Verde",
+    "fr": "Vert",
+    "de": "Grün",
+    "it": "Verde",
+    "ja": "緑"
+  },
+  "Green eyes": {
+    "pt": "Olhos verdes",
+    "es": "Ojos verdes",
+    "fr": "Yeux verts",
+    "de": "Grüne Augen",
+    "it": "Occhi verdi",
+    "ja": "緑色の目"
+  },
+  "Make this color transparent": {
+    "pt": "Tornar esta cor transparente",
+    "es": "Hacer transparente este color",
+    "fr": "Rendre cette couleur transparente",
+    "de": "Diese Farbe transparent machen",
+    "it": "Rendi trasparente questo colore",
+    "ja": "この色を透明にする"
+  },
+  "Median filter": {
+    "pt": "Filtro mediano",
+    "es": "Filtro de mediana",
+    "fr": "Filtre médian",
+    "de": "Medianfilter",
+    "it": "Filtro mediano",
+    "ja": "メディアン フィルター"
+  },
+  "Median filter (noise reduction)": {
+    "pt": "Filtro mediano (redução de ruído)",
+    "es": "Filtro de mediana (reducción de ruido)",
+    "fr": "Filtre médian (réduction du bruit)",
+    "de": "Medianfilter (Rauschminderung)",
+    "it": "Filtro mediano (riduzione del rumore)",
+    "ja": "メディアン フィルター（ノイズ除去）"
+  },
+  "Negative of one channel": {
+    "pt": "Negativo de um canal",
+    "es": "Negativo de un canal",
+    "fr": "Négatif d’un canal",
+    "de": "Negativ eines Kanals",
+    "it": "Negativo di un canale",
+    "ja": "1 チャンネルのネガ"
+  },
+  "New color": {
+    "pt": "Nova cor",
+    "es": "Nuevo color",
+    "fr": "Nouvelle couleur",
+    "de": "Neue Farbe",
+    "it": "Nuovo colore",
+    "ja": "新しい色"
+  },
+  "Oil paint": {
+    "pt": "Pintura a óleo",
+    "es": "Pintura al óleo",
+    "fr": "Peinture à l’huile",
+    "de": "Ölgemälde",
+    "it": "Pittura a olio",
+    "ja": "油絵"
+  },
+  "Opacity": {
+    "pt": "Opacidade",
+    "es": "Opacidad",
+    "fr": "Opacité",
+    "de": "Deckkraft",
+    "it": "Opacità",
+    "ja": "不透明度"
+  },
+  "Pixelize": {
+    "pt": "Pixelizar",
+    "es": "Pixelar",
+    "fr": "Pixéliser",
+    "de": "Verpixeln",
+    "it": "Pixelizza",
+    "ja": "モザイク"
+  },
+  "Position of the sharp area": {
+    "pt": "Posição da área nítida",
+    "es": "Posición del área nítida",
+    "fr": "Position de la zone nette",
+    "de": "Position des scharfen Bereichs",
+    "it": "Posizione dell’area nitida",
+    "ja": "ピントが合う範囲の位置"
+  },
+  "Radius": {
+    "pt": "Raio",
+    "es": "Radio",
+    "fr": "Rayon",
+    "de": "Radius",
+    "it": "Raggio",
+    "ja": "半径"
+  },
+  "Red": {
+    "pt": "Vermelho",
+    "es": "Rojo",
+    "fr": "Rouge",
+    "de": "Rot",
+    "it": "Rosso",
+    "ja": "赤"
+  },
+  "Red channel": {
+    "pt": "Canal vermelho",
+    "es": "Canal rojo",
+    "fr": "Canal rouge",
+    "de": "Rotkanal",
+    "it": "Canale rosso",
+    "ja": "赤チャンネル"
+  },
+  "Green channel": {
+    "pt": "Canal verde",
+    "es": "Canal verde",
+    "fr": "Canal vert",
+    "de": "Grünkanal",
+    "it": "Canale verde",
+    "ja": "緑チャンネル"
+  },
+  "Blue channel": {
+    "pt": "Canal azul",
+    "es": "Canal azul",
+    "fr": "Canal bleu",
+    "de": "Blaukanal",
+    "it": "Canale blu",
+    "ja": "青チャンネル"
+  },
+  "Alpha channel": {
+    "pt": "Canal alfa",
+    "es": "Canal alfa",
+    "fr": "Canal alpha",
+    "de": "Alphakanal",
+    "it": "Canale alfa",
+    "ja": "アルファ チャンネル"
+  },
+  "Red eyes": {
+    "pt": "Olhos vermelhos",
+    "es": "Ojos rojos",
+    "fr": "Yeux rouges",
+    "de": "Rote Augen",
+    "it": "Occhi rossi",
+    "ja": "赤目"
+  },
+  "Red-eye reduction": {
+    "pt": "Redução de olhos vermelhos",
+    "es": "Reducción de ojos rojos",
+    "fr": "Réduction des yeux rouges",
+    "de": "Rote-Augen-Korrektur",
+    "it": "Riduzione occhi rossi",
+    "ja": "赤目補正"
+  },
+  "Red-eye reduction in the selection": {
+    "pt": "Redução de olhos vermelhos na seleção",
+    "es": "Reducción de ojos rojos en la selección",
+    "fr": "Réduction des yeux rouges dans la sélection",
+    "de": "Rote-Augen-Korrektur in der Auswahl",
+    "it": "Riduzione occhi rossi nella selezione",
+    "ja": "選択範囲の赤目補正"
+  },
+  "Reduce colors": {
+    "pt": "Reduzir cores",
+    "es": "Reducir colores",
+    "fr": "Réduire les couleurs",
+    "de": "Farben reduzieren",
+    "it": "Riduci colori",
+    "ja": "減色"
+  },
+  "Replace color": {
+    "pt": "Substituir cor",
+    "es": "Reemplazar color",
+    "fr": "Remplacer une couleur",
+    "de": "Farbe ersetzen",
+    "it": "Sostituisci colore",
+    "ja": "色の置き換え"
+  },
+  "Round sharp area": {
+    "pt": "Área nítida redonda",
+    "es": "Área nítida redonda",
+    "fr": "Zone nette ronde",
+    "de": "Runder scharfer Bereich",
+    "it": "Area nitida rotonda",
+    "ja": "円形のピント範囲"
+  },
+  "Select the eyes first, then apply red-eye reduction.": {
+    "pt": "Selecione primeiro os olhos e depois aplique a redução de olhos vermelhos.",
+    "es": "Selecciona primero los ojos y luego aplica la reducción de ojos rojos.",
+    "fr": "Sélectionnez d’abord les yeux, puis appliquez la réduction des yeux rouges.",
+    "de": "Wählen Sie zuerst die Augen aus und wenden Sie dann die Rote-Augen-Korrektur an.",
+    "it": "Seleziona prima gli occhi, poi applica la riduzione occhi rossi.",
+    "ja": "先に目を選択してから赤目補正を適用してください。"
+  },
+  "Sharpen": {
+    "pt": "Nitidez",
+    "es": "Enfocar",
+    "fr": "Netteté",
+    "de": "Schärfen",
+    "it": "Nitidezza",
+    "ja": "シャープ"
+  },
+  "Show channel": {
+    "pt": "Mostrar canal",
+    "es": "Mostrar canal",
+    "fr": "Afficher un canal",
+    "de": "Kanal anzeigen",
+    "it": "Mostra canale",
+    "ja": "チャンネルを表示"
+  },
+  "Size of the sharp area": {
+    "pt": "Tamanho da área nítida",
+    "es": "Tamaño del área nítida",
+    "fr": "Taille de la zone nette",
+    "de": "Größe des scharfen Bereichs",
+    "it": "Dimensione dell’area nitida",
+    "ja": "ピントが合う範囲のサイズ"
+  },
+  "Stained glass": {
+    "pt": "Vitral",
+    "es": "Vitral",
+    "fr": "Vitrail",
+    "de": "Buntglas",
+    "it": "Vetrata",
+    "ja": "ステンドグラス"
+  },
+  "Swap colors": {
+    "pt": "Trocar cores",
+    "es": "Intercambiar colores",
+    "fr": "Permuter les couleurs",
+    "de": "Farben tauschen",
+    "it": "Scambia colori",
+    "ja": "色の入れ替え"
+  },
+  "The effect applies to the selection.": {
+    "pt": "O efeito é aplicado à seleção.",
+    "es": "El efecto se aplica a la selección.",
+    "fr": "L’effet s’applique à la sélection.",
+    "de": "Der Effekt wird auf die Auswahl angewendet.",
+    "it": "L’effetto si applica alla selezione.",
+    "ja": "効果は選択範囲に適用されます。"
+  },
+  "The preview shows a detail at 100%.": {
+    "pt": "A pré-visualização mostra um detalhe a 100%.",
+    "es": "La vista previa muestra un detalle al 100 %.",
+    "fr": "L’aperçu montre un détail à 100 %.",
+    "de": "Die Vorschau zeigt einen Ausschnitt in 100 %.",
+    "it": "L’anteprima mostra un dettaglio al 100%.",
+    "ja": "プレビューは一部を 100% で表示します。"
+  },
+  "Tilt-shift (miniature)": {
+    "pt": "Tilt-shift (miniatura)",
+    "es": "Tilt-shift (miniatura)",
+    "fr": "Tilt-shift (miniature)",
+    "de": "Tilt-Shift (Miniatur)",
+    "it": "Tilt-shift (miniatura)",
+    "ja": "ティルトシフト（ミニチュア）"
+  },
+  "Works inside the selection: select the eyes first.": {
+    "pt": "Funciona dentro da seleção: selecione primeiro os olhos.",
+    "es": "Funciona dentro de la selección: selecciona primero los ojos.",
+    "fr": "Agit dans la sélection : sélectionnez d’abord les yeux.",
+    "de": "Wirkt innerhalb der Auswahl: Wählen Sie zuerst die Augen aus.",
+    "it": "Agisce nella selezione: seleziona prima gli occhi.",
+    "ja": "選択範囲内で動作します。先に目を選択してください。"
+  },
+  "Yellow eyes": {
+    "pt": "Olhos amarelos",
+    "es": "Ojos amarillos",
+    "fr": "Yeux jaunes",
+    "de": "Gelbe Augen",
+    "it": "Occhi gialli",
+    "ja": "黄色の目"
+  },
+  "Auto crop borders": {
+    "pt": "Recortar bordas automaticamente",
+    "es": "Recortar bordes automáticamente",
+    "fr": "Rogner les bords automatiquement",
+    "de": "Ränder automatisch zuschneiden",
+    "it": "Ritaglia bordi automaticamente",
+    "ja": "余白を自動トリミング"
+  },
+  "Auto crop borders: show the selection only": {
+    "pt": "Recortar bordas automaticamente: só mostrar a seleção",
+    "es": "Recortar bordes automáticamente: solo mostrar la selección",
+    "fr": "Rogner les bords automatiquement : afficher seulement la sélection",
+    "de": "Ränder automatisch zuschneiden: nur Auswahl anzeigen",
+    "it": "Ritaglia bordi automaticamente: mostra solo la selezione",
+    "ja": "余白を自動トリミング：選択範囲の表示のみ"
+  },
+  "Center in the image": {
+    "pt": "Centralizar na imagem",
+    "es": "Centrar en la imagen",
+    "fr": "Centrer dans l’image",
+    "de": "Im Bild zentrieren",
+    "it": "Centra nell’immagine",
+    "ja": "画像の中央に配置"
+  },
+  "Clear display": {
+    "pt": "Limpar exibição",
+    "es": "Vaciar la vista",
+    "fr": "Vider l’affichage",
+    "de": "Anzeige leeren",
+    "it": "Svuota la vista",
+    "ja": "表示をクリア"
+  },
+  "Columns (vertical strip)": {
+    "pt": "Colunas (faixa vertical)",
+    "es": "Columnas (franja vertical)",
+    "fr": "Colonnes (bande verticale)",
+    "de": "Spalten (senkrechter Streifen)",
+    "it": "Colonne (striscia verticale)",
+    "ja": "列（縦の帯）"
+  },
+  "Create custom selection": {
+    "pt": "Criar seleção personalizada",
+    "es": "Crear selección personalizada",
+    "fr": "Créer une sélection personnalisée",
+    "de": "Benutzerdefinierte Auswahl erstellen",
+    "it": "Crea selezione personalizzata",
+    "ja": "カスタム選択範囲を作成"
+  },
+  "Crop to the visible area": {
+    "pt": "Recortar na área visível",
+    "es": "Recortar al área visible",
+    "fr": "Rogner à la zone visible",
+    "de": "Auf sichtbaren Bereich zuschneiden",
+    "it": "Ritaglia all’area visibile",
+    "ja": "表示中の範囲で切り抜く"
+  },
+  "Cut": {
+    "pt": "Cortar",
+    "es": "Cortar",
+    "fr": "Couper",
+    "de": "Ausschneiden",
+    "it": "Taglia",
+    "ja": "切り取り"
+  },
+  "Cut area outside selection": {
+    "pt": "Cortar área fora da seleção",
+    "es": "Cortar el área fuera de la selección",
+    "fr": "Couper la zone hors de la sélection",
+    "de": "Bereich außerhalb der Auswahl ausschneiden",
+    "it": "Taglia l’area fuori dalla selezione",
+    "ja": "選択範囲の外側を切り取り"
+  },
+  "Cut the selection": {
+    "pt": "Cortar a seleção",
+    "es": "Cortar la selección",
+    "fr": "Couper la sélection",
+    "de": "Auswahl ausschneiden",
+    "it": "Taglia la selezione",
+    "ja": "選択範囲を切り取り"
+  },
+  "Fixed grid over the image": {
+    "pt": "Grade fixa sobre a imagem",
+    "es": "Cuadrícula fija sobre la imagen",
+    "fr": "Grille fixe sur l’image",
+    "de": "Festes Raster über dem Bild",
+    "it": "Griglia fissa sull’immagine",
+    "ja": "画像上の固定グリッド"
+  },
+  "Insert a strip at the selection": {
+    "pt": "Inserir uma faixa na seleção",
+    "es": "Insertar una franja en la selección",
+    "fr": "Insérer une bande à la sélection",
+    "de": "Streifen an der Auswahl einfügen",
+    "it": "Inserisci una striscia alla selezione",
+    "ja": "選択範囲の位置に帯を挿入"
+  },
+  "Left (X)": {
+    "pt": "Esquerda (X)",
+    "es": "Izquierda (X)",
+    "fr": "Gauche (X)",
+    "de": "Links (X)",
+    "it": "Sinistra (X)",
+    "ja": "左（X）"
+  },
+  "Maximize and center selection": {
+    "pt": "Maximizar e centralizar a seleção",
+    "es": "Maximizar y centrar la selección",
+    "fr": "Agrandir et centrer la sélection",
+    "de": "Auswahl maximieren und zentrieren",
+    "it": "Ingrandisci e centra la selezione",
+    "ja": "選択範囲を最大化して中央に配置"
+  },
+  "No uniform border found.": {
+    "pt": "Nenhuma borda uniforme encontrada.",
+    "es": "No se encontró ningún borde uniforme.",
+    "fr": "Aucun bord uniforme trouvé.",
+    "de": "Kein einheitlicher Rand gefunden.",
+    "it": "Nessun bordo uniforme trovato.",
+    "ja": "均一な余白が見つかりません。"
+  },
+  "Paste beside the image": {
+    "pt": "Colar ao lado da imagem",
+    "es": "Pegar junto a la imagen",
+    "fr": "Coller à côté de l’image",
+    "de": "Neben dem Bild einfügen",
+    "it": "Incolla accanto all’immagine",
+    "ja": "画像の横に貼り付け"
+  },
+  "Paste into selection": {
+    "pt": "Colar na seleção",
+    "es": "Pegar en la selección",
+    "fr": "Coller dans la sélection",
+    "de": "In Auswahl einfügen",
+    "it": "Incolla nella selezione",
+    "ja": "選択範囲に貼り付け"
+  },
+  "Remove the selected strip": {
+    "pt": "Remover a faixa selecionada",
+    "es": "Quitar la franja seleccionada",
+    "fr": "Supprimer la bande sélectionnée",
+    "de": "Ausgewählten Streifen entfernen",
+    "it": "Rimuovi la striscia selezionata",
+    "ja": "選択した帯を削除"
+  },
+  "Restore last selection": {
+    "pt": "Restaurar a última seleção",
+    "es": "Restaurar la última selección",
+    "fr": "Restaurer la dernière sélection",
+    "de": "Letzte Auswahl wiederherstellen",
+    "it": "Ripristina l’ultima selezione",
+    "ja": "前回の選択範囲を復元"
+  },
+  "Rows (horizontal strip)": {
+    "pt": "Linhas (faixa horizontal)",
+    "es": "Filas (franja horizontal)",
+    "fr": "Lignes (bande horizontale)",
+    "de": "Zeilen (waagerechter Streifen)",
+    "it": "Righe (striscia orizzontale)",
+    "ja": "行（横の帯）"
+  },
+  "Save selection as": {
+    "pt": "Salvar seleção como",
+    "es": "Guardar selección como",
+    "fr": "Enregistrer la sélection sous",
+    "de": "Auswahl speichern unter",
+    "it": "Salva selezione come",
+    "ja": "選択範囲を名前を付けて保存"
+  },
+  "Select": {
+    "pt": "Selecionar",
+    "es": "Seleccionar",
+    "fr": "Sélectionner",
+    "de": "Auswählen",
+    "it": "Seleziona",
+    "ja": "選択"
+  },
+  "Selection grid": {
+    "pt": "Grade da seleção",
+    "es": "Cuadrícula de la selección",
+    "fr": "Grille de la sélection",
+    "de": "Auswahlraster",
+    "it": "Griglia della selezione",
+    "ja": "選択範囲のグリッド"
+  },
+  "Selection shape": {
+    "pt": "Forma da seleção",
+    "es": "Forma de la selección",
+    "fr": "Forme de la sélection",
+    "de": "Auswahlform",
+    "it": "Forma della selezione",
+    "ja": "選択範囲の形"
+  },
+  "Standard size": {
+    "pt": "Tamanho padrão",
+    "es": "Tamaño estándar",
+    "fr": "Format standard",
+    "de": "Standardgröße",
+    "it": "Formato standard",
+    "ja": "標準サイズ"
+  },
+  "Top (Y)": {
+    "pt": "Topo (Y)",
+    "es": "Arriba (Y)",
+    "fr": "Haut (Y)",
+    "de": "Oben (Y)",
+    "it": "Alto (Y)",
+    "ja": "上（Y）"
+  },
+  "Unit": {
+    "pt": "Unidade",
+    "es": "Unidad",
+    "fr": "Unité",
+    "de": "Einheit",
+    "it": "Unità",
+    "ja": "単位"
+  },
+  "Use inverted selection (effects act outside)": {
+    "pt": "Usar seleção invertida (efeitos atuam fora)",
+    "es": "Usar selección invertida (los efectos actúan fuera)",
+    "fr": "Utiliser la sélection inversée (les effets agissent à l’extérieur)",
+    "de": "Umgekehrte Auswahl verwenden (Effekte wirken außerhalb)",
+    "it": "Usa selezione invertita (gli effetti agiscono fuori)",
+    "ja": "選択範囲を反転（効果は外側に適用）"
+  },
+  "inches": {
+    "pt": "polegadas",
+    "es": "pulgadas",
+    "fr": "pouces",
+    "de": "Zoll",
+    "it": "pollici",
+    "ja": "インチ"
+  },
+  "pixels": {
+    "pt": "pixels",
+    "es": "píxeles",
+    "fr": "pixels",
+    "de": "Pixel",
+    "it": "pixel",
+    "ja": "ピクセル"
+  },
+  "None": {
+    "pt": "Nenhuma",
+    "es": "Ninguna",
+    "fr": "Aucune",
+    "de": "Keines",
+    "it": "Nessuna",
+    "ja": "なし"
+  },
+  "Thirds": {
+    "pt": "Terços",
+    "es": "Tercios",
+    "fr": "Tiers",
+    "de": "Drittel",
+    "it": "Terzi",
+    "ja": "三分割"
+  },
+  "Quarters": {
+    "pt": "Quartos",
+    "es": "Cuartos",
+    "fr": "Quarts",
+    "de": "Viertel",
+    "it": "Quarti",
+    "ja": "四分割"
+  },
+  "Golden section": {
+    "pt": "Seção áurea",
+    "es": "Sección áurea",
+    "fr": "Section d’or",
+    "de": "Goldener Schnitt",
+    "it": "Sezione aurea",
+    "ja": "黄金分割"
+  },
+  "Off": {
+    "pt": "Desativada",
+    "es": "Desactivada",
+    "fr": "Désactivée",
+    "de": "Aus",
+    "it": "Disattivata",
+    "ja": "オフ"
+  },
+  "Every 25 pixels": {
+    "pt": "A cada 25 pixels",
+    "es": "Cada 25 píxeles",
+    "fr": "Tous les 25 pixels",
+    "de": "Alle 25 Pixel",
+    "it": "Ogni 25 pixel",
+    "ja": "25 ピクセルごと"
+  },
+  "Every 50 pixels": {
+    "pt": "A cada 50 pixels",
+    "es": "Cada 50 píxeles",
+    "fr": "Tous les 50 pixels",
+    "de": "Alle 50 Pixel",
+    "it": "Ogni 50 pixel",
+    "ja": "50 ピクセルごと"
+  },
+  "Every 100 pixels": {
+    "pt": "A cada 100 pixels",
+    "es": "Cada 100 píxeles",
+    "fr": "Tous les 100 pixels",
+    "de": "Alle 100 Pixel",
+    "it": "Ogni 100 pixel",
+    "ja": "100 ピクセルごと"
+  },
+  "Every 200 pixels": {
+    "pt": "A cada 200 pixels",
+    "es": "Cada 200 píxeles",
+    "fr": "Tous les 200 pixels",
+    "de": "Alle 200 Pixel",
+    "it": "Ogni 200 pixel",
+    "ja": "200 ピクセルごと"
+  },
+  "On the left": {
+    "pt": "À esquerda",
+    "es": "A la izquierda",
+    "fr": "À gauche",
+    "de": "Links",
+    "it": "A sinistra",
+    "ja": "左側"
+  },
+  "On the right": {
+    "pt": "À direita",
+    "es": "A la derecha",
+    "fr": "À droite",
+    "de": "Rechts",
+    "it": "A destra",
+    "ja": "右側"
+  },
+  "Above": {
+    "pt": "Acima",
+    "es": "Arriba",
+    "fr": "Au-dessus",
+    "de": "Oben",
+    "it": "Sopra",
+    "ja": "上"
+  },
+  "Below": {
+    "pt": "Abaixo",
+    "es": "Abajo",
+    "fr": "En dessous",
+    "de": "Unten",
+    "it": "Sotto",
+    "ja": "下"
+  },
+  "Letter (8.5 × 11 in)": {
+    "pt": "Carta (8,5 × 11 pol.)",
+    "es": "Carta (8,5 × 11 in)",
+    "fr": "Lettre US (8,5 × 11 po)",
+    "de": "US Letter (8,5 × 11 Zoll)",
+    "it": "Lettera (8,5 × 11 in)",
+    "ja": "レター（8.5 × 11 インチ）"
+  },
+  "Add border / frame": {
+    "pt": "Adicionar borda / moldura",
+    "es": "Añadir borde / marco",
+    "fr": "Ajouter une bordure / un cadre",
+    "de": "Rand / Rahmen hinzufügen",
+    "it": "Aggiungi bordo / cornice",
+    "ja": "縁取り / フレームを追加"
+  },
+  "Angle (clockwise)": {
+    "pt": "Ângulo (sentido horário)",
+    "es": "Ángulo (sentido horario)",
+    "fr": "Angle (sens horaire)",
+    "de": "Winkel (im Uhrzeigersinn)",
+    "it": "Angolo (senso orario)",
+    "ja": "角度（時計回り）"
+  },
+  "Background color": {
+    "pt": "Cor de fundo",
+    "es": "Color de fondo",
+    "fr": "Couleur de fond",
+    "de": "Hintergrundfarbe",
+    "it": "Colore di sfondo",
+    "ja": "背景色"
+  },
+  "Circle": {
+    "pt": "Círculo",
+    "es": "Círculo",
+    "fr": "Cercle",
+    "de": "Kreis",
+    "it": "Cerchio",
+    "ja": "円"
+  },
+  "Columns": {
+    "pt": "Colunas",
+    "es": "Columnas",
+    "fr": "Colonnes",
+    "de": "Spalten",
+    "it": "Colonne",
+    "ja": "列"
+  },
+  "Corner radius": {
+    "pt": "Raio dos cantos",
+    "es": "Radio de las esquinas",
+    "fr": "Rayon des coins",
+    "de": "Eckenradius",
+    "it": "Raggio degli angoli",
+    "ja": "角の半径"
+  },
+  "Create": {
+    "pt": "Criar",
+    "es": "Crear",
+    "fr": "Créer",
+    "de": "Erstellen",
+    "it": "Crea",
+    "ja": "作成"
+  },
+  "Create tiled image": {
+    "pt": "Criar imagem em mosaico",
+    "es": "Crear imagen en mosaico",
+    "fr": "Créer une image en mosaïque",
+    "de": "Gekacheltes Bild erstellen",
+    "it": "Crea immagine a mosaico",
+    "ja": "タイル画像を作成"
+  },
+  "Drag along a line that should be horizontal or vertical; Esc cancels.": {
+    "pt": "Arraste ao longo de uma linha que deveria ser horizontal ou vertical; Esc cancela.",
+    "es": "Arrastra a lo largo de una línea que debería ser horizontal o vertical; Esc cancela.",
+    "fr": "Faites glisser le long d’une ligne qui devrait être horizontale ou verticale ; Échap annule.",
+    "de": "Ziehen Sie entlang einer Linie, die waagerecht oder senkrecht sein soll; Esc bricht ab.",
+    "it": "Trascina lungo una linea che dovrebbe essere orizzontale o verticale; Esc annulla.",
+    "ja": "水平または垂直にしたい線に沿ってドラッグしてください。Esc でキャンセルします。"
+  },
+  "Drop shadow": {
+    "pt": "Sombra projetada",
+    "es": "Sombra paralela",
+    "fr": "Ombre portée",
+    "de": "Schlagschatten",
+    "it": "Ombra esterna",
+    "ja": "ドロップシャドウ"
+  },
+  "Each tile": {
+    "pt": "Cada bloco",
+    "es": "Cada mosaico",
+    "fr": "Chaque tuile",
+    "de": "Jede Kachel",
+    "it": "Ogni tessera",
+    "ja": "各タイル"
+  },
+  "Export image tiles": {
+    "pt": "Exportar a imagem em blocos",
+    "es": "Exportar la imagen en mosaicos",
+    "fr": "Exporter l’image en tuiles",
+    "de": "Bild in Kacheln exportieren",
+    "it": "Esporta l’immagine in tessere",
+    "ja": "画像をタイルに分割して書き出し"
+  },
+  "Fill with a blurred copy of the image": {
+    "pt": "Preencher com uma cópia desfocada da imagem",
+    "es": "Rellenar con una copia desenfocada de la imagen",
+    "fr": "Remplir avec une copie floue de l’image",
+    "de": "Mit einer weichgezeichneten Kopie des Bildes füllen",
+    "it": "Riempi con una copia sfocata dell’immagine",
+    "ja": "画像のぼかしコピーで塗りつぶす"
+  },
+  "Fine rotation": {
+    "pt": "Rotação livre",
+    "es": "Rotación libre",
+    "fr": "Rotation libre",
+    "de": "Freie Drehung",
+    "it": "Rotazione libera",
+    "ja": "自由回転"
+  },
+  "Fit the screen": {
+    "pt": "Ajustar à tela",
+    "es": "Ajustar a la pantalla",
+    "fr": "Adapter à l’écran",
+    "de": "An Bildschirm anpassen",
+    "it": "Adatta allo schermo",
+    "ja": "画面に合わせる"
+  },
+  "Flat": {
+    "pt": "Plano",
+    "es": "Plano",
+    "fr": "Plat",
+    "de": "Flach",
+    "it": "Piatto",
+    "ja": "フラット"
+  },
+  "Frames and shapes": {
+    "pt": "Molduras e formas",
+    "es": "Marcos y formas",
+    "fr": "Cadres et formes",
+    "de": "Rahmen und Formen",
+    "it": "Cornici e forme",
+    "ja": "フレームと形"
+  },
+  "Heart": {
+    "pt": "Coração",
+    "es": "Corazón",
+    "fr": "Cœur",
+    "de": "Herz",
+    "it": "Cuore",
+    "ja": "ハート"
+  },
+  "Hexagon": {
+    "pt": "Hexágono",
+    "es": "Hexágono",
+    "fr": "Hexagone",
+    "de": "Sechseck",
+    "it": "Esagono",
+    "ja": "六角形"
+  },
+  "Horizontal offset": {
+    "pt": "Deslocamento horizontal",
+    "es": "Desplazamiento horizontal",
+    "fr": "Décalage horizontal",
+    "de": "Horizontaler Versatz",
+    "it": "Spostamento orizzontale",
+    "ja": "横方向のずれ"
+  },
+  "Keep the original size": {
+    "pt": "Manter o tamanho original",
+    "es": "Mantener el tamaño original",
+    "fr": "Conserver la taille d’origine",
+    "de": "Originalgröße beibehalten",
+    "it": "Mantieni la dimensione originale",
+    "ja": "元のサイズを維持"
+  },
+  "Layer 1 is next to the image.": {
+    "pt": "A camada 1 fica junto à imagem.",
+    "es": "La capa 1 está junto a la imagen.",
+    "fr": "La couche 1 touche l’image.",
+    "de": "Ebene 1 liegt direkt am Bild.",
+    "it": "Il livello 1 è accanto all’immagine.",
+    "ja": "レイヤー 1 が画像に接します。"
+  },
+  "Layers": {
+    "pt": "Camadas",
+    "es": "Capas",
+    "fr": "Couches",
+    "de": "Ebenen",
+    "it": "Livelli",
+    "ja": "レイヤー"
+  },
+  "New image": {
+    "pt": "Nova imagem",
+    "es": "Nueva imagen",
+    "fr": "Nouvelle image",
+    "de": "Neues Bild",
+    "it": "Nuova immagine",
+    "ja": "新規画像"
+  },
+  "Outside the shape becomes transparent.": {
+    "pt": "O exterior da forma fica transparente.",
+    "es": "El exterior de la forma queda transparente.",
+    "fr": "L’extérieur de la forme devient transparent.",
+    "de": "Außerhalb der Form wird es transparent.",
+    "it": "L’esterno della forma diventa trasparente.",
+    "ja": "形の外側は透明になります。"
+  },
+  "Overlap": {
+    "pt": "Sobreposição",
+    "es": "Solapamiento",
+    "fr": "Chevauchement",
+    "de": "Überlappung",
+    "it": "Sovrapposizione",
+    "ja": "重なり"
+  },
+  "Presets": {
+    "pt": "Predefinições",
+    "es": "Valores predefinidos",
+    "fr": "Préréglages",
+    "de": "Vorgaben",
+    "it": "Preimpostazioni",
+    "ja": "プリセット"
+  },
+  "Raised": {
+    "pt": "Em relevo",
+    "es": "En relieve",
+    "fr": "En relief",
+    "de": "Erhaben",
+    "it": "In rilievo",
+    "ja": "浮き出し"
+  },
+  "Resampling": {
+    "pt": "Reamostragem",
+    "es": "Remuestreo",
+    "fr": "Rééchantillonnage",
+    "de": "Neuberechnung",
+    "it": "Ricampionamento",
+    "ja": "リサンプリング"
+  },
+  "Rounded corners": {
+    "pt": "Cantos arredondados",
+    "es": "Esquinas redondeadas",
+    "fr": "Coins arrondis",
+    "de": "Abgerundete Ecken",
+    "it": "Angoli arrotondati",
+    "ja": "角丸"
+  },
+  "Rows": {
+    "pt": "Linhas",
+    "es": "Filas",
+    "fr": "Lignes",
+    "de": "Zeilen",
+    "it": "Righe",
+    "ja": "行"
+  },
+  "Shadow color": {
+    "pt": "Cor da sombra",
+    "es": "Color de la sombra",
+    "fr": "Couleur de l’ombre",
+    "de": "Schattenfarbe",
+    "it": "Colore dell’ombra",
+    "ja": "影の色"
+  },
+  "Shape and rounded corners": {
+    "pt": "Forma e cantos arredondados",
+    "es": "Forma y esquinas redondeadas",
+    "fr": "Forme et coins arrondis",
+    "de": "Form und abgerundete Ecken",
+    "it": "Forma e angoli arrotondati",
+    "ja": "形と角丸"
+  },
+  "Sharpen after resampling": {
+    "pt": "Aplicar nitidez após a reamostragem",
+    "es": "Enfocar tras el remuestreo",
+    "fr": "Accentuer après le rééchantillonnage",
+    "de": "Nach der Neuberechnung schärfen",
+    "it": "Aumenta la nitidezza dopo il ricampionamento",
+    "ja": "リサンプリング後にシャープ"
+  },
+  "Skew": {
+    "pt": "Inclinar",
+    "es": "Inclinar",
+    "fr": "Incliner",
+    "de": "Neigen",
+    "it": "Inclina",
+    "ja": "傾斜"
+  },
+  "Smooth (antialiasing)": {
+    "pt": "Suavizar (antisserrilhamento)",
+    "es": "Suavizar (antialiasing)",
+    "fr": "Lisser (anticrénelage)",
+    "de": "Glätten (Antialiasing)",
+    "it": "Smussa (antialiasing)",
+    "ja": "滑らか（アンチエイリアス）"
+  },
+  "Softness": {
+    "pt": "Suavidade",
+    "es": "Suavidad",
+    "fr": "Douceur",
+    "de": "Weichheit",
+    "it": "Morbidezza",
+    "ja": "柔らかさ"
+  },
+  "Spacing": {
+    "pt": "Espaçamento",
+    "es": "Espaciado",
+    "fr": "Espacement",
+    "de": "Abstand",
+    "it": "Spaziatura",
+    "ja": "間隔"
+  },
+  "Star": {
+    "pt": "Estrela",
+    "es": "Estrella",
+    "fr": "Étoile",
+    "de": "Stern",
+    "it": "Stella",
+    "ja": "星"
+  },
+  "Straighten by drawing a line": {
+    "pt": "Endireitar traçando uma linha",
+    "es": "Enderezar trazando una línea",
+    "fr": "Redresser en traçant une ligne",
+    "de": "Durch Ziehen einer Linie begradigen",
+    "it": "Raddrizza tracciando una linea",
+    "ja": "線を引いてまっすぐにする"
+  },
+  "Sunken": {
+    "pt": "Afundado",
+    "es": "Hundido",
+    "fr": "En creux",
+    "de": "Vertieft",
+    "it": "Incassato",
+    "ja": "くぼみ"
+  },
+  "Swap width and height": {
+    "pt": "Trocar largura e altura",
+    "es": "Intercambiar ancho y alto",
+    "fr": "Permuter largeur et hauteur",
+    "de": "Breite und Höhe tauschen",
+    "it": "Scambia larghezza e altezza",
+    "ja": "幅と高さを入れ替え"
+  },
+  "Transparent background": {
+    "pt": "Fundo transparente",
+    "es": "Fondo transparente",
+    "fr": "Fond transparent",
+    "de": "Transparenter Hintergrund",
+    "it": "Sfondo trasparente",
+    "ja": "透明な背景"
+  },
+  "Vertical offset": {
+    "pt": "Deslocamento vertical",
+    "es": "Desplazamiento vertical",
+    "fr": "Décalage vertical",
+    "de": "Vertikaler Versatz",
+    "it": "Spostamento verticale",
+    "ja": "縦方向のずれ"
+  },
+  "Lanczos (sharpest)": {
+    "pt": "Lanczos (mais nítido)",
+    "es": "Lanczos (más nítido)",
+    "fr": "Lanczos (le plus net)",
+    "de": "Lanczos (am schärfsten)",
+    "it": "Lanczos (più nitido)",
+    "ja": "Lanczos（最もシャープ）"
+  },
+  "Bicubic": {
+    "pt": "Bicúbico",
+    "es": "Bicúbico",
+    "fr": "Bicubique",
+    "de": "Bikubisch",
+    "it": "Bicubico",
+    "ja": "バイキュービック"
+  },
+  "Bilinear": {
+    "pt": "Bilinear",
+    "es": "Bilineal",
+    "fr": "Bilinéaire",
+    "de": "Bilinear",
+    "it": "Bilineare",
+    "ja": "バイリニア"
+  },
+  "Gaussian (softest)": {
+    "pt": "Gaussiano (mais suave)",
+    "es": "Gaussiano (más suave)",
+    "fr": "Gaussien (le plus doux)",
+    "de": "Gauß (am weichsten)",
+    "it": "Gaussiano (più morbido)",
+    "ja": "ガウス（最も柔らか）"
+  },
+  "Nearest neighbour (pixel art)": {
+    "pt": "Vizinho mais próximo (pixel art)",
+    "es": "Vecino más cercano (pixel art)",
+    "fr": "Plus proche voisin (pixel art)",
+    "de": "Nächster Nachbar (Pixel-Art)",
+    "it": "Vicino più prossimo (pixel art)",
+    "ja": "ニアレストネイバー（ドット絵）"
+  },
+  "A PNG with transparency works best.": {
+    "pt": "Um PNG com transparência funciona melhor.",
+    "es": "Un PNG con transparencia funciona mejor.",
+    "fr": "Un PNG avec transparence donne le meilleur résultat.",
+    "de": "Ein PNG mit Transparenz eignet sich am besten.",
+    "it": "Un PNG con trasparenza funziona meglio.",
+    "ja": "透明部分のある PNG が最適です。"
+  },
+  "Alignment": {
+    "pt": "Alinhamento",
+    "es": "Alineación",
+    "fr": "Alignement",
+    "de": "Ausrichtung",
+    "it": "Allineamento",
+    "ja": "配置"
+  },
+  "Background": {
+    "pt": "Fundo",
+    "es": "Fondo",
+    "fr": "Fond",
+    "de": "Hintergrund",
+    "it": "Sfondo",
+    "ja": "背景"
+  },
+  "Bold": {
+    "pt": "Negrito",
+    "es": "Negrita",
+    "fr": "Gras",
+    "de": "Fett",
+    "it": "Grassetto",
+    "ja": "太字"
+  },
+  "Box": {
+    "pt": "Caixa",
+    "es": "Recuadro",
+    "fr": "Encadré",
+    "de": "Kasten",
+    "it": "Riquadro",
+    "ja": "ボックス"
+  },
+  "Caption above": {
+    "pt": "Legenda acima",
+    "es": "Leyenda arriba",
+    "fr": "Légende au-dessus",
+    "de": "Bildunterschrift oben",
+    "it": "Didascalia sopra",
+    "ja": "上にキャプション"
+  },
+  "Caption below": {
+    "pt": "Legenda abaixo",
+    "es": "Leyenda abajo",
+    "fr": "Légende en dessous",
+    "de": "Bildunterschrift unten",
+    "it": "Didascalia sotto",
+    "ja": "下にキャプション"
+  },
+  "Choose image": {
+    "pt": "Escolher imagem",
+    "es": "Elegir imagen",
+    "fr": "Choisir une image",
+    "de": "Bild auswählen",
+    "it": "Scegli immagine",
+    "ja": "画像を選択"
+  },
+  "Could not open the image.": {
+    "pt": "Não foi possível abrir a imagem.",
+    "es": "No se pudo abrir la imagen.",
+    "fr": "Impossible d’ouvrir l’image.",
+    "de": "Das Bild konnte nicht geöffnet werden.",
+    "it": "Impossibile aprire l’immagine.",
+    "ja": "画像を開けませんでした。"
+  },
+  "Highlight with a color": {
+    "pt": "Destacar com uma cor",
+    "es": "Resaltar con un color",
+    "fr": "Surligner d’une couleur",
+    "de": "Mit einer Farbe hervorheben",
+    "it": "Evidenzia con un colore",
+    "ja": "色で強調"
+  },
+  "Horizontal margin": {
+    "pt": "Margem horizontal",
+    "es": "Margen horizontal",
+    "fr": "Marge horizontale",
+    "de": "Horizontaler Abstand",
+    "it": "Margine orizzontale",
+    "ja": "横の余白"
+  },
+  "Insert text": {
+    "pt": "Inserir texto",
+    "es": "Insertar texto",
+    "fr": "Insérer du texte",
+    "de": "Text einfügen",
+    "it": "Inserisci testo",
+    "ja": "テキストを挿入"
+  },
+  "Insert text (at the selection)": {
+    "pt": "Inserir texto (na seleção)",
+    "es": "Insertar texto (en la selección)",
+    "fr": "Insérer du texte (à la sélection)",
+    "de": "Text einfügen (an der Auswahl)",
+    "it": "Inserisci testo (nella selezione)",
+    "ja": "テキストを挿入（選択範囲の位置）"
+  },
+  "Insert watermark image": {
+    "pt": "Inserir imagem de marca d’água",
+    "es": "Insertar imagen de marca de agua",
+    "fr": "Insérer une image en filigrane",
+    "de": "Wasserzeichenbild einfügen",
+    "it": "Inserisci immagine filigrana",
+    "ja": "透かし画像を挿入"
+  },
+  "Italic": {
+    "pt": "Itálico",
+    "es": "Cursiva",
+    "fr": "Italique",
+    "de": "Kursiv",
+    "it": "Corsivo",
+    "ja": "斜体"
+  },
+  "On the image": {
+    "pt": "Sobre a imagem",
+    "es": "Sobre la imagen",
+    "fr": "Sur l’image",
+    "de": "Auf dem Bild",
+    "it": "Sull’immagine",
+    "ja": "画像の上"
+  },
+  "Place": {
+    "pt": "Posição",
+    "es": "Posición",
+    "fr": "Emplacement",
+    "de": "Platzierung",
+    "it": "Posizione",
+    "ja": "配置先"
+  },
+  "Placeholders: $F file name, $P folder, $W × $H size, $E date taken, $D today, $T time.": {
+    "pt": "Marcadores: $F nome do arquivo, $P pasta, $W × $H tamanho, $E data da foto, $D hoje, $T hora.",
+    "es": "Marcadores: $F nombre del archivo, $P carpeta, $W × $H tamaño, $E fecha de la foto, $D hoy, $T hora.",
+    "fr": "Variables : $F nom du fichier, $P dossier, $W × $H taille, $E date de prise de vue, $D aujourd’hui, $T heure.",
+    "de": "Platzhalter: $F Dateiname, $P Ordner, $W × $H Größe, $E Aufnahmedatum, $D heute, $T Uhrzeit.",
+    "it": "Segnaposto: $F nome del file, $P cartella, $W × $H dimensioni, $E data di scatto, $D oggi, $T ora.",
+    "ja": "プレースホルダー：$F ファイル名、$P フォルダー、$W × $H サイズ、$E 撮影日、$D 今日、$T 時刻。"
+  },
+  "Position": {
+    "pt": "Posição",
+    "es": "Posición",
+    "fr": "Position",
+    "de": "Position",
+    "it": "Posizione",
+    "ja": "位置"
+  },
+  "Rotation": {
+    "pt": "Rotação",
+    "es": "Rotación",
+    "fr": "Rotation",
+    "de": "Drehung",
+    "it": "Rotazione",
+    "ja": "回転"
+  },
+  "Speech bubble": {
+    "pt": "Balão de fala",
+    "es": "Bocadillo",
+    "fr": "Bulle",
+    "de": "Sprechblase",
+    "it": "Fumetto",
+    "ja": "吹き出し"
+  },
+  "Strikethrough": {
+    "pt": "Tachado",
+    "es": "Tachado",
+    "fr": "Barré",
+    "de": "Durchgestrichen",
+    "it": "Barrato",
+    "ja": "取り消し線"
+  },
+  "Style": {
+    "pt": "Estilo",
+    "es": "Estilo",
+    "fr": "Style",
+    "de": "Stil",
+    "it": "Stile",
+    "ja": "スタイル"
+  },
+  "Underline": {
+    "pt": "Sublinhado",
+    "es": "Subrayado",
+    "fr": "Souligné",
+    "de": "Unterstrichen",
+    "it": "Sottolineato",
+    "ja": "下線"
+  },
+  "Vertical margin": {
+    "pt": "Margem vertical",
+    "es": "Margen vertical",
+    "fr": "Marge verticale",
+    "de": "Vertikaler Abstand",
+    "it": "Margine verticale",
+    "ja": "縦の余白"
+  },
+  "With a selection, only the selected area is highlighted.": {
+    "pt": "Com uma seleção, só a área selecionada é destacada.",
+    "es": "Con una selección, solo se resalta el área seleccionada.",
+    "fr": "Avec une sélection, seule la zone sélectionnée est surlignée.",
+    "de": "Mit einer Auswahl wird nur der ausgewählte Bereich hervorgehoben.",
+    "it": "Con una selezione, viene evidenziata solo l’area selezionata.",
+    "ja": "選択範囲がある場合は、その範囲だけを強調します。"
+  },
+  "Choose the image to compare": {
+    "pt": "Escolha a imagem para comparar",
+    "es": "Elige la imagen que comparar",
+    "fr": "Choisissez l’image à comparer",
+    "de": "Wählen Sie das zu vergleichende Bild",
+    "it": "Scegli l’immagine da confrontare",
+    "ja": "比較する画像を選択してください"
+  },
+  "Clear the list": {
+    "pt": "Limpar a lista",
+    "es": "Vaciar la lista",
+    "fr": "Vider la liste",
+    "de": "Liste leeren",
+    "it": "Svuota l’elenco",
+    "ja": "一覧をクリア"
+  },
+  "Compare images": {
+    "pt": "Comparar imagens",
+    "es": "Comparar imágenes",
+    "fr": "Comparer des images",
+    "de": "Bilder vergleichen",
+    "it": "Confronta immagini",
+    "ja": "画像を比較"
+  },
+  "Copy color": {
+    "pt": "Copiar cor",
+    "es": "Copiar color",
+    "fr": "Copier la couleur",
+    "de": "Farbe kopieren",
+    "it": "Copia colore",
+    "ja": "色をコピー"
+  },
+  "Copy the means": {
+    "pt": "Copiar as médias",
+    "es": "Copiar las medias",
+    "fr": "Copier les moyennes",
+    "de": "Mittelwerte kopieren",
+    "it": "Copia le medie",
+    "ja": "平均値をコピー"
+  },
+  "Descending": {
+    "pt": "Decrescente",
+    "es": "Descendente",
+    "fr": "Décroissant",
+    "de": "Absteigend",
+    "it": "Decrescente",
+    "ja": "降順"
+  },
+  "Extract all frames": {
+    "pt": "Extrair todos os quadros",
+    "es": "Extraer todos los fotogramas",
+    "fr": "Extraire toutes les images",
+    "de": "Alle Einzelbilder extrahieren",
+    "it": "Estrai tutti i fotogrammi",
+    "ja": "全フレームを書き出す"
+  },
+  "Fit": {
+    "pt": "Ajustar",
+    "es": "Ajustar",
+    "fr": "Ajuster",
+    "de": "Einpassen",
+    "it": "Adatta",
+    "ja": "全体表示"
+  },
+  "Fit the window to the image": {
+    "pt": "Ajustar a janela à imagem",
+    "es": "Ajustar la ventana a la imagen",
+    "fr": "Adapter la fenêtre à l’image",
+    "de": "Fenster an das Bild anpassen",
+    "it": "Adatta la finestra all’immagine",
+    "ja": "ウィンドウを画像に合わせる"
+  },
+  "Go to an image number, or filter the folder": {
+    "pt": "Ir para um número de imagem ou filtrar a pasta",
+    "es": "Ir a un número de imagen o filtrar la carpeta",
+    "fr": "Aller à un numéro d’image ou filtrer le dossier",
+    "de": "Zu einer Bildnummer springen oder den Ordner filtern",
+    "it": "Vai a un numero di immagine o filtra la cartella",
+    "ja": "画像番号へ移動、またはフォルダーを絞り込み"
+  },
+  "Histogram": {
+    "pt": "Histograma",
+    "es": "Histograma",
+    "fr": "Histogramme",
+    "de": "Histogramm",
+    "it": "Istogramma",
+    "ja": "ヒストグラム"
+  },
+  "Images matching the filter": {
+    "pt": "Imagens que correspondem ao filtro",
+    "es": "Imágenes que coinciden con el filtro",
+    "fr": "Images correspondant au filtre",
+    "de": "Bilder, die dem Filter entsprechen",
+    "it": "Immagini che corrispondono al filtro",
+    "ja": "フィルターに一致する画像"
+  },
+  "Keep the scroll position between images": {
+    "pt": "Manter a posição de rolagem entre imagens",
+    "es": "Mantener la posición de desplazamiento entre imágenes",
+    "fr": "Conserver la position de défilement entre les images",
+    "de": "Bildlaufposition zwischen Bildern beibehalten",
+    "it": "Mantieni la posizione di scorrimento tra le immagini",
+    "ja": "画像間でスクロール位置を維持"
+  },
+  "Lock the zoom between images": {
+    "pt": "Travar o zoom entre imagens",
+    "es": "Bloquear el zoom entre imágenes",
+    "fr": "Verrouiller le zoom entre les images",
+    "de": "Zoom zwischen Bildern sperren",
+    "it": "Blocca lo zoom tra le immagini",
+    "ja": "画像間でズームを固定"
+  },
+  "Luminance": {
+    "pt": "Luminância",
+    "es": "Luminancia",
+    "fr": "Luminance",
+    "de": "Luminanz",
+    "it": "Luminanza",
+    "ja": "輝度"
+  },
+  "No image matches the filter.": {
+    "pt": "Nenhuma imagem corresponde ao filtro.",
+    "es": "Ninguna imagen coincide con el filtro.",
+    "fr": "Aucune image ne correspond au filtre.",
+    "de": "Kein Bild entspricht dem Filter.",
+    "it": "Nessuna immagine corrisponde al filtro.",
+    "ja": "フィルターに一致する画像はありません。"
+  },
+  "Open an image first: its folder is watched.": {
+    "pt": "Abra primeiro uma imagem: a pasta dela é monitorada.",
+    "es": "Abre primero una imagen: se vigila su carpeta.",
+    "fr": "Ouvrez d’abord une image : son dossier est surveillé.",
+    "de": "Öffnen Sie zuerst ein Bild: Sein Ordner wird überwacht.",
+    "it": "Apri prima un’immagine: viene sorvegliata la sua cartella.",
+    "ja": "先に画像を開いてください。そのフォルダーを監視します。"
+  },
+  "Or a filter such as *.jpg or *beach*: the folder shows only the matching images until F5.": {
+    "pt": "Ou um filtro como *.jpg ou *praia*: a pasta mostra só as imagens correspondentes até F5.",
+    "es": "O un filtro como *.jpg o *playa*: la carpeta muestra solo las imágenes que coinciden hasta F5.",
+    "fr": "Ou un filtre comme *.jpg ou *plage* : le dossier n’affiche que les images correspondantes jusqu’à F5.",
+    "de": "Oder ein Filter wie *.jpg oder *strand*: Der Ordner zeigt bis F5 nur passende Bilder.",
+    "it": "Oppure un filtro come *.jpg o *spiaggia*: la cartella mostra solo le immagini corrispondenti fino a F5.",
+    "ja": "または *.jpg や *beach* のようなフィルター：F5 を押すまで一致する画像だけを表示します。"
+  },
+  "Paste color": {
+    "pt": "Colar cor",
+    "es": "Pegar color",
+    "fr": "Coller la couleur",
+    "de": "Farbe einfügen",
+    "it": "Incolla colore",
+    "ja": "色を貼り付け"
+  },
+  "Pause the animation; then Page Up / Page Down step frames": {
+    "pt": "Pausar a animação; depois Page Up / Page Down avançam quadro a quadro",
+    "es": "Pausar la animación; luego Re Pág / Av Pág avanzan fotograma a fotograma",
+    "fr": "Mettre l’animation en pause ; puis Page préc. / Page suiv. avancent image par image",
+    "de": "Animation anhalten; dann blättern Bild auf / Bild ab Einzelbilder",
+    "it": "Metti in pausa l’animazione; poi Pag su / Pag giù scorrono i fotogrammi",
+    "ja": "アニメーションを一時停止。その後 Page Up / Page Down でコマ送り"
+  },
+  "Selection only": {
+    "pt": "Só a seleção",
+    "es": "Solo la selección",
+    "fr": "Sélection uniquement",
+    "de": "Nur Auswahl",
+    "it": "Solo la selezione",
+    "ja": "選択範囲のみ"
+  },
+  "Show the difference": {
+    "pt": "Mostrar a diferença",
+    "es": "Mostrar la diferencia",
+    "fr": "Afficher la différence",
+    "de": "Unterschied anzeigen",
+    "it": "Mostra la differenza",
+    "ja": "差分を表示"
+  },
+  "Sort files by": {
+    "pt": "Ordenar arquivos por",
+    "es": "Ordenar archivos por",
+    "fr": "Trier les fichiers par",
+    "de": "Dateien sortieren nach",
+    "it": "Ordina i file per",
+    "ja": "ファイルの並べ替え"
+  },
+  "Stopped watching the folder.": {
+    "pt": "A pasta deixou de ser monitorada.",
+    "es": "Se dejó de vigilar la carpeta.",
+    "fr": "Le dossier n’est plus surveillé.",
+    "de": "Der Ordner wird nicht mehr überwacht.",
+    "it": "La cartella non è più sorvegliata.",
+    "ja": "フォルダーの監視を停止しました。"
+  },
+  "The scroll position is kept between images.": {
+    "pt": "A posição de rolagem é mantida entre imagens.",
+    "es": "La posición de desplazamiento se mantiene entre imágenes.",
+    "fr": "La position de défilement est conservée entre les images.",
+    "de": "Die Bildlaufposition bleibt zwischen Bildern erhalten.",
+    "it": "La posizione di scorrimento resta tra un’immagine e l’altra.",
+    "ja": "画像間でスクロール位置を維持します。"
+  },
+  "The scroll position resets between images.": {
+    "pt": "A posição de rolagem é reiniciada entre imagens.",
+    "es": "La posición de desplazamiento se reinicia entre imágenes.",
+    "fr": "La position de défilement est réinitialisée entre les images.",
+    "de": "Die Bildlaufposition wird zwischen Bildern zurückgesetzt.",
+    "it": "La posizione di scorrimento si azzera tra un’immagine e l’altra.",
+    "ja": "画像ごとにスクロール位置をリセットします。"
+  },
+  "Watch the folder for new images": {
+    "pt": "Monitorar a pasta por novas imagens",
+    "es": "Vigilar la carpeta en busca de imágenes nuevas",
+    "fr": "Surveiller le dossier pour les nouvelles images",
+    "de": "Ordner auf neue Bilder überwachen",
+    "it": "Sorveglia la cartella per nuove immagini",
+    "ja": "フォルダーの新しい画像を監視"
+  },
+  "Watching the folder for new images.": {
+    "pt": "Monitorando a pasta por novas imagens.",
+    "es": "Vigilando la carpeta en busca de imágenes nuevas.",
+    "fr": "Surveillance du dossier pour les nouvelles images.",
+    "de": "Der Ordner wird auf neue Bilder überwacht.",
+    "it": "Sorveglianza della cartella per nuove immagini attiva.",
+    "ja": "フォルダーの新しい画像を監視しています。"
+  },
+  "Zoom locked between images.": {
+    "pt": "Zoom travado entre imagens.",
+    "es": "Zoom bloqueado entre imágenes.",
+    "fr": "Zoom verrouillé entre les images.",
+    "de": "Zoom zwischen Bildern gesperrt.",
+    "it": "Zoom bloccato tra le immagini.",
+    "ja": "画像間でズームを固定しました。"
+  },
+  "Zoom unlocked.": {
+    "pt": "Zoom destravado.",
+    "es": "Zoom desbloqueado.",
+    "fr": "Zoom déverrouillé.",
+    "de": "Zoom entsperrt.",
+    "it": "Zoom sbloccato.",
+    "ja": "ズームの固定を解除しました。"
+  },
+  "mean": {
+    "pt": "média",
+    "es": "media",
+    "fr": "moyenne",
+    "de": "Mittel",
+    "it": "media",
+    "ja": "平均"
+  },
+  "Recent files": {
+    "pt": "Arquivos recentes",
+    "es": "Archivos recientes",
+    "fr": "Fichiers récents",
+    "de": "Zuletzt geöffnete Dateien",
+    "it": "File recenti",
+    "ja": "最近使ったファイル"
+  },
+  "Recently saved files": {
+    "pt": "Arquivos salvos recentemente",
+    "es": "Archivos guardados recientemente",
+    "fr": "Fichiers enregistrés récemment",
+    "de": "Zuletzt gespeicherte Dateien",
+    "it": "File salvati di recente",
+    "ja": "最近保存したファイル"
+  },
+  "Name (numbers by value)": {
+    "pt": "Nome (números pelo valor)",
+    "es": "Nombre (números por valor)",
+    "fr": "Nom (nombres par valeur)",
+    "de": "Name (Zahlen nach Wert)",
+    "it": "Nome (numeri per valore)",
+    "ja": "名前（数値順）"
+  },
+  "Name": {
+    "pt": "Nome",
+    "es": "Nombre",
+    "fr": "Nom",
+    "de": "Name",
+    "it": "Nome",
+    "ja": "名前"
+  },
+  "Date modified": {
+    "pt": "Data de modificação",
+    "es": "Fecha de modificación",
+    "fr": "Date de modification",
+    "de": "Änderungsdatum",
+    "it": "Data di modifica",
+    "ja": "更新日時"
+  },
+  "Date taken (EXIF)": {
+    "pt": "Data da foto (EXIF)",
+    "es": "Fecha de la foto (EXIF)",
+    "fr": "Date de prise de vue (EXIF)",
+    "de": "Aufnahmedatum (EXIF)",
+    "it": "Data di scatto (EXIF)",
+    "ja": "撮影日時（EXIF）"
+  },
+  "File size": {
+    "pt": "Tamanho do arquivo",
+    "es": "Tamaño del archivo",
+    "fr": "Taille du fichier",
+    "de": "Dateigröße",
+    "it": "Dimensione del file",
+    "ja": "ファイルサイズ"
+  },
+  "Extension": {
+    "pt": "Extensão",
+    "es": "Extensión",
+    "fr": "Extension",
+    "de": "Erweiterung",
+    "it": "Estensione",
+    "ja": "拡張子"
+  },
+  "Add at least one image.": {
+    "pt": "Adicione pelo menos uma imagem.",
+    "es": "Añade al menos una imagen.",
+    "fr": "Ajoutez au moins une image.",
+    "de": "Fügen Sie mindestens ein Bild hinzu.",
+    "it": "Aggiungi almeno un’immagine.",
+    "ja": "画像を 1 枚以上追加してください。"
+  },
+  "Add the open image": {
+    "pt": "Adicionar a imagem aberta",
+    "es": "Añadir la imagen abierta",
+    "fr": "Ajouter l’image ouverte",
+    "de": "Geöffnetes Bild hinzufügen",
+    "it": "Aggiungi l’immagine aperta",
+    "ja": "開いている画像を追加"
+  },
+  "Append the image to a TIFF or PDF": {
+    "pt": "Anexar a imagem a um TIFF ou PDF",
+    "es": "Añadir la imagen a un TIFF o PDF",
+    "fr": "Ajouter l’image à un TIFF ou un PDF",
+    "de": "Bild an ein TIFF oder PDF anhängen",
+    "it": "Aggiungi l’immagine a un TIFF o PDF",
+    "ja": "画像を TIFF または PDF に追加"
+  },
+  "Choose a TIFF or PDF document.": {
+    "pt": "Escolha um documento TIFF ou PDF.",
+    "es": "Elige un documento TIFF o PDF.",
+    "fr": "Choisissez un document TIFF ou PDF.",
+    "de": "Wählen Sie ein TIFF- oder PDF-Dokument.",
+    "it": "Scegli un documento TIFF o PDF.",
+    "ja": "TIFF または PDF の文書を選択してください。"
+  },
+  "Colors": {
+    "pt": "Cores",
+    "es": "Colores",
+    "fr": "Couleurs",
+    "de": "Farben",
+    "it": "Colori",
+    "ja": "色数"
+  },
+  "Compression": {
+    "pt": "Compressão",
+    "es": "Compresión",
+    "fr": "Compression",
+    "de": "Komprimierung",
+    "it": "Compressione",
+    "ja": "圧縮"
+  },
+  "Compression level": {
+    "pt": "Nível de compressão",
+    "es": "Nivel de compresión",
+    "fr": "Niveau de compression",
+    "de": "Komprimierungsstufe",
+    "it": "Livello di compressione",
+    "ja": "圧縮レベル"
+  },
+  "Could not count the pages.": {
+    "pt": "Não foi possível contar as páginas.",
+    "es": "No se pudieron contar las páginas.",
+    "fr": "Impossible de compter les pages.",
+    "de": "Die Seiten konnten nicht gezählt werden.",
+    "it": "Impossibile contare le pagine.",
+    "ja": "ページ数を数えられませんでした。"
+  },
+  "Create multipage document": {
+    "pt": "Criar documento de várias páginas",
+    "es": "Crear documento de varias páginas",
+    "fr": "Créer un document multipage",
+    "de": "Mehrseitiges Dokument erstellen",
+    "it": "Crea documento multipagina",
+    "ja": "複数ページの文書を作成"
+  },
+  "Export palette": {
+    "pt": "Exportar paleta",
+    "es": "Exportar paleta",
+    "fr": "Exporter la palette",
+    "de": "Palette exportieren",
+    "it": "Esporta palette",
+    "ja": "パレットを書き出し"
+  },
+  "Extract all pages": {
+    "pt": "Extrair todas as páginas",
+    "es": "Extraer todas las páginas",
+    "fr": "Extraire toutes les pages",
+    "de": "Alle Seiten extrahieren",
+    "it": "Estrai tutte le pagine",
+    "ja": "全ページを書き出す"
+  },
+  "Full color resolution (no chroma subsampling)": {
+    "pt": "Resolução de cor total (sem subamostragem de croma)",
+    "es": "Resolución de color completa (sin submuestreo de croma)",
+    "fr": "Pleine résolution des couleurs (sans sous-échantillonnage de chrominance)",
+    "de": "Volle Farbauflösung (keine Farbunterabtastung)",
+    "it": "Risoluzione colore piena (senza sottocampionamento cromatico)",
+    "ja": "色解像度を落とさない（クロマサブサンプリングなし）"
+  },
+  "GIF keeps at most 256 colors.": {
+    "pt": "O GIF mantém no máximo 256 cores.",
+    "es": "GIF conserva como máximo 256 colores.",
+    "fr": "Le GIF conserve au plus 256 couleurs.",
+    "de": "GIF speichert höchstens 256 Farben.",
+    "it": "Il GIF conserva al massimo 256 colori.",
+    "ja": "GIF は最大 256 色です。"
+  },
+  "Icons are reduced to at most 256 × 256 pixels.": {
+    "pt": "Os ícones são reduzidos a no máximo 256 × 256 pixels.",
+    "es": "Los iconos se reducen a 256 × 256 píxeles como máximo.",
+    "fr": "Les icônes sont réduites à 256 × 256 pixels au plus.",
+    "de": "Symbole werden auf höchstens 256 × 256 Pixel verkleinert.",
+    "it": "Le icone vengono ridotte al massimo a 256 × 256 pixel.",
+    "ja": "アイコンは最大 256 × 256 ピクセルに縮小されます。"
+  },
+  "Import palette": {
+    "pt": "Importar paleta",
+    "es": "Importar paleta",
+    "fr": "Importer une palette",
+    "de": "Palette importieren",
+    "it": "Importa palette",
+    "ja": "パレットを読み込み"
+  },
+  "Interlaced": {
+    "pt": "Entrelaçado",
+    "es": "Entrelazado",
+    "fr": "Entrelacé",
+    "de": "Interlaced",
+    "it": "Interlacciato",
+    "ja": "インターレース"
+  },
+  "Keep the original file date": {
+    "pt": "Manter a data original do arquivo",
+    "es": "Mantener la fecha original del archivo",
+    "fr": "Conserver la date d’origine du fichier",
+    "de": "Ursprüngliches Dateidatum beibehalten",
+    "it": "Mantieni la data originale del file",
+    "ja": "元のファイル日時を維持"
+  },
+  "Largest file size": {
+    "pt": "Tamanho máximo do arquivo",
+    "es": "Tamaño máximo del archivo",
+    "fr": "Taille de fichier maximale",
+    "de": "Maximale Dateigröße",
+    "it": "Dimensione massima del file",
+    "ja": "最大ファイルサイズ"
+  },
+  "Multipage documents": {
+    "pt": "Documentos de várias páginas",
+    "es": "Documentos de varias páginas",
+    "fr": "Documents multipages",
+    "de": "Mehrseitige Dokumente",
+    "it": "Documenti multipagina",
+    "ja": "複数ページの文書"
+  },
+  "Next page": {
+    "pt": "Próxima página",
+    "es": "Página siguiente",
+    "fr": "Page suivante",
+    "de": "Nächste Seite",
+    "it": "Pagina successiva",
+    "ja": "次のページ"
+  },
+  "No images yet.": {
+    "pt": "Ainda não há imagens.",
+    "es": "Todavía no hay imágenes.",
+    "fr": "Aucune image pour l’instant.",
+    "de": "Noch keine Bilder.",
+    "it": "Ancora nessuna immagine.",
+    "ja": "まだ画像がありません。"
+  },
+  "Palette": {
+    "pt": "Paleta",
+    "es": "Paleta",
+    "fr": "Palette",
+    "de": "Palette",
+    "it": "Palette",
+    "ja": "パレット"
+  },
+  "Previous page": {
+    "pt": "Página anterior",
+    "es": "Página anterior",
+    "fr": "Page précédente",
+    "de": "Vorherige Seite",
+    "it": "Pagina precedente",
+    "ja": "前のページ"
+  },
+  "Progressive": {
+    "pt": "Progressivo",
+    "es": "Progresivo",
+    "fr": "Progressif",
+    "de": "Progressiv",
+    "it": "Progressivo",
+    "ja": "プログレッシブ"
+  },
+  "TIFF or PDF document": {
+    "pt": "Documento TIFF ou PDF",
+    "es": "Documento TIFF o PDF",
+    "fr": "Document TIFF ou PDF",
+    "de": "TIFF- oder PDF-Dokument",
+    "it": "Documento TIFF o PDF",
+    "ja": "TIFF または PDF 文書"
+  },
+  "The image has more than 256 colors: reduce its colors first.": {
+    "pt": "A imagem tem mais de 256 cores: reduza as cores primeiro.",
+    "es": "La imagen tiene más de 256 colores: reduce primero los colores.",
+    "fr": "L’image a plus de 256 couleurs : réduisez d’abord ses couleurs.",
+    "de": "Das Bild hat mehr als 256 Farben: Reduzieren Sie zuerst die Farben.",
+    "it": "L’immagine ha più di 256 colori: riduci prima i colori.",
+    "ja": "画像の色数が 256 を超えています。先に減色してください。"
+  },
+  "This format is written with ImageMagick.": {
+    "pt": "Este formato é gravado com o ImageMagick.",
+    "es": "Este formato se escribe con ImageMagick.",
+    "fr": "Ce format est écrit avec ImageMagick.",
+    "de": "Dieses Format wird mit ImageMagick geschrieben.",
+    "it": "Questo formato viene scritto con ImageMagick.",
+    "ja": "この形式は ImageMagick で書き出します。"
+  },
+  "This is not a JASC palette file.": {
+    "pt": "Este não é um arquivo de paleta JASC.",
+    "es": "Este no es un archivo de paleta JASC.",
+    "fr": "Ce n’est pas un fichier de palette JASC.",
+    "de": "Dies ist keine JASC-Palettendatei.",
+    "it": "Questo non è un file di palette JASC.",
+    "ja": "JASC パレット ファイルではありません。"
+  },
+  "document": {
+    "pt": "documento",
+    "es": "documento",
+    "fr": "document",
+    "de": "Dokument",
+    "it": "documento",
+    "ja": "文書"
+  },
+  "page": {
+    "pt": "página",
+    "es": "página",
+    "fr": "page",
+    "de": "Seite",
+    "it": "pagina",
+    "ja": "ページ"
+  },
+  "A metadata block is larger than JPEG allows (64 KB).": {
+    "pt": "Um bloco de metadados é maior do que o JPEG permite (64 KB).",
+    "es": "Un bloque de metadatos es mayor de lo que permite JPEG (64 KB).",
+    "fr": "Un bloc de métadonnées dépasse la taille permise par le JPEG (64 Ko).",
+    "de": "Ein Metadatenblock ist größer, als JPEG erlaubt (64 KB).",
+    "it": "Un blocco di metadati supera quanto consentito dal JPEG (64 KB).",
+    "ja": "メタデータのブロックが JPEG の上限（64 KB）を超えています。"
+  },
+  "Also set the file date to the new date": {
+    "pt": "Definir também a data do arquivo para a nova data",
+    "es": "Poner también la fecha del archivo en la nueva fecha",
+    "fr": "Mettre aussi la date du fichier à la nouvelle date",
+    "de": "Auch das Dateidatum auf das neue Datum setzen",
+    "it": "Imposta anche la data del file alla nuova data",
+    "ja": "ファイル日時も新しい日時にする"
+  },
+  "An IPTC value is too long.": {
+    "pt": "Um valor IPTC é longo demais.",
+    "es": "Un valor IPTC es demasiado largo.",
+    "fr": "Une valeur IPTC est trop longue.",
+    "de": "Ein IPTC-Wert ist zu lang.",
+    "it": "Un valore IPTC è troppo lungo.",
+    "ja": "IPTC の値が長すぎます。"
+  },
+  "Comment and IPTC": {
+    "pt": "Comentário e IPTC",
+    "es": "Comentario e IPTC",
+    "fr": "Commentaire et IPTC",
+    "de": "Kommentar und IPTC",
+    "it": "Commento e IPTC",
+    "ja": "コメントと IPTC"
+  },
+  "Common fields only": {
+    "pt": "Só os campos comuns",
+    "es": "Solo los campos comunes",
+    "fr": "Champs courants seulement",
+    "de": "Nur gängige Felder",
+    "it": "Solo i campi comuni",
+    "ja": "主な項目のみ"
+  },
+  "Copy from XMP": {
+    "pt": "Copiar do XMP",
+    "es": "Copiar desde XMP",
+    "fr": "Copier depuis le XMP",
+    "de": "Aus XMP übernehmen",
+    "it": "Copia da XMP",
+    "ja": "XMP からコピー"
+  },
+  "EXIF date and time": {
+    "pt": "Data e hora EXIF",
+    "es": "Fecha y hora EXIF",
+    "fr": "Date et heure EXIF",
+    "de": "EXIF-Datum und -Uhrzeit",
+    "it": "Data e ora EXIF",
+    "ja": "EXIF の日時"
+  },
+  "EXIF window": {
+    "pt": "Janela EXIF",
+    "es": "Ventana EXIF",
+    "fr": "Fenêtre EXIF",
+    "de": "EXIF-Fenster",
+    "it": "Finestra EXIF",
+    "ja": "EXIF ウィンドウ"
+  },
+  "Each next file in the folder, later by": {
+    "pt": "Cada arquivo seguinte da pasta, mais tarde em",
+    "es": "Cada archivo siguiente de la carpeta, más tarde en",
+    "fr": "Chaque fichier suivant du dossier, plus tard de",
+    "de": "Jede folgende Datei im Ordner später um",
+    "it": "Ogni file successivo della cartella, più tardi di",
+    "ja": "フォルダー内の次の各ファイルを遅らせる量"
+  },
+  "Every JPEG in the folder": {
+    "pt": "Todos os JPEG da pasta",
+    "es": "Todos los JPEG de la carpeta",
+    "fr": "Tous les JPEG du dossier",
+    "de": "Alle JPEGs im Ordner",
+    "it": "Tutti i JPEG della cartella",
+    "ja": "フォルダー内のすべての JPEG"
+  },
+  "Files": {
+    "pt": "Arquivos",
+    "es": "Archivos",
+    "fr": "Fichiers",
+    "de": "Dateien",
+    "it": "File",
+    "ja": "ファイル数"
+  },
+  "Files written": {
+    "pt": "Arquivos gravados",
+    "es": "Archivos escritos",
+    "fr": "Fichiers écrits",
+    "de": "Geschriebene Dateien",
+    "it": "File scritti",
+    "ja": "書き出したファイル"
+  },
+  "Filter": {
+    "pt": "Filtrar",
+    "es": "Filtrar",
+    "fr": "Filtrer",
+    "de": "Filtern",
+    "it": "Filtra",
+    "ja": "絞り込み"
+  },
+  "Invalid date.": {
+    "pt": "Data inválida.",
+    "es": "Fecha no válida.",
+    "fr": "Date non valide.",
+    "de": "Ungültiges Datum.",
+    "it": "Data non valida.",
+    "ja": "無効な日付です。"
+  },
+  "JPEG comment": {
+    "pt": "Comentário JPEG",
+    "es": "Comentario JPEG",
+    "fr": "Commentaire JPEG",
+    "de": "JPEG-Kommentar",
+    "it": "Commento JPEG",
+    "ja": "JPEG コメント"
+  },
+  "Lossless JPEG operations": {
+    "pt": "Operações JPEG sem perdas",
+    "es": "Operaciones JPEG sin pérdida",
+    "fr": "Opérations JPEG sans perte",
+    "de": "Verlustfreie JPEG-Operationen",
+    "it": "Operazioni JPEG senza perdita",
+    "ja": "JPEG の可逆操作"
+  },
+  "Metadata": {
+    "pt": "Metadados",
+    "es": "Metadatos",
+    "fr": "Métadonnées",
+    "de": "Metadaten",
+    "it": "Metadati",
+    "ja": "メタデータ"
+  },
+  "No EXIF data.": {
+    "pt": "Sem dados EXIF.",
+    "es": "Sin datos EXIF.",
+    "fr": "Aucune donnée EXIF.",
+    "de": "Keine EXIF-Daten.",
+    "it": "Nessun dato EXIF.",
+    "ja": "EXIF データはありません。"
+  },
+  "Now": {
+    "pt": "Agora",
+    "es": "Ahora",
+    "fr": "Maintenant",
+    "de": "Jetzt",
+    "it": "Adesso",
+    "ja": "現在"
+  },
+  "Optimize (smaller file, same pixels)": {
+    "pt": "Otimizar (arquivo menor, mesmos pixels)",
+    "es": "Optimizar (archivo menor, mismos píxeles)",
+    "fr": "Optimiser (fichier plus petit, mêmes pixels)",
+    "de": "Optimieren (kleinere Datei, gleiche Pixel)",
+    "it": "Ottimizza (file più piccolo, stessi pixel)",
+    "ja": "最適化（同じ画素で小さいファイル）"
+  },
+  "Remove all metadata (EXIF, comments, color profile)": {
+    "pt": "Remover todos os metadados (EXIF, comentários, perfil de cor)",
+    "es": "Quitar todos los metadatos (EXIF, comentarios, perfil de color)",
+    "fr": "Supprimer toutes les métadonnées (EXIF, commentaires, profil couleur)",
+    "de": "Alle Metadaten entfernen (EXIF, Kommentare, Farbprofil)",
+    "it": "Rimuovi tutti i metadati (EXIF, commenti, profilo colore)",
+    "ja": "すべてのメタデータを削除（EXIF、コメント、カラープロファイル）"
+  },
+  "Replace the original": {
+    "pt": "Substituir o original",
+    "es": "Reemplazar el original",
+    "fr": "Remplacer l’original",
+    "de": "Original ersetzen",
+    "it": "Sostituisci l’originale",
+    "ja": "元のファイルを置き換える"
+  },
+  "Save a copy beside the original": {
+    "pt": "Salvar uma cópia ao lado do original",
+    "es": "Guardar una copia junto al original",
+    "fr": "Enregistrer une copie à côté de l’original",
+    "de": "Kopie neben dem Original speichern",
+    "it": "Salva una copia accanto all’originale",
+    "ja": "元のファイルの横にコピーを保存"
+  },
+  "Separate keywords with commas.": {
+    "pt": "Separe as palavras-chave com vírgulas.",
+    "es": "Separa las palabras clave con comas.",
+    "fr": "Séparez les mots-clés par des virgules.",
+    "de": "Trennen Sie Schlüsselwörter mit Kommas.",
+    "it": "Separa le parole chiave con virgole.",
+    "ja": "キーワードはカンマで区切ってください。"
+  },
+  "Set the date and time": {
+    "pt": "Definir a data e a hora",
+    "es": "Establecer la fecha y la hora",
+    "fr": "Définir la date et l’heure",
+    "de": "Datum und Uhrzeit festlegen",
+    "it": "Imposta data e ora",
+    "ja": "日時を設定"
+  },
+  "Set the resolution": {
+    "pt": "Definir a resolução",
+    "es": "Establecer la resolución",
+    "fr": "Définir la résolution",
+    "de": "Auflösung festlegen",
+    "it": "Imposta la risoluzione",
+    "ja": "解像度を設定"
+  },
+  "Shift the existing date": {
+    "pt": "Deslocar a data existente",
+    "es": "Desplazar la fecha existente",
+    "fr": "Décaler la date existante",
+    "de": "Vorhandenes Datum verschieben",
+    "it": "Sposta la data esistente",
+    "ja": "既存の日時をずらす"
+  },
+  "Some files could not be changed.": {
+    "pt": "Alguns arquivos não puderam ser alterados.",
+    "es": "Algunos archivos no se pudieron cambiar.",
+    "fr": "Certains fichiers n’ont pas pu être modifiés.",
+    "de": "Einige Dateien konnten nicht geändert werden.",
+    "it": "Alcuni file non sono stati modificati.",
+    "ja": "変更できなかったファイルがあります。"
+  },
+  "The JPEG could not be transformed losslessly; the original was preserved. Try “Trim the edges”.": {
+    "pt": "Não foi possível transformar o JPEG sem perdas; o original foi preservado. Experimente “Aparar as bordas”.",
+    "es": "No se pudo transformar el JPEG sin pérdida; se conservó el original. Prueba «Recortar los bordes».",
+    "fr": "Le JPEG n’a pas pu être transformé sans perte ; l’original a été conservé. Essayez « Rogner les bords ».",
+    "de": "Das JPEG konnte nicht verlustfrei umgewandelt werden; das Original blieb erhalten. Versuchen Sie „Ränder abschneiden“.",
+    "it": "Impossibile trasformare il JPEG senza perdita; l’originale è stato conservato. Prova «Rifila i bordi».",
+    "ja": "JPEG を可逆変換できませんでした。元のファイルは保持されています。「端を切り捨てる」を試してください。"
+  },
+  "The file was changed by another program. The operation was canceled.": {
+    "pt": "O arquivo foi alterado por outro programa. A operação foi cancelada.",
+    "es": "Otro programa cambió el archivo. Se canceló la operación.",
+    "fr": "Le fichier a été modifié par un autre programme. L’opération a été annulée.",
+    "de": "Die Datei wurde von einem anderen Programm geändert. Der Vorgang wurde abgebrochen.",
+    "it": "Il file è stato modificato da un altro programma. L’operazione è stata annullata.",
+    "ja": "別のプログラムがファイルを変更しました。操作は取り消されました。"
+  },
+  "This image has no date to shift. Set a date instead.": {
+    "pt": "Esta imagem não tem data para deslocar. Defina uma data.",
+    "es": "Esta imagen no tiene fecha que desplazar. Establece una fecha.",
+    "fr": "Cette image n’a pas de date à décaler. Définissez plutôt une date.",
+    "de": "Dieses Bild hat kein Datum zum Verschieben. Legen Sie stattdessen ein Datum fest.",
+    "it": "Questa immagine non ha una data da spostare. Imposta invece una data.",
+    "ja": "この画像にはずらす日時がありません。日時を設定してください。"
+  },
+  "This is not a valid JPEG file.": {
+    "pt": "Este não é um arquivo JPEG válido.",
+    "es": "Este no es un archivo JPEG válido.",
+    "fr": "Ce n’est pas un fichier JPEG valide.",
+    "de": "Dies ist keine gültige JPEG-Datei.",
+    "it": "Questo non è un file JPEG valido.",
+    "ja": "有効な JPEG ファイルではありません。"
+  },
+  "Transformation": {
+    "pt": "Transformação",
+    "es": "Transformación",
+    "fr": "Transformation",
+    "de": "Umwandlung",
+    "it": "Trasformazione",
+    "ja": "変換"
+  },
+  "Trim the edges that cannot be transformed": {
+    "pt": "Aparar as bordas que não podem ser transformadas",
+    "es": "Recortar los bordes que no se pueden transformar",
+    "fr": "Rogner les bords qui ne peuvent pas être transformés",
+    "de": "Ränder abschneiden, die nicht umgewandelt werden können",
+    "it": "Rifila i bordi che non si possono trasformare",
+    "ja": "変換できない端を切り捨てる"
+  },
+  "Upright by EXIF orientation": {
+    "pt": "Endireitar pela orientação EXIF",
+    "es": "Enderezar según la orientación EXIF",
+    "fr": "Redresser selon l’orientation EXIF",
+    "de": "Nach EXIF-Ausrichtung aufrichten",
+    "it": "Raddrizza secondo l’orientamento EXIF",
+    "ja": "EXIF の向きに従って正す"
+  },
+  "Write the date as YYYY:MM:DD HH:MM:SS.": {
+    "pt": "Escreva a data como AAAA:MM:DD HH:MM:SS.",
+    "es": "Escribe la fecha como AAAA:MM:DD HH:MM:SS.",
+    "fr": "Écrivez la date sous la forme AAAA:MM:JJ HH:MM:SS.",
+    "de": "Schreiben Sie das Datum als JJJJ:MM:TT HH:MM:SS.",
+    "it": "Scrivi la data come AAAA:MM:GG HH:MM:SS.",
+    "ja": "日時は YYYY:MM:DD HH:MM:SS の形式で入力してください。"
+  },
+  "days": {
+    "pt": "dias",
+    "es": "días",
+    "fr": "jours",
+    "de": "Tage",
+    "it": "giorni",
+    "ja": "日"
+  },
+  "hours": {
+    "pt": "horas",
+    "es": "horas",
+    "fr": "heures",
+    "de": "Stunden",
+    "it": "ore",
+    "ja": "時間"
+  },
+  "minutes": {
+    "pt": "minutos",
+    "es": "minutos",
+    "fr": "minutes",
+    "de": "Minuten",
+    "it": "minuti",
+    "ja": "分"
+  },
+  "Title": {
+    "pt": "Título",
+    "es": "Título",
+    "fr": "Titre",
+    "de": "Titel",
+    "it": "Titolo",
+    "ja": "タイトル"
+  },
+  "Caption": {
+    "pt": "Legenda",
+    "es": "Leyenda",
+    "fr": "Légende",
+    "de": "Beschreibung",
+    "it": "Didascalia",
+    "ja": "説明"
+  },
+  "Author": {
+    "pt": "Autor",
+    "es": "Autor",
+    "fr": "Auteur",
+    "de": "Autor",
+    "it": "Autore",
+    "ja": "作成者"
+  },
+  "Keywords": {
+    "pt": "Palavras-chave",
+    "es": "Palabras clave",
+    "fr": "Mots-clés",
+    "de": "Schlüsselwörter",
+    "it": "Parole chiave",
+    "ja": "キーワード"
+  },
+  "Copyright": {
+    "pt": "Direitos autorais",
+    "es": "Derechos de autor",
+    "fr": "Droits d’auteur",
+    "de": "Urheberrecht",
+    "it": "Copyright",
+    "ja": "著作権"
+  },
+  "Credit": {
+    "pt": "Crédito",
+    "es": "Crédito",
+    "fr": "Crédit",
+    "de": "Bildnachweis",
+    "it": "Crediti",
+    "ja": "クレジット"
+  },
+  "Category": {
+    "pt": "Categoria",
+    "es": "Categoría",
+    "fr": "Catégorie",
+    "de": "Kategorie",
+    "it": "Categoria",
+    "ja": "カテゴリ"
+  },
+  "Date created (YYYYMMDD)": {
+    "pt": "Data de criação (AAAAMMDD)",
+    "es": "Fecha de creación (AAAAMMDD)",
+    "fr": "Date de création (AAAAMMJJ)",
+    "de": "Erstellungsdatum (JJJJMMTT)",
+    "it": "Data di creazione (AAAAMMGG)",
+    "ja": "作成日（YYYYMMDD）"
+  },
+  "City": {
+    "pt": "Cidade",
+    "es": "Ciudad",
+    "fr": "Ville",
+    "de": "Stadt",
+    "it": "Città",
+    "ja": "都市"
+  },
+  "Country": {
+    "pt": "País",
+    "es": "País",
+    "fr": "Pays",
+    "de": "Land",
+    "it": "Paese",
+    "ja": "国"
+  },
+  "$N original name, # digits of the counter (### = 001), $E date taken, $D today.": {
+    "pt": "$N nome original, # dígitos do contador (### = 001), $E data da foto, $D hoje.",
+    "es": "$N nombre original, # dígitos del contador (### = 001), $E fecha de la foto, $D hoy.",
+    "fr": "$N nom d’origine, # chiffres du compteur (### = 001), $E date de prise de vue, $D aujourd’hui.",
+    "de": "$N ursprünglicher Name, # Ziffern des Zählers (### = 001), $E Aufnahmedatum, $D heute.",
+    "it": "$N nome originale, # cifre del contatore (### = 001), $E data di scatto, $D oggi.",
+    "ja": "$N 元の名前、# カウンターの桁（### = 001）、$E 撮影日、$D 今日。"
+  },
+  "Add a folder": {
+    "pt": "Adicionar uma pasta",
+    "es": "Añadir una carpeta",
+    "fr": "Ajouter un dossier",
+    "de": "Ordner hinzufügen",
+    "it": "Aggiungi una cartella",
+    "ja": "フォルダーを追加"
+  },
+  "Also enlarge smaller images": {
+    "pt": "Ampliar também as imagens menores",
+    "es": "Ampliar también las imágenes más pequeñas",
+    "fr": "Agrandir aussi les images plus petites",
+    "de": "Auch kleinere Bilder vergrößern",
+    "it": "Ingrandisci anche le immagini più piccole",
+    "ja": "小さい画像も拡大する"
+  },
+  "Border / frame (as last set in the Transform dialog)": {
+    "pt": "Borda / moldura (como definida por último em Transformar)",
+    "es": "Borde / marco (como se definió por última vez en Transformar)",
+    "fr": "Bordure / cadre (tels que réglés en dernier dans Transformer)",
+    "de": "Rand / Rahmen (wie zuletzt im Dialog „Transformieren“ eingestellt)",
+    "it": "Bordo / cornice (come impostati l’ultima volta in Trasforma)",
+    "ja": "縁取り / フレーム（変形ダイアログの最後の設定）"
+  },
+  "Chosen images": {
+    "pt": "Imagens escolhidas",
+    "es": "Imágenes elegidas",
+    "fr": "Images choisies",
+    "de": "Ausgewählte Bilder",
+    "it": "Immagini scelte",
+    "ja": "選んだ画像"
+  },
+  "Color corrections (as last set in the Effects dialog)": {
+    "pt": "Correções de cor (como definidas por último em Efeitos)",
+    "es": "Correcciones de color (como se definieron por última vez en Efectos)",
+    "fr": "Corrections des couleurs (telles que réglées en dernier dans Effets)",
+    "de": "Farbkorrekturen (wie zuletzt im Dialog „Effekte“ eingestellt)",
+    "it": "Correzioni colore (come impostate l’ultima volta in Effetti)",
+    "ja": "色補正（効果ダイアログの最後の設定）"
+  },
+  "Contact sheet": {
+    "pt": "Folha de contatos",
+    "es": "Hoja de contactos",
+    "fr": "Planche contact",
+    "de": "Kontaktbogen",
+    "it": "Foglio provini",
+    "ja": "コンタクトシート"
+  },
+  "Could not encode the video. Is ffmpeg installed?": {
+    "pt": "Não foi possível codificar o vídeo. O ffmpeg está instalado?",
+    "es": "No se pudo codificar el vídeo. ¿Está instalado ffmpeg?",
+    "fr": "Impossible d’encoder la vidéo. ffmpeg est-il installé ?",
+    "de": "Das Video konnte nicht kodiert werden. Ist ffmpeg installiert?",
+    "it": "Impossibile codificare il video. ffmpeg è installato?",
+    "ja": "動画をエンコードできませんでした。ffmpeg はインストールされていますか？"
+  },
+  "Edits applied to every image": {
+    "pt": "Edições aplicadas a cada imagem",
+    "es": "Ediciones aplicadas a cada imagen",
+    "fr": "Modifications appliquées à chaque image",
+    "de": "Bearbeitungen für jedes Bild",
+    "it": "Modifiche applicate a ogni immagine",
+    "ja": "すべての画像に適用する編集"
+  },
+  "Fade between images": {
+    "pt": "Esmaecer entre imagens",
+    "es": "Fundido entre imágenes",
+    "fr": "Fondu entre les images",
+    "de": "Überblenden zwischen Bildern",
+    "it": "Dissolvenza tra le immagini",
+    "ja": "画像間をフェード"
+  },
+  "File names under the thumbnails": {
+    "pt": "Nomes dos arquivos sob as miniaturas",
+    "es": "Nombres de archivo bajo las miniaturas",
+    "fr": "Noms de fichier sous les vignettes",
+    "de": "Dateinamen unter den Miniaturen",
+    "it": "Nomi dei file sotto le miniature",
+    "ja": "サムネイルの下にファイル名"
+  },
+  "Gallery": {
+    "pt": "Galeria",
+    "es": "Galería",
+    "fr": "Galerie",
+    "de": "Galerie",
+    "it": "Galleria",
+    "ja": "ギャラリー"
+  },
+  "Gallery title": {
+    "pt": "Título da galeria",
+    "es": "Título de la galería",
+    "fr": "Titre de la galerie",
+    "de": "Titel der Galerie",
+    "it": "Titolo della galleria",
+    "ja": "ギャラリーのタイトル"
+  },
+  "Images of the current folder": {
+    "pt": "Imagens da pasta atual",
+    "es": "Imágenes de la carpeta actual",
+    "fr": "Images du dossier actuel",
+    "de": "Bilder des aktuellen Ordners",
+    "it": "Immagini della cartella corrente",
+    "ja": "現在のフォルダーの画像"
+  },
+  "Images processed at once": {
+    "pt": "Imagens processadas ao mesmo tempo",
+    "es": "Imágenes procesadas a la vez",
+    "fr": "Images traitées en même temps",
+    "de": "Gleichzeitig verarbeitete Bilder",
+    "it": "Immagini elaborate in parallelo",
+    "ja": "同時に処理する画像数"
+  },
+  "Invalid size.": {
+    "pt": "Tamanho inválido.",
+    "es": "Tamaño no válido.",
+    "fr": "Taille non valide.",
+    "de": "Ungültige Größe.",
+    "it": "Dimensione non valida.",
+    "ja": "無効なサイズです。"
+  },
+  "Landscape": {
+    "pt": "Paisagem",
+    "es": "Horizontal",
+    "fr": "Paysage",
+    "de": "Querformat",
+    "it": "Orizzontale",
+    "ja": "横向き"
+  },
+  "Load list": {
+    "pt": "Carregar lista",
+    "es": "Cargar lista",
+    "fr": "Charger une liste",
+    "de": "Liste laden",
+    "it": "Carica elenco",
+    "ja": "リストを読み込み"
+  },
+  "Long side": {
+    "pt": "Lado maior",
+    "es": "Lado largo",
+    "fr": "Grand côté",
+    "de": "Lange Seite",
+    "it": "Lato lungo",
+    "ja": "長辺"
+  },
+  "Megapixels": {
+    "pt": "Megapixels",
+    "es": "Megapíxeles",
+    "fr": "Mégapixels",
+    "de": "Megapixel",
+    "it": "Megapixel",
+    "ja": "メガピクセル"
+  },
+  "Move the originals to the recycle bin afterwards": {
+    "pt": "Mover depois os originais para a lixeira",
+    "es": "Mover después los originales a la papelera",
+    "fr": "Mettre ensuite les originaux à la corbeille",
+    "de": "Originale danach in den Papierkorb verschieben",
+    "it": "Sposta poi gli originali nel cestino",
+    "ja": "処理後に元のファイルをごみ箱へ移動"
+  },
+  "Page": {
+    "pt": "Página",
+    "es": "Página",
+    "fr": "Page",
+    "de": "Seite",
+    "it": "Pagina",
+    "ja": "用紙"
+  },
+  "Pattern": {
+    "pt": "Padrão",
+    "es": "Patrón",
+    "fr": "Modèle",
+    "de": "Muster",
+    "it": "Modello",
+    "ja": "パターン"
+  },
+  "Pause the batch": {
+    "pt": "Pausar o lote",
+    "es": "Pausar el lote",
+    "fr": "Mettre le lot en pause",
+    "de": "Stapel anhalten",
+    "it": "Metti in pausa la conversione",
+    "ja": "一括処理を一時停止"
+  },
+  "Random order": {
+    "pt": "Ordem aleatória",
+    "es": "Orden aleatorio",
+    "fr": "Ordre aléatoire",
+    "de": "Zufällige Reihenfolge",
+    "it": "Ordine casuale",
+    "ja": "ランダムな順序"
+  },
+  "Replace existing files": {
+    "pt": "Substituir arquivos existentes",
+    "es": "Reemplazar archivos existentes",
+    "fr": "Remplacer les fichiers existants",
+    "de": "Vorhandene Dateien ersetzen",
+    "it": "Sostituisci i file esistenti",
+    "ja": "既存のファイルを置き換える"
+  },
+  "Resolution": {
+    "pt": "Resolução",
+    "es": "Resolución",
+    "fr": "Résolution",
+    "de": "Auflösung",
+    "it": "Risoluzione",
+    "ja": "解像度"
+  },
+  "Resume the batch": {
+    "pt": "Retomar o lote",
+    "es": "Reanudar el lote",
+    "fr": "Reprendre le lot",
+    "de": "Stapel fortsetzen",
+    "it": "Riprendi la conversione",
+    "ja": "一括処理を再開"
+  },
+  "Rotate": {
+    "pt": "Girar",
+    "es": "Girar",
+    "fr": "Pivoter",
+    "de": "Drehen",
+    "it": "Ruota",
+    "ja": "回転"
+  },
+  "Save as HTML gallery": {
+    "pt": "Salvar como galeria HTML",
+    "es": "Guardar como galería HTML",
+    "fr": "Enregistrer comme galerie HTML",
+    "de": "Als HTML-Galerie speichern",
+    "it": "Salva come galleria HTML",
+    "ja": "HTML ギャラリーとして保存"
+  },
+  "Save as video (MP4)": {
+    "pt": "Salvar como vídeo (MP4)",
+    "es": "Guardar como vídeo (MP4)",
+    "fr": "Enregistrer en vidéo (MP4)",
+    "de": "Als Video speichern (MP4)",
+    "it": "Salva come video (MP4)",
+    "ja": "動画として保存（MP4）"
+  },
+  "Save beside each source image": {
+    "pt": "Salvar ao lado de cada imagem de origem",
+    "es": "Guardar junto a cada imagen de origen",
+    "fr": "Enregistrer à côté de chaque image source",
+    "de": "Neben jedem Quellbild speichern",
+    "it": "Salva accanto a ogni immagine di origine",
+    "ja": "元画像と同じ場所に保存"
+  },
+  "Save list": {
+    "pt": "Salvar lista",
+    "es": "Guardar lista",
+    "fr": "Enregistrer la liste",
+    "de": "Liste speichern",
+    "it": "Salva elenco",
+    "ja": "リストを保存"
+  },
+  "Short side": {
+    "pt": "Lado menor",
+    "es": "Lado corto",
+    "fr": "Petit côté",
+    "de": "Kurze Seite",
+    "it": "Lato corto",
+    "ja": "短辺"
+  },
+  "Slideshow ended.": {
+    "pt": "Apresentação terminada.",
+    "es": "Presentación terminada.",
+    "fr": "Diaporama terminé.",
+    "de": "Diashow beendet.",
+    "it": "Presentazione terminata.",
+    "ja": "スライドショーが終了しました。"
+  },
+  "Slideshow options and exports": {
+    "pt": "Opções e exportações da apresentação",
+    "es": "Opciones y exportaciones de la presentación",
+    "fr": "Options et exports du diaporama",
+    "de": "Diashow-Optionen und Exporte",
+    "it": "Opzioni ed esportazioni della presentazione",
+    "ja": "スライドショーの設定と書き出し"
+  },
+  "Sort by name": {
+    "pt": "Ordenar por nome",
+    "es": "Ordenar por nombre",
+    "fr": "Trier par nom",
+    "de": "Nach Name sortieren",
+    "it": "Ordina per nome",
+    "ja": "名前で並べ替え"
+  },
+  "Step": {
+    "pt": "Incremento",
+    "es": "Incremento",
+    "fr": "Pas",
+    "de": "Schritt",
+    "it": "Incremento",
+    "ja": "増分"
+  },
+  "Stop after the last image": {
+    "pt": "Parar após a última imagem",
+    "es": "Detener tras la última imagen",
+    "fr": "Arrêter après la dernière image",
+    "de": "Nach dem letzten Bild anhalten",
+    "it": "Fermati dopo l’ultima immagine",
+    "ja": "最後の画像で停止"
+  },
+  "Test the names": {
+    "pt": "Testar os nomes",
+    "es": "Probar los nombres",
+    "fr": "Tester les noms",
+    "de": "Namen testen",
+    "it": "Prova i nomi",
+    "ja": "名前を確認"
+  },
+  "Text in the corner": {
+    "pt": "Texto no canto",
+    "es": "Texto en la esquina",
+    "fr": "Texte dans le coin",
+    "de": "Text in der Ecke",
+    "it": "Testo nell’angolo",
+    "ja": "隅のテキスト"
+  },
+  "Text on each image": {
+    "pt": "Texto em cada imagem",
+    "es": "Texto en cada imagen",
+    "fr": "Texte sur chaque image",
+    "de": "Text auf jedem Bild",
+    "it": "Testo su ogni immagine",
+    "ja": "各画像に表示するテキスト"
+  },
+  "The format options are those last chosen in the Save dialog.": {
+    "pt": "As opções do formato são as últimas escolhidas na caixa Salvar.",
+    "es": "Las opciones del formato son las últimas elegidas en Guardar.",
+    "fr": "Les options du format sont les dernières choisies dans Enregistrer.",
+    "de": "Es gelten die zuletzt im Speichern-Dialog gewählten Formatoptionen.",
+    "it": "Le opzioni del formato sono quelle scelte l’ultima volta in Salva.",
+    "ja": "形式のオプションは保存ダイアログで最後に選んだものです。"
+  },
+  "Time per image": {
+    "pt": "Tempo por imagem",
+    "es": "Tiempo por imagen",
+    "fr": "Durée par image",
+    "de": "Zeit pro Bild",
+    "it": "Tempo per immagine",
+    "ja": "1 枚あたりの時間"
+  },
+  "Use the current folder": {
+    "pt": "Usar a pasta atual",
+    "es": "Usar la carpeta actual",
+    "fr": "Utiliser le dossier actuel",
+    "de": "Aktuellen Ordner verwenden",
+    "it": "Usa la cartella corrente",
+    "ja": "現在のフォルダーを使う"
+  },
+  "Video": {
+    "pt": "Vídeo",
+    "es": "Vídeo",
+    "fr": "Vidéo",
+    "de": "Video",
+    "it": "Video",
+    "ja": "動画"
+  },
+  "Watermark image": {
+    "pt": "Imagem de marca d’água",
+    "es": "Imagen de marca de agua",
+    "fr": "Image en filigrane",
+    "de": "Wasserzeichenbild",
+    "it": "Immagine filigrana",
+    "ja": "透かし画像"
+  },
+  "While it runs: + and − change the time per image.": {
+    "pt": "Durante a apresentação: + e − mudam o tempo por imagem.",
+    "es": "Mientras se reproduce: + y − cambian el tiempo por imagen.",
+    "fr": "Pendant le diaporama : + et − changent la durée par image.",
+    "de": "Während der Wiedergabe: + und − ändern die Zeit pro Bild.",
+    "it": "Durante la presentazione: + e − cambiano il tempo per immagine.",
+    "ja": "再生中は + と − で 1 枚あたりの時間を変更できます。"
+  },
+  "With subfolders": {
+    "pt": "Com subpastas",
+    "es": "Con subcarpetas",
+    "fr": "Avec les sous-dossiers",
+    "de": "Mit Unterordnern",
+    "it": "Con le sottocartelle",
+    "ja": "サブフォルダーも含める"
+  },
+  "Write JPEG": {
+    "pt": "Gravar JPEG",
+    "es": "Escribir JPEG",
+    "fr": "Écrire le JPEG",
+    "de": "JPEG schreiben",
+    "it": "Scrittura JPEG",
+    "ja": "JPEG の書き込み"
+  },
+  "pages:": {
+    "pt": "páginas:",
+    "es": "páginas:",
+    "fr": "pages :",
+    "de": "Seiten:",
+    "it": "pagine:",
+    "ja": "ページ数："
+  },
+  "paused": {
+    "pt": "em pausa",
+    "es": "en pausa",
+    "fr": "en pause",
+    "de": "angehalten",
+    "it": "in pausa",
+    "ja": "一時停止中"
+  },
+  "with": {
+    "pt": "por",
+    "es": "por",
+    "fr": "par",
+    "de": "durch",
+    "it": "con",
+    "ja": "→"
+  },
+  "Also save it in a folder": {
+    "pt": "Salvar também numa pasta",
+    "es": "Guardarla también en una carpeta",
+    "fr": "L’enregistrer aussi dans un dossier",
+    "de": "Auch in einem Ordner speichern",
+    "it": "Salvala anche in una cartella",
+    "ja": "フォルダーにも保存"
+  },
+  "Automatic": {
+    "pt": "Automática",
+    "es": "Automática",
+    "fr": "Automatique",
+    "de": "Automatisch",
+    "it": "Automatico",
+    "ja": "自動"
+  },
+  "Capture": {
+    "pt": "Capturar",
+    "es": "Capturar",
+    "fr": "Capturer",
+    "de": "Aufnehmen",
+    "it": "Cattura",
+    "ja": "キャプチャ"
+  },
+  "Centered": {
+    "pt": "Centralizada",
+    "es": "Centrada",
+    "fr": "Centrée",
+    "de": "Zentriert",
+    "it": "Centrata",
+    "ja": "中央に配置"
+  },
+  "Choose the screen, a window or a region": {
+    "pt": "Escolher a tela, uma janela ou uma região",
+    "es": "Elegir la pantalla, una ventana o una región",
+    "fr": "Choisir l’écran, une fenêtre ou une zone",
+    "de": "Bildschirm, Fenster oder Bereich wählen",
+    "it": "Scegli lo schermo, una finestra o un’area",
+    "ja": "画面、ウィンドウ、範囲を選択"
+  },
+  "Codes": {
+    "pt": "Códigos",
+    "es": "Códigos",
+    "fr": "Codes",
+    "de": "Codes",
+    "it": "Codici",
+    "ja": "コード"
+  },
+  "Copy the text": {
+    "pt": "Copiar o texto",
+    "es": "Copiar el texto",
+    "fr": "Copier le texte",
+    "de": "Text kopieren",
+    "it": "Copia il testo",
+    "ja": "テキストをコピー"
+  },
+  "Delay": {
+    "pt": "Atraso",
+    "es": "Retardo",
+    "fr": "Délai",
+    "de": "Verzögerung",
+    "it": "Ritardo",
+    "ja": "遅延"
+  },
+  "Fill the page (crop)": {
+    "pt": "Preencher a página (recortar)",
+    "es": "Llenar la página (recortar)",
+    "fr": "Remplir la page (rogner)",
+    "de": "Seite füllen (zuschneiden)",
+    "it": "Riempi la pagina (ritaglia)",
+    "ja": "用紙を埋める（切り抜き）"
+  },
+  "Fit to the page": {
+    "pt": "Ajustar à página",
+    "es": "Ajustar a la página",
+    "fr": "Adapter à la page",
+    "de": "An Seite anpassen",
+    "it": "Adatta alla pagina",
+    "ja": "用紙に合わせる"
+  },
+  "Footer": {
+    "pt": "Rodapé",
+    "es": "Pie de página",
+    "fr": "Pied de page",
+    "de": "Fußzeile",
+    "it": "Piè di pagina",
+    "ja": "フッター"
+  },
+  "Header": {
+    "pt": "Cabeçalho",
+    "es": "Encabezado",
+    "fr": "En-tête",
+    "de": "Kopfzeile",
+    "it": "Intestazione",
+    "ja": "ヘッダー"
+  },
+  "Hide LumeView during the capture": {
+    "pt": "Ocultar o LumeView durante a captura",
+    "es": "Ocultar LumeView durante la captura",
+    "fr": "Masquer LumeView pendant la capture",
+    "de": "LumeView während der Aufnahme ausblenden",
+    "it": "Nascondi LumeView durante la cattura",
+    "ja": "キャプチャ中は LumeView を隠す"
+  },
+  "Margins": {
+    "pt": "Margens",
+    "es": "Márgenes",
+    "fr": "Marges",
+    "de": "Ränder",
+    "it": "Margini",
+    "ja": "余白"
+  },
+  "No text was found.": {
+    "pt": "Nenhum texto foi encontrado.",
+    "es": "No se encontró texto.",
+    "fr": "Aucun texte trouvé.",
+    "de": "Kein Text gefunden.",
+    "it": "Nessun testo trovato.",
+    "ja": "テキストは見つかりませんでした。"
+  },
+  "Only the selection is read.": {
+    "pt": "Só a seleção é lida.",
+    "es": "Solo se lee la selección.",
+    "fr": "Seule la sélection est lue.",
+    "de": "Nur die Auswahl wird gelesen.",
+    "it": "Viene letta solo la selezione.",
+    "ja": "選択範囲だけを読み取ります。"
+  },
+  "Orientation": {
+    "pt": "Orientação",
+    "es": "Orientación",
+    "fr": "Orientation",
+    "de": "Ausrichtung",
+    "it": "Orientamento",
+    "ja": "向き"
+  },
+  "Original size at": {
+    "pt": "Tamanho original a",
+    "es": "Tamaño original a",
+    "fr": "Taille d’origine à",
+    "de": "Originalgröße bei",
+    "it": "Dimensione originale a",
+    "ja": "原寸（解像度）"
+  },
+  "Paper": {
+    "pt": "Papel",
+    "es": "Papel",
+    "fr": "Papier",
+    "de": "Papier",
+    "it": "Carta",
+    "ja": "用紙"
+  },
+  "Portrait": {
+    "pt": "Retrato",
+    "es": "Vertical",
+    "fr": "Portrait",
+    "de": "Hochformat",
+    "it": "Verticale",
+    "ja": "縦向き"
+  },
+  "Print only the selection": {
+    "pt": "Imprimir só a seleção",
+    "es": "Imprimir solo la selección",
+    "fr": "Imprimer seulement la sélection",
+    "de": "Nur die Auswahl drucken",
+    "it": "Stampa solo la selezione",
+    "ja": "選択範囲だけを印刷"
+  },
+  "Recognize": {
+    "pt": "Reconhecer",
+    "es": "Reconocer",
+    "fr": "Reconnaître",
+    "de": "Erkennen",
+    "it": "Riconosci",
+    "ja": "認識"
+  },
+  "Recognize text (OCR)": {
+    "pt": "Reconhecer texto (OCR)",
+    "es": "Reconocer texto (OCR)",
+    "fr": "Reconnaître le texte (OCR)",
+    "de": "Text erkennen (OCR)",
+    "it": "Riconosci testo (OCR)",
+    "ja": "文字認識（OCR）"
+  },
+  "Scale": {
+    "pt": "Escala",
+    "es": "Escala",
+    "fr": "Échelle",
+    "de": "Skalierung",
+    "it": "Scala",
+    "ja": "倍率"
+  },
+  "Screen capture": {
+    "pt": "Captura de tela",
+    "es": "Captura de pantalla",
+    "fr": "Capture d’écran",
+    "de": "Bildschirmaufnahme",
+    "it": "Cattura schermo",
+    "ja": "画面キャプチャ"
+  },
+  "Screenshots require xdg-desktop-portal.": {
+    "pt": "Capturas de tela exigem o xdg-desktop-portal.",
+    "es": "Las capturas de pantalla requieren xdg-desktop-portal.",
+    "fr": "Les captures d’écran nécessitent xdg-desktop-portal.",
+    "de": "Bildschirmaufnahmen benötigen xdg-desktop-portal.",
+    "it": "Le catture dello schermo richiedono xdg-desktop-portal.",
+    "ja": "画面キャプチャには xdg-desktop-portal が必要です。"
+  },
+  "Text recognition needs Tesseract.": {
+    "pt": "O reconhecimento de texto precisa do Tesseract.",
+    "es": "El reconocimiento de texto necesita Tesseract.",
+    "fr": "La reconnaissance de texte nécessite Tesseract.",
+    "de": "Die Texterkennung benötigt Tesseract.",
+    "it": "Il riconoscimento del testo richiede Tesseract.",
+    "ja": "文字認識には Tesseract が必要です。"
+  },
+  "The screenshot is not a local file.": {
+    "pt": "A captura não é um arquivo local.",
+    "es": "La captura no es un archivo local.",
+    "fr": "La capture n’est pas un fichier local.",
+    "de": "Die Aufnahme ist keine lokale Datei.",
+    "it": "La cattura non è un file locale.",
+    "ja": "キャプチャはローカル ファイルではありません。"
+  },
+  "The screenshot was cancelled.": {
+    "pt": "A captura foi cancelada.",
+    "es": "Se canceló la captura.",
+    "fr": "La capture a été annulée.",
+    "de": "Die Aufnahme wurde abgebrochen.",
+    "it": "La cattura è stata annullata.",
+    "ja": "キャプチャは取り消されました。"
+  },
+  "The whole screen": {
+    "pt": "A tela inteira",
+    "es": "La pantalla entera",
+    "fr": "L’écran entier",
+    "de": "Der ganze Bildschirm",
+    "it": "L’intero schermo",
+    "ja": "画面全体"
   }
 }

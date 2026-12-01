@@ -17,6 +17,9 @@ pub fn save(
     format: Format,
     quality: u8,
 ) -> backend::Result<()> {
+    if !matches!(format, Format::Png | Format::Jpeg | Format::Jxl | Format::Webp) {
+        return backend::export(pixels, destination, format, quality);
+    }
     let original = std::fs::read(source)?;
     let text = generation::png_text(&original);
     let exif = build_exif(&original, &text, pixels.dimensions(), format)?;
@@ -39,6 +42,7 @@ pub fn save(
             pixels.height(),
             pixels.pixels().any(|p| p[3] != 255),
         )?,
+        _ => bytes,
     };
     let mut temporary = crate::publish::stage_in(parent, "")?;
     temporary.write_all(&output)?;
