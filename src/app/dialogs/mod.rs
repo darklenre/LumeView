@@ -13,6 +13,7 @@ pub(crate) mod geometry;
 mod go_to;
 mod help;
 mod information;
+mod jpeg_tools;
 mod manual_ratio;
 mod multipage;
 mod new_image;
@@ -33,6 +34,7 @@ pub(crate) use custom_selection::CustomSelection;
 pub(crate) use export_tiles::ExportTiles;
 pub(crate) use geometry::{Geometry, Operation as GeometryOperation};
 pub(crate) use go_to::{wildcard, GoTo};
+pub(crate) use jpeg_tools::{ExifDate, JpegText, LosslessDialog};
 pub(crate) use manual_ratio::ManualRatio;
 pub(crate) use multipage::Multipage;
 pub(crate) use new_image::NewImage;
@@ -92,6 +94,9 @@ pub(crate) enum Dialog {
     Compare(Box<Compare>),
     Multipage(Multipage),
     Palette(Palette),
+    Lossless(LosslessDialog),
+    JpegText(Box<JpegText>),
+    ExifDate(ExifDate),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -133,6 +138,9 @@ impl Dialog {
             Dialog::Compare(..) => "Compare images",
             Dialog::Multipage(..) => "Create multipage document",
             Dialog::Palette(..) => "Palette",
+            Dialog::Lossless(..) => "Lossless JPEG operations",
+            Dialog::JpegText(..) => "Comment and IPTC",
+            Dialog::ExifDate(..) => "EXIF date and time",
         }
     }
 
@@ -242,6 +250,9 @@ impl App {
                             | Dialog::Watermark(..)
                             | Dialog::Multipage(..)
                             | Dialog::Palette(..)
+                            | Dialog::Lossless(..)
+                            | Dialog::JpegText(..)
+                            | Dialog::ExifDate(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -309,6 +320,9 @@ fn show_content(
         Dialog::Compare(state) => compare::show(app, ui, state),
         Dialog::Multipage(state) => multipage::show(app, ui, state),
         Dialog::Palette(state) => palette::show(app, ui, state),
+        Dialog::Lossless(state) => jpeg_tools::show_lossless(app, ui, state),
+        Dialog::JpegText(state) => jpeg_tools::show_text(app, ui, state),
+        Dialog::ExifDate(state) => jpeg_tools::show_date(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

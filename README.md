@@ -28,6 +28,7 @@ See the [manual installation instructions](docs/manual-installation.md).
 - Effects dialog with a before and after preview: color corrections (brightness, contrast, gamma, saturation, color balance), automatic color adjustment, negative and channel operations, color replacement and reduction with dithering, transparency, sharpen, blur, median noise reduction, red-eye reduction and artistic filters (emboss, edge detection, oil paint, pixelize, stained glass, tilt-shift and more). With a selection, effects apply inside it.
 - Saving in JPEG, PNG, WebP, JPEG XL, AVIF, GIF, TIFF, BMP, ICO, TGA, PPM, JPEG 2000 and PDF, with progressive JPEG, full chroma and a largest file size, PNG compression and interlacing, TIFF compression, grayscale, and the original file date kept on request.
 - Multipage TIFF and PDF: page navigation (Ctrl+Page Down / Ctrl+Page Up), page extraction, new documents from a list of images and appending the image as a page. PDF, EPS, PS and AI files open through ImageMagick and Ghostscript; animated WebP and APNG play like GIFs. An image of up to 256 colors can have its palette edited, exported or imported (JASC-PAL), and renaming a file also renames its sidecars (XMP, AAE, JSON, TXT).
+- JPEG tools: lossless operations (Shift+J) on the file or the whole folder (rotate, flip, upright by EXIF orientation, optimize, progressive, grayscale, strip metadata, set DPI), the JPEG comment and IPTC fields (with copying from XMP), EXIF date and time set, shifted or numbered across the folder, and an EXIF window with links to the GPS position on OpenStreetMap, Google Maps, Bing Maps and GeoHack.
 - Batch resizing, conversion and renaming; horizontal or vertical panorama creation.
 - AI generation metadata inspection and preservation in WebP EXIF, clipboard images and JPEG/PNG/WebP export.
 - Customizable shortcuts, dark/light/neon themes, and English, Portuguese, Spanish, French, German, Italian and Japanese interfaces.
@@ -74,6 +75,7 @@ The floppy-disk button beside AI metadata copies the current image to WebP at 80
 | Shift+L / Ctrl+Shift+K | Lock the zoom / keep the scroll position between images |
 | G | Pause the animation; Page Up / Page Down then step frames |
 | Shift+H | Histogram |
+| Shift+J | Lossless JPEG operations |
 | Shift+Y | Red-eye reduction in the selection |
 | Delete / Shift+Delete | Recycle / permanently delete, with confirmation |
 | F1 | All shortcuts |

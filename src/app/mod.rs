@@ -135,6 +135,7 @@ impl App {
                 title: String::new(),
                 histogram: false,
                 histogram_cache: None,
+                exif: None,
             },
             feedback: Feedback {
                 dialog: None,
@@ -509,6 +510,7 @@ impl eframe::App for App {
         self.apply_editor_requests();
         self.canvas(ctx);
         self.histogram_window(ctx);
+        self.exif_window(ctx);
         self.show_dialogs(ctx);
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.background.busy

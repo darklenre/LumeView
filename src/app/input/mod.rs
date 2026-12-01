@@ -249,6 +249,11 @@ impl App {
                 }
             }
             Action::Histogram => self.chrome.histogram = !self.chrome.histogram,
+            Action::LosslessOperations => {
+                if self.document.path.as_deref().is_some_and(crate::app::actions::is_jpeg) {
+                    self.feedback.dialog = Some(Dialog::Lossless(Default::default()));
+                }
+            }
             Action::GoTo => {
                 if !self.document.files.is_empty() {
                     self.feedback.dialog = Some(Dialog::GoTo(GoTo { number: String::new(), focus: true }));
@@ -572,6 +577,7 @@ mod tests {
             Action::PauseAnimation,
             Action::Histogram,
             Action::GoTo,
+            Action::LosslessOperations,
             Action::Search,
             Action::RandomImage,
             Action::Slideshow,
@@ -646,6 +652,7 @@ mod tests {
                 | Action::PauseAnimation
                 | Action::Histogram
                 | Action::GoTo
+                | Action::LosslessOperations
                 | Action::Search
                 | Action::RandomImage
                 | Action::Slideshow

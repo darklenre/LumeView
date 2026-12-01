@@ -172,6 +172,35 @@ impl App {
                 }));
             }
         }
+        ui.menu_button(t("Metadata"), |ui| {
+            if ui.selectable_label(self.chrome.exif.is_some(), t("EXIF window")).clicked() {
+                ui.close_menu();
+                self.chrome.exif = if self.chrome.exif.is_some() { None } else { Some(Default::default()) };
+            }
+            let jpeg = self.document.path.as_deref().is_some_and(crate::app::actions::is_jpeg);
+            ui.add_enabled_ui(jpeg && !self.background.busy, |ui| {
+                if item(ui, "Comment and IPTC", "") {
+                    if let Some(bytes) = self.document.path.as_ref().and_then(|p| std::fs::read(p).ok()) {
+                        self.feedback.dialog =
+                            Some(Dialog::JpegText(Box::new(crate::app::dialogs::JpegText::new(&bytes))));
+                    }
+                }
+                if item(ui, "EXIF date and time", "") {
+                    let path = self.document.path.clone();
+                    let bytes = path.as_ref().and_then(|p| std::fs::read(p).ok());
+                    let modified = path
+                        .and_then(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+                        .map(|t| chrono::DateTime::<chrono::Local>::from(t).naive_local());
+                    self.feedback.dialog = Some(Dialog::ExifDate(crate::app::dialogs::ExifDate::new(
+                        bytes.as_deref(),
+                        modified,
+                    )));
+                }
+                if item(ui, "Lossless JPEG operations", &shortcuts::label(Action::LosslessOperations)) {
+                    self.feedback.dialog = Some(Dialog::Lossless(Default::default()));
+                }
+            });
+        });
         ui.menu_button(t("Multipage documents"), |ui| {
             let multipage = self.multipage();
             ui.add_enabled_ui(multipage, |ui| {

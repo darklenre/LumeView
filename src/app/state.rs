@@ -91,6 +91,8 @@ pub(crate) struct Chrome {
     /// The Histogram window is open.
     pub(crate) histogram: bool,
     pub(crate) histogram_cache: Option<super::ui::histogram::HistogramCache>,
+    /// The EXIF window, while open.
+    pub(crate) exif: Option<super::ui::exif_window::ExifView>,
 }
 
 /// Slideshow timing and pause state.

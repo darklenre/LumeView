@@ -39,6 +39,8 @@ pub(crate) enum Message {
     Pages(PathBuf, error::Result<usize>),
     /// A page of the open multipage document, decoded.
     Page(PathBuf, usize, error::Result<Loaded>),
+    /// JPEG files were rewritten or copied.
+    JpegWritten(error::Result<Vec<PathBuf>>),
     /// A new image appeared in the watched folder.
     Watched(PathBuf),
     /// Watching the folder stopped.
@@ -54,6 +56,7 @@ impl App {
             let save_result = match &m {
                 Message::Saved(_, result) | Message::Export(result) => Some(result.is_ok()),
                 Message::Lossless(result) => Some(result.is_ok()),
+                Message::JpegWritten(result) => Some(result.is_ok()),
                 Message::Restore(result) => Some(result.is_ok()),
                 Message::BatchDone(errors) => Some(errors.is_empty()),
                 _ => None,
@@ -102,6 +105,7 @@ impl App {
             Message::BatchDone(errors) => self.on_batch_done(errors),
             Message::Printed(result) => self.on_printed(result),
             Message::Watched(path) => self.on_watched(path),
+            Message::JpegWritten(result) => self.on_jpeg_written(result),
             Message::Pages(path, Ok(pages)) => {
                 if self.document.path.as_ref() == Some(&path) {
                     self.document.pages = pages;
