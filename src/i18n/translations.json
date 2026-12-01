@@ -4966,5 +4966,213 @@
     "de": "Nächster Nachbar (Pixel-Art)",
     "it": "Vicino più prossimo (pixel art)",
     "ja": "ニアレストネイバー（ドット絵）"
+  },
+  "A PNG with transparency works best.": {
+    "pt": "Um PNG com transparência funciona melhor.",
+    "es": "Un PNG con transparencia funciona mejor.",
+    "fr": "Un PNG avec transparence donne le meilleur résultat.",
+    "de": "Ein PNG mit Transparenz eignet sich am besten.",
+    "it": "Un PNG con trasparenza funziona meglio.",
+    "ja": "透明部分のある PNG が最適です。"
+  },
+  "Alignment": {
+    "pt": "Alinhamento",
+    "es": "Alineación",
+    "fr": "Alignement",
+    "de": "Ausrichtung",
+    "it": "Allineamento",
+    "ja": "配置"
+  },
+  "Background": {
+    "pt": "Fundo",
+    "es": "Fondo",
+    "fr": "Fond",
+    "de": "Hintergrund",
+    "it": "Sfondo",
+    "ja": "背景"
+  },
+  "Bold": {
+    "pt": "Negrito",
+    "es": "Negrita",
+    "fr": "Gras",
+    "de": "Fett",
+    "it": "Grassetto",
+    "ja": "太字"
+  },
+  "Box": {
+    "pt": "Caixa",
+    "es": "Recuadro",
+    "fr": "Encadré",
+    "de": "Kasten",
+    "it": "Riquadro",
+    "ja": "ボックス"
+  },
+  "Caption above": {
+    "pt": "Legenda acima",
+    "es": "Leyenda arriba",
+    "fr": "Légende au-dessus",
+    "de": "Bildunterschrift oben",
+    "it": "Didascalia sopra",
+    "ja": "上にキャプション"
+  },
+  "Caption below": {
+    "pt": "Legenda abaixo",
+    "es": "Leyenda abajo",
+    "fr": "Légende en dessous",
+    "de": "Bildunterschrift unten",
+    "it": "Didascalia sotto",
+    "ja": "下にキャプション"
+  },
+  "Choose image": {
+    "pt": "Escolher imagem",
+    "es": "Elegir imagen",
+    "fr": "Choisir une image",
+    "de": "Bild auswählen",
+    "it": "Scegli immagine",
+    "ja": "画像を選択"
+  },
+  "Could not open the image.": {
+    "pt": "Não foi possível abrir a imagem.",
+    "es": "No se pudo abrir la imagen.",
+    "fr": "Impossible d’ouvrir l’image.",
+    "de": "Das Bild konnte nicht geöffnet werden.",
+    "it": "Impossibile aprire l’immagine.",
+    "ja": "画像を開けませんでした。"
+  },
+  "Highlight with a color": {
+    "pt": "Destacar com uma cor",
+    "es": "Resaltar con un color",
+    "fr": "Surligner d’une couleur",
+    "de": "Mit einer Farbe hervorheben",
+    "it": "Evidenzia con un colore",
+    "ja": "色で強調"
+  },
+  "Horizontal margin": {
+    "pt": "Margem horizontal",
+    "es": "Margen horizontal",
+    "fr": "Marge horizontale",
+    "de": "Horizontaler Abstand",
+    "it": "Margine orizzontale",
+    "ja": "横の余白"
+  },
+  "Insert text": {
+    "pt": "Inserir texto",
+    "es": "Insertar texto",
+    "fr": "Insérer du texte",
+    "de": "Text einfügen",
+    "it": "Inserisci testo",
+    "ja": "テキストを挿入"
+  },
+  "Insert text (at the selection)": {
+    "pt": "Inserir texto (na seleção)",
+    "es": "Insertar texto (en la selección)",
+    "fr": "Insérer du texte (à la sélection)",
+    "de": "Text einfügen (an der Auswahl)",
+    "it": "Inserisci testo (nella selezione)",
+    "ja": "テキストを挿入（選択範囲の位置）"
+  },
+  "Insert watermark image": {
+    "pt": "Inserir imagem de marca d’água",
+    "es": "Insertar imagen de marca de agua",
+    "fr": "Insérer une image en filigrane",
+    "de": "Wasserzeichenbild einfügen",
+    "it": "Inserisci immagine filigrana",
+    "ja": "透かし画像を挿入"
+  },
+  "Italic": {
+    "pt": "Itálico",
+    "es": "Cursiva",
+    "fr": "Italique",
+    "de": "Kursiv",
+    "it": "Corsivo",
+    "ja": "斜体"
+  },
+  "On the image": {
+    "pt": "Sobre a imagem",
+    "es": "Sobre la imagen",
+    "fr": "Sur l’image",
+    "de": "Auf dem Bild",
+    "it": "Sull’immagine",
+    "ja": "画像の上"
+  },
+  "Place": {
+    "pt": "Posição",
+    "es": "Posición",
+    "fr": "Emplacement",
+    "de": "Platzierung",
+    "it": "Posizione",
+    "ja": "配置先"
+  },
+  "Placeholders: $F file name, $P folder, $W × $H size, $E date taken, $D today, $T time.": {
+    "pt": "Marcadores: $F nome do arquivo, $P pasta, $W × $H tamanho, $E data da foto, $D hoje, $T hora.",
+    "es": "Marcadores: $F nombre del archivo, $P carpeta, $W × $H tamaño, $E fecha de la foto, $D hoy, $T hora.",
+    "fr": "Variables : $F nom du fichier, $P dossier, $W × $H taille, $E date de prise de vue, $D aujourd’hui, $T heure.",
+    "de": "Platzhalter: $F Dateiname, $P Ordner, $W × $H Größe, $E Aufnahmedatum, $D heute, $T Uhrzeit.",
+    "it": "Segnaposto: $F nome del file, $P cartella, $W × $H dimensioni, $E data di scatto, $D oggi, $T ora.",
+    "ja": "プレースホルダー：$F ファイル名、$P フォルダー、$W × $H サイズ、$E 撮影日、$D 今日、$T 時刻。"
+  },
+  "Position": {
+    "pt": "Posição",
+    "es": "Posición",
+    "fr": "Position",
+    "de": "Position",
+    "it": "Posizione",
+    "ja": "位置"
+  },
+  "Rotation": {
+    "pt": "Rotação",
+    "es": "Rotación",
+    "fr": "Rotation",
+    "de": "Drehung",
+    "it": "Rotazione",
+    "ja": "回転"
+  },
+  "Speech bubble": {
+    "pt": "Balão de fala",
+    "es": "Bocadillo",
+    "fr": "Bulle",
+    "de": "Sprechblase",
+    "it": "Fumetto",
+    "ja": "吹き出し"
+  },
+  "Strikethrough": {
+    "pt": "Tachado",
+    "es": "Tachado",
+    "fr": "Barré",
+    "de": "Durchgestrichen",
+    "it": "Barrato",
+    "ja": "取り消し線"
+  },
+  "Style": {
+    "pt": "Estilo",
+    "es": "Estilo",
+    "fr": "Style",
+    "de": "Stil",
+    "it": "Stile",
+    "ja": "スタイル"
+  },
+  "Underline": {
+    "pt": "Sublinhado",
+    "es": "Subrayado",
+    "fr": "Souligné",
+    "de": "Unterstrichen",
+    "it": "Sottolineato",
+    "ja": "下線"
+  },
+  "Vertical margin": {
+    "pt": "Margem vertical",
+    "es": "Margen vertical",
+    "fr": "Marge verticale",
+    "de": "Vertikaler Abstand",
+    "it": "Margine verticale",
+    "ja": "縦の余白"
+  },
+  "With a selection, only the selected area is highlighted.": {
+    "pt": "Com uma seleção, só a área selecionada é destacada.",
+    "es": "Con una selección, solo se resalta el área seleccionada.",
+    "fr": "Avec une sélection, seule la zone sélectionnée est surlignée.",
+    "de": "Mit einer Auswahl wird nur der ausgewählte Bereich hervorgehoben.",
+    "it": "Con una selezione, viene evidenziata solo l’area selezionata.",
+    "ja": "選択範囲がある場合は、その範囲だけを強調します。"
   }
 }

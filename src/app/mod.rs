@@ -8,7 +8,7 @@ pub(crate) mod ui;
 
 use crate::{
     dialog_art, editor, error::Error, i18n, icons, jobs, loader, model, paint, platform, save_guard,
-    shortcuts, text_layer, tiles, ui_fonts, view_rotation,
+    shortcuts, text_layer, text_style, tiles, ui_fonts, view_rotation,
 };
 use dialogs::Dialog;
 use eframe::egui::{self, Color32, Rect, Stroke, Vec2};
@@ -283,7 +283,12 @@ impl App {
     fn apply_text_layer(&mut self, ctx: &egui::Context) {
         if std::mem::take(&mut self.edits.editor.text_requested) {
             if let Some(image) = &self.document.image {
-                self.edits.editor.text = Some(text_layer::TextLayer::new(image, self.edits.editor.color));
+                let mut text = text_layer::TextLayer::new(image, self.edits.editor.color);
+                text.placeholders = self.text_placeholders();
+                if let Some(selection) = self.edits.selection {
+                    text.position = [selection.x as i32, selection.y as i32];
+                }
+                self.edits.editor.text = Some(text);
                 self.edits.selection = None;
                 self.slideshow.active = false;
                 self.animation.paused = true;
@@ -301,14 +306,28 @@ impl App {
                         text.pixels,
                     ) {
                         self.background.busy = true;
+                        let (position, inset, style, size) =
+                            (text.position, text.inset, text.style, text.size);
                         self.background.jobs.spawn(move || {
-                            let mut result = (*im).clone();
-                            image::imageops::overlay(
-                                &mut result,
-                                &*pixels,
-                                i64::from(text.position[0] - text.inset),
-                                i64::from(text.position[1] - text.inset),
-                            );
+                            let result = match style.placement {
+                                text_style::Placement::OnImage => {
+                                    let mut result = (*im).clone();
+                                    image::imageops::overlay(
+                                        &mut result,
+                                        &*pixels,
+                                        i64::from(position[0] - inset),
+                                        i64::from(position[1] - inset),
+                                    );
+                                    result
+                                }
+                                placement => text_style::caption(
+                                    &im,
+                                    &pixels,
+                                    placement == text_style::Placement::Above,
+                                    &style,
+                                    size,
+                                ),
+                            };
                             Message::Painted(im, Ok(result))
                         });
                     }

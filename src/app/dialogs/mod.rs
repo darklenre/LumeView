@@ -21,6 +21,7 @@ mod save_as;
 mod save_original;
 mod search;
 mod settings;
+mod watermark;
 
 pub(crate) use batch::Batch;
 pub(crate) use confirmations::{Delete, Unsaved};
@@ -34,6 +35,7 @@ pub(crate) use panorama::Panorama;
 pub(crate) use rename::Rename;
 pub(crate) use resize::Resize;
 pub(crate) use save_as::SaveAs;
+pub(crate) use watermark::Watermark;
 
 use super::{ui::widgets::dialog_header, App};
 use crate::{dialog_art, effects, i18n::t};
@@ -79,6 +81,7 @@ pub(crate) enum Dialog {
     Geometry(Box<Geometry>),
     NewImage(NewImage),
     ExportTiles(ExportTiles),
+    Watermark(Box<Watermark>),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -116,6 +119,7 @@ impl Dialog {
             Dialog::Geometry(..) => "Transform",
             Dialog::NewImage(..) => "New image",
             Dialog::ExportTiles(..) => "Export image tiles",
+            Dialog::Watermark(..) => "Insert watermark image",
         }
     }
 
@@ -222,6 +226,7 @@ impl App {
                             | Dialog::Geometry(..)
                             | Dialog::NewImage(..)
                             | Dialog::ExportTiles(..)
+                            | Dialog::Watermark(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -285,6 +290,7 @@ fn show_content(
         Dialog::Geometry(state) => geometry::show(app, ui, state),
         Dialog::NewImage(state) => new_image::show(app, ui, state),
         Dialog::ExportTiles(state) => export_tiles::show(app, ui, state),
+        Dialog::Watermark(state) => watermark::show(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

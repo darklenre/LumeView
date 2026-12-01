@@ -102,6 +102,11 @@ pub enum Effect {
         opacity: f32,
     },
     RedEye(EyeColor),
+    /// A colour laid over the pixels at `opacity` percent, to highlight an area.
+    ColorOverlay {
+        color: [u8; 3],
+        opacity: f32,
+    },
     Sharpen(u8),
     Blur(f32),
     Median(u8),
@@ -138,6 +143,7 @@ pub fn catalog() -> Vec<Effect> {
         Effect::ReplaceColor { from: [255, 255, 255], to: [0, 0, 0], tolerance: 10 },
         Effect::Transparency { by_color: true, color: [255, 255, 255], tolerance: 10, opacity: 100.0 },
         Effect::RedEye(EyeColor::Red),
+        Effect::ColorOverlay { color: [255, 230, 0], opacity: 40.0 },
         Effect::Sharpen(30),
         Effect::Blur(2.0),
         Effect::Median(1),
@@ -181,6 +187,7 @@ impl Effect {
             Effect::ReplaceColor { .. } => t("Replace color"),
             Effect::Transparency { .. } => t("Transparency"),
             Effect::RedEye(_) => t("Red-eye reduction"),
+            Effect::ColorOverlay { .. } => t("Highlight with a color"),
             Effect::Sharpen(_) => t("Sharpen"),
             Effect::Blur(_) => t("Blur"),
             Effect::Median(_) => t("Median filter (noise reduction)"),
@@ -298,6 +305,15 @@ impl Effect {
                     changed |= ui.radio_value(color, option, label).changed();
                 }
                 ui.small(t("Works inside the selection: select the eyes first."));
+            }
+            Effect::ColorOverlay { color, opacity } => {
+                ui.horizontal(|ui| {
+                    ui.label(t("Color"));
+                    changed |= ui.color_edit_button_srgb(color).changed();
+                });
+                changed |=
+                    ui.add(egui::Slider::new(opacity, 5.0..=100.0).suffix("%").text(t("Opacity"))).changed();
+                ui.small(t("With a selection, only the selected area is highlighted."));
             }
             Effect::Sharpen(amount) => {
                 changed |= ui.add(egui::Slider::new(amount, 1..=99).text(t("Amount"))).changed();
@@ -442,6 +458,11 @@ fn point(effect: Effect, [r, g, b, a]: [f32; 4]) -> [f32; 4] {
             } else {
                 [r, g, b, a]
             }
+        }
+        Effect::ColorOverlay { color, opacity } => {
+            let k = opacity / 100.0;
+            let source = [r, g, b];
+            rgb(std::array::from_fn(|i| source[i] + (f32::from(color[i]) - source[i]) * k))
         }
         Effect::Transparency { by_color, color, tolerance, opacity } => {
             if by_color && near([r, g, b], color, tolerance) {
@@ -637,6 +658,13 @@ mod tests {
         assert_eq!(clear.get_pixel(1, 0)[3], 0);
         assert_eq!(clear.get_pixel(2, 0)[3], 100);
     }
+    #[test]
+    fn color_overlay_mixes_toward_the_color() {
+        let source = RgbaImage::from_pixel(1, 1, image::Rgba([0, 100, 200, 9]));
+        let mixed = apply(&source, Effect::ColorOverlay { color: [200, 100, 0], opacity: 50.0 });
+        assert_eq!(mixed.get_pixel(0, 0).0, [100, 100, 100, 9]);
+    }
+
     #[test]
     fn red_eye_darkens_only_red_pixels() {
         let source = RgbaImage::from_fn(2, 1, |x, _| {

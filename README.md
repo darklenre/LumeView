@@ -21,6 +21,7 @@ See the [manual installation instructions](docs/manual-installation.md).
 - Wallpaper cropping with preset or custom aspect ratios, anchored canvas resizing, and lossless JPEG cropping and rotation.
 - Selections: rectangle or ellipse, thirds / quarters / golden-section guides, inverted selection, numeric selection in pixels, centimetres or inches with standard sizes, maximize and center, restore the last one; cut, cut outside, paste into the selection or beside the image, remove or insert strips, auto crop borders, crop to the visible area, save the selection as a file, and a fixed grid over the image.
 - Geometry: fine rotation with a preview and straightening by drawing a line, skew, frames of up to four flat, raised or sunken layers, rounded corners and circle, hexagon, star or heart shapes, drop shadows, tiled images, new empty images, canvas growth filled with a blurred copy of the image, image tiles exported to separate files, and resizing in pixels, percent, centimetres or inches with presets, a choice of resampling filter and optional sharpening.
+- Text (Ctrl+T, at the selection): bold, italic, underline, strikethrough, alignment, opacity, outline, a box or speech-bubble background, rotation, captions in a band above or below the image, and placeholders for the file name, folder, size, date taken, date and time. Watermark images in any corner, edge or the centre with size and opacity, and highlighting an area with a translucent color.
 - Basic editing in Paint dialog: brush, fill, clone stamp, spot healing, Remove, shapes, arrows and floating text, with undo/redo.
 - Effects dialog with a before and after preview: color corrections (brightness, contrast, gamma, saturation, color balance), automatic color adjustment, negative and channel operations, color replacement and reduction with dithering, transparency, sharpen, blur, median noise reduction, red-eye reduction and artistic filters (emboss, edge detection, oil paint, pixelize, stained glass, tilt-shift and more). With a selection, effects apply inside it.
 - Batch resizing, conversion and renaming; horizontal or vertical panorama creation.
@@ -64,6 +65,7 @@ The floppy-disk button beside AI metadata copies the current image to WebP at 80
 | Shift+N | New image |
 | Ctrl+U | Fine rotation |
 | Ctrl+D | Add border / frame |
+| Ctrl+T | Insert text, at the selection when there is one |
 | Shift+Y | Red-eye reduction in the selection |
 | Delete / Shift+Delete | Recycle / permanently delete, with confirmation |
 | F1 | All shortcuts |

@@ -298,6 +298,21 @@ impl App {
         });
         ui.checkbox(&mut self.edits.inverted, t("Use inverted selection (effects act outside)"));
         ui.separator();
+        ui.add_enabled_ui(self.document.image.is_some() && !self.background.busy, |ui| {
+            if item(ui, "Insert text", &shortcuts::label(Action::InsertText)) {
+                self.insert_text();
+            }
+            if item(ui, "Insert watermark image", "") {
+                if let Some(image) = &self.document.image {
+                    self.feedback.dialog =
+                        Some(Dialog::Watermark(Box::new(crate::app::dialogs::Watermark::new(image))));
+                }
+            }
+            if item(ui, "Highlight with a color", "") {
+                self.effect_dialog(effects::Effect::ColorOverlay { color: [0; 3], opacity: 0.0 });
+            }
+        });
+        ui.separator();
         ui.add_enabled_ui(selected, |ui| {
             ui.menu_button(t("Remove the selected strip"), |ui| {
                 if item(ui, "Rows (horizontal strip)", "") {

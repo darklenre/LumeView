@@ -1,5 +1,11 @@
 //! Floating text uses one supersampled raster for both preview and final compositing.
-use crate::{editor::ImagePlacement, error::Error, i18n::t, preferences};
+use crate::{
+    editor::ImagePlacement,
+    error::Error,
+    i18n::t,
+    preferences,
+    text_style::{self, Line, Style},
+};
 use ab_glyph::{point, Font, FontArc, ScaleFont};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use image::{GrayImage, Luma, RgbaImage};
@@ -11,53 +17,75 @@ use std::{
 pub fn fonts() -> Vec<(String, PathBuf)> {
     crate::platform::text_fonts().into_iter().filter(|(_, p)| p.is_file()).collect()
 }
+#[cfg(test)]
 pub fn raster(
     font: &FontArc,
     text: &str,
     size: f32,
     color: [u8; 3],
 ) -> crate::error::Result<Option<RgbaImage>> {
+    raster_styled(font, text, size, color, &Style::default())
+}
+/// The text laid out with `style.align`, rendered at twice the size and scaled down, then styled.
+pub fn raster_styled(
+    font: &FontArc,
+    text: &str,
+    size: f32,
+    color: [u8; 3],
+    style: &Style,
+) -> crate::error::Result<Option<RgbaImage>> {
     if text.trim().is_empty() {
         return Ok(None);
     }
-    let scale = font.as_scaled(size.clamp(6.0, 512.0) * 2.0);
+    let size = size.clamp(6.0, 512.0);
+    let scale = font.as_scaled(size * 2.0);
     let line_height = scale.height() + scale.line_gap();
-    let mut x = 0.0f32;
-    let mut baseline = scale.ascent();
-    let mut previous = None;
+    let advance = |line: &str| {
+        let mut x = 0.0f32;
+        let mut previous = None;
+        for ch in line.chars().filter(|&c| c != '\r') {
+            let id = scale.glyph_id(ch);
+            if let Some(last) = previous {
+                x += scale.kern(last, id);
+            }
+            x += scale.h_advance(id);
+            previous = Some(id);
+        }
+        x
+    };
+    let widths: Vec<f32> = text.split('\n').map(advance).collect();
+    let widest = widths.iter().copied().fold(0.0, f32::max);
+    if widest > 16380.0 || line_height * widths.len() as f32 > 16380.0 {
+        return Err(Error::Message("The text is too large. Reduce its size or split it into lines."));
+    }
     let mut outlines = Vec::new();
+    let mut lines = Vec::new();
     let mut min = point(0.0, 0.0);
-    let mut max = point(0.0, line_height);
-    for ch in text.chars() {
-        if ch == '\n' {
-            x = 0.0;
-            baseline += line_height;
-            max.y = max.y.max(baseline - scale.descent());
-            previous = None;
-            continue;
+    let mut max = point(widest, line_height);
+    for (index, (line, width)) in text.split('\n').zip(&widths).enumerate() {
+        let baseline = scale.ascent() + line_height * index as f32;
+        let start = (widest - width) * style.align.factor();
+        let mut x = start;
+        let mut previous = None;
+        for ch in line.chars().filter(|&c| c != '\r') {
+            let id = scale.glyph_id(ch);
+            if let Some(last) = previous {
+                x += scale.kern(last, id);
+            }
+            let glyph = id.with_scale_and_position(scale.scale(), point(x, baseline));
+            if let Some(outline) = font.outline_glyph(glyph) {
+                let bounds = outline.px_bounds();
+                min.x = min.x.min(bounds.min.x);
+                min.y = min.y.min(bounds.min.y);
+                max.x = max.x.max(bounds.max.x);
+                max.y = max.y.max(bounds.max.y);
+                outlines.push(outline);
+            }
+            x += scale.h_advance(id);
+            previous = Some(id);
         }
-        if ch == '\r' {
-            continue;
-        }
-        let id = scale.glyph_id(ch);
-        if let Some(last) = previous {
-            x += scale.kern(last, id);
-        }
-        let glyph = id.with_scale_and_position(scale.scale(), point(x, baseline));
-        if let Some(outline) = font.outline_glyph(glyph) {
-            let bounds = outline.px_bounds();
-            min.x = min.x.min(bounds.min.x);
-            min.y = min.y.min(bounds.min.y);
-            max.x = max.x.max(bounds.max.x);
-            max.y = max.y.max(bounds.max.y);
-            outlines.push(outline);
-        }
-        x += scale.h_advance(id);
-        max.x = max.x.max(x);
-        previous = Some(id);
-        if max.x - min.x > 8190.0 || max.y - min.y > 8190.0 {
-            return Err(Error::Message("The text is too large. Reduce its size or split it into lines."));
-        }
+        max.y = max.y.max(baseline - scale.descent());
+        lines.push((start, start + width, baseline));
     }
     let width = ((max.x - min.x).ceil() as u32 + 8).div_ceil(2) * 2;
     let height = ((max.y - min.y).ceil() as u32 + 8).div_ceil(2) * 2;
@@ -79,15 +107,16 @@ pub fn raster(
         });
     }
     let alpha = image::imageops::resize(&alpha, width / 2, height / 2, image::imageops::FilterType::Lanczos3);
-    let mut pixels = RgbaImage::new(width / 2, height / 2);
-    for (x, y, a) in alpha.enumerate_pixels() {
-        pixels.put_pixel(
-            x,
-            y,
-            image::Rgba(if a[0] == 0 { [0; 4] } else { [color[0], color[1], color[2], a[0]] }),
-        );
-    }
-    Ok(Some(pixels))
+    // Line positions in the scaled-down mask.
+    let lines: Vec<Line> = lines
+        .into_iter()
+        .map(|(left, right, baseline)| Line {
+            left: (left - min.x + 4.0) / 2.0,
+            right: (right - min.x + 4.0) / 2.0,
+            baseline: (baseline - min.y + 4.0) / 2.0,
+        })
+        .collect();
+    Ok(Some(text_style::render(&alpha, &lines, size, color, style)))
 }
 fn soft_shadow(text: &RgbaImage, size: f32) -> (RgbaImage, i32) {
     let sigma = (size * 0.035).clamp(1.0, 8.0);
@@ -123,6 +152,9 @@ pub struct TextLayer {
     focus: bool,
     pub error: Option<String>,
     grab: Option<([f32; 2], [i32; 2])>,
+    pub style: Style,
+    /// Values for the `$` placeholders of the text.
+    pub placeholders: text_style::Placeholders,
 }
 impl TextLayer {
     pub fn new(im: &Arc<RgbaImage>, color: [u8; 3]) -> Self {
@@ -146,6 +178,8 @@ impl TextLayer {
             focus: true,
             error: None,
             grab: None,
+            style: Style::default(),
+            placeholders: text_style::Placeholders::default(),
         }
     }
     fn load_font(&mut self) {
@@ -200,6 +234,9 @@ impl TextLayer {
         preferences::color_swatch(ui, &t("Color"), &mut self.color);
         self.dirty |= previous != self.color;
         self.dirty |= ui.checkbox(&mut self.shadow, t("Soft shadow")).changed();
+        ui.menu_button(t("Style"), |ui| {
+            self.dirty |= style_menu(ui, &mut self.style);
+        });
         if let Some(error) = &self.error {
             ui.colored_label(Color32::LIGHT_RED, error);
         }
@@ -221,7 +258,8 @@ impl TextLayer {
         self.texture = None;
         self.inset = 0;
         if let Some(font) = &self.font {
-            match raster(font, &self.text, self.size, self.color) {
+            let text = text_style::expand(&self.text, &self.placeholders);
+            match raster_styled(font, &text, self.size, self.color, &self.style) {
                 Ok(Some(pixels)) => {
                     let pixels = if self.shadow {
                         let (pixels, inset) = soft_shadow(&pixels, self.size);
@@ -349,6 +387,72 @@ impl TextLayer {
             egui::StrokeKind::Inside,
         );
     }
+}
+/// The text style options; true when one changed.
+fn style_menu(ui: &mut egui::Ui, style: &mut Style) -> bool {
+    use text_style::{Align, Background, Placement};
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        changed |= ui.toggle_value(&mut style.bold, egui::RichText::new(t("Bold")).strong()).changed();
+        changed |= ui.toggle_value(&mut style.italic, egui::RichText::new(t("Italic")).italics()).changed();
+        changed |=
+            ui.toggle_value(&mut style.underline, egui::RichText::new(t("Underline")).underline()).changed();
+        changed |= ui
+            .toggle_value(&mut style.strike, egui::RichText::new(t("Strikethrough")).strikethrough())
+            .changed();
+    });
+    ui.horizontal(|ui| {
+        ui.label(t("Alignment"));
+        for (align, label) in
+            [(Align::Left, t("Left")), (Align::Center, t("Center")), (Align::Right, t("Right"))]
+        {
+            changed |= ui.radio_value(&mut style.align, align, label).changed();
+        }
+    });
+    changed |=
+        ui.add(egui::Slider::new(&mut style.opacity, 5.0..=100.0).suffix("%").text(t("Opacity"))).changed();
+    ui.horizontal(|ui| {
+        changed |= ui.add(egui::DragValue::new(&mut style.outline).range(0..=40).suffix(" px")).changed();
+        ui.label(t("Outline"));
+        changed |= ui.color_edit_button_srgb(&mut style.outline_color).changed();
+    });
+    ui.horizontal(|ui| {
+        ui.label(t("Background"));
+        for (background, label) in [
+            (Background::None, t("None")),
+            (Background::Box, t("Box")),
+            (Background::Bubble, t("Speech bubble")),
+        ] {
+            changed |= ui.radio_value(&mut style.background, background, label).changed();
+        }
+    });
+    if style.background != Background::None {
+        ui.horizontal(|ui| {
+            changed |= ui.color_edit_button_srgb(&mut style.background_color).changed();
+            changed |= ui
+                .add(
+                    egui::Slider::new(&mut style.background_opacity, 5.0..=100.0)
+                        .suffix("%")
+                        .text(t("Opacity")),
+                )
+                .changed();
+        });
+    }
+    changed |= ui
+        .add(egui::Slider::new(&mut style.rotation, -180.0..=180.0).suffix("°").text(t("Rotation")))
+        .changed();
+    ui.horizontal(|ui| {
+        ui.label(t("Place"));
+        for (placement, label) in [
+            (Placement::OnImage, t("On the image")),
+            (Placement::Above, t("Caption above")),
+            (Placement::Below, t("Caption below")),
+        ] {
+            changed |= ui.radio_value(&mut style.placement, placement, label).changed();
+        }
+    });
+    ui.small(t("Placeholders: $F file name, $P folder, $W × $H size, $E date taken, $D today, $T time."));
+    changed
 }
 fn text_input(ui: &mut egui::Ui, text: &mut String) -> egui::Response {
     // Match the visible editor's height rather than centering a taller, empty container.

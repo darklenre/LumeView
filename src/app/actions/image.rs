@@ -11,6 +11,36 @@ use image::{Rgba, RgbaImage};
 use std::sync::Arc;
 
 impl App {
+    /// Opens the text tool, placed at the selection when there is one.
+    pub(crate) fn insert_text(&mut self) {
+        if self.document.image.is_some() && !self.background.busy && !self.chrome.fullscreen {
+            self.edits.editor.enabled = true;
+            self.edits.editor.select_tool(crate::paint::Tool::Text);
+        }
+    }
+    /// Values for the `$` placeholders of the text tool, from the open file.
+    pub(crate) fn text_placeholders(&self) -> crate::text_style::Placeholders {
+        let path = self.document.path.as_deref();
+        let (width, height) = self.dimensions();
+        let taken = path
+            .and_then(|path| std::fs::File::open(path).ok())
+            .and_then(|file| exif::Reader::new().read_from_container(&mut std::io::BufReader::new(file)).ok())
+            .and_then(|exif| {
+                exif.get_field(exif::Tag::DateTimeOriginal, exif::In::PRIMARY)
+                    .map(|field| field.display_value().to_string())
+            })
+            .unwrap_or_default();
+        crate::text_style::Placeholders {
+            file: path
+                .and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            folder: path.and_then(|p| p.parent()).map(|p| p.display().to_string()).unwrap_or_default(),
+            width,
+            height,
+            taken,
+        }
+    }
     /// Replaces the open image with an empty `w`×`h` one filled with `color`, unsaved and
     /// outside any folder.
     pub(crate) fn new_image(&mut self, ctx: &egui::Context, w: u32, h: u32, color: [u8; 4]) {

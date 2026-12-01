@@ -36,6 +36,7 @@ mod save_metadata;
 mod selection;
 mod shortcuts;
 mod text_layer;
+mod text_style;
 mod tiles;
 mod ui_fonts;
 mod view_rotation;

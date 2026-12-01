@@ -224,6 +224,7 @@ impl App {
             Action::ClearDisplay => self.clear_display(),
             Action::FineRotation => self.geometry_dialog(crate::app::dialogs::geometry::ROTATION),
             Action::Frame => self.geometry_dialog(crate::app::dialogs::geometry::FRAME),
+            Action::InsertText => self.insert_text(),
             Action::NewImage => {
                 self.feedback.dialog =
                     Some(Dialog::NewImage(crate::app::dialogs::NewImage::new(self.dimensions())))
@@ -528,6 +529,7 @@ mod tests {
             Action::FineRotation,
             Action::Frame,
             Action::NewImage,
+            Action::InsertText,
             Action::Search,
             Action::RandomImage,
             Action::Slideshow,
@@ -596,6 +598,7 @@ mod tests {
                 | Action::FineRotation
                 | Action::Frame
                 | Action::NewImage
+                | Action::InsertText
                 | Action::Search
                 | Action::RandomImage
                 | Action::Slideshow

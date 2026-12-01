@@ -276,12 +276,62 @@ pub fn drop_shadow(
     })
 }
 
+/// `base` with `mark` scaled to `scale` percent drawn over it at `opacity` percent, in the
+/// corner, edge or centre that `anchor` (column and row, 0–2) names, `offset` pixels inwards.
+pub fn watermark(
+    base: &RgbaImage,
+    mark: &RgbaImage,
+    anchor: [u32; 2],
+    offset: (u32, u32),
+    scale: f32,
+    opacity: f32,
+) -> RgbaImage {
+    let (w, h) = (
+        ((mark.width() as f32 * scale / 100.0).round() as u32).max(1),
+        ((mark.height() as f32 * scale / 100.0).round() as u32).max(1),
+    );
+    let mut mark = if (w, h) == mark.dimensions() {
+        mark.clone()
+    } else {
+        image::imageops::resize(mark, w, h, image::imageops::FilterType::Lanczos3)
+    };
+    for p in mark.pixels_mut() {
+        p[3] = (f32::from(p[3]) * opacity.clamp(0.0, 100.0) / 100.0).round() as u8;
+    }
+    let place = |anchor: u32, space: u32, size: u32, inset: u32| -> i64 {
+        match anchor {
+            0 => i64::from(inset),
+            1 => (i64::from(space) - i64::from(size)) / 2,
+            _ => i64::from(space) - i64::from(size) - i64::from(inset),
+        }
+    };
+    let mut result = base.clone();
+    let x = place(anchor[0], base.width(), w, offset.0);
+    let y = place(anchor[1], base.height(), h, offset.1);
+    image::imageops::overlay(&mut result, &mark, x, y);
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn numbered(w: u32, h: u32) -> RgbaImage {
         RgbaImage::from_fn(w, h, |x, y| Rgba([(x * 10) as u8, (y * 10) as u8, 7, 255]))
+    }
+
+    #[test]
+    fn watermark_goes_to_its_corner_with_opacity() {
+        let base = RgbaImage::from_pixel(20, 10, Rgba([0, 0, 0, 255]));
+        let mark = RgbaImage::from_pixel(4, 2, Rgba([255, 255, 255, 255]));
+        let marked = watermark(&base, &mark, [2, 2], (1, 1), 100.0, 50.0);
+        assert_eq!(marked.get_pixel(18, 8).0[..3], [128, 128, 128]);
+        assert_eq!(marked.get_pixel(15, 7).0[..3], [128, 128, 128]);
+        assert_eq!(marked.get_pixel(14, 7).0, [0, 0, 0, 255]);
+        assert_eq!(marked.get_pixel(19, 9).0, [0, 0, 0, 255]);
+        let centred = watermark(&base, &mark, [1, 1], (0, 0), 200.0, 100.0);
+        assert_eq!(centred.get_pixel(6, 3).0, [255, 255, 255, 255]);
+        assert_eq!(centred.get_pixel(5, 3).0, [0, 0, 0, 255]);
     }
 
     #[test]
