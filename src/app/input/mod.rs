@@ -6,7 +6,7 @@ mod paint;
 use crate::{
     app::{
         actions::FITS,
-        dialogs::{Dialog, Rename, Resize},
+        dialogs::{Dialog, GoTo, Rename, Resize},
         App,
     },
     backend::Format,
@@ -181,6 +181,7 @@ impl App {
             return;
         }
         match action {
+            Action::ScrollPage(direction, _) if self.step_animation(ctx, direction as isize) => {}
             Action::ScrollPage(direction, m) => self.page_scroll(direction, m, repeat),
             _ if repeat && !repeats(action) => {}
             _ => self.perform(action, ctx),
@@ -225,6 +226,34 @@ impl App {
             Action::FineRotation => self.geometry_dialog(crate::app::dialogs::geometry::ROTATION),
             Action::Frame => self.geometry_dialog(crate::app::dialogs::geometry::FRAME),
             Action::InsertText => self.insert_text(),
+            Action::LockZoom => {
+                self.settings.lock_zoom = !self.settings.lock_zoom;
+                self.toast(if self.settings.lock_zoom {
+                    "Zoom locked between images."
+                } else {
+                    "Zoom unlocked."
+                });
+            }
+            Action::KeepScroll => {
+                self.settings.keep_scroll = !self.settings.keep_scroll;
+                self.toast(if self.settings.keep_scroll {
+                    "The scroll position is kept between images."
+                } else {
+                    "The scroll position resets between images."
+                });
+            }
+            Action::PauseAnimation => {
+                if self.animation.current.is_some() {
+                    self.animation.paused = !self.animation.paused;
+                    self.animation.loops = 0;
+                }
+            }
+            Action::Histogram => self.chrome.histogram = !self.chrome.histogram,
+            Action::GoTo => {
+                if !self.document.files.is_empty() {
+                    self.feedback.dialog = Some(Dialog::GoTo(GoTo { number: String::new(), focus: true }));
+                }
+            }
             Action::NewImage => {
                 self.feedback.dialog =
                     Some(Dialog::NewImage(crate::app::dialogs::NewImage::new(self.dimensions())))
@@ -530,6 +559,11 @@ mod tests {
             Action::Frame,
             Action::NewImage,
             Action::InsertText,
+            Action::LockZoom,
+            Action::KeepScroll,
+            Action::PauseAnimation,
+            Action::Histogram,
+            Action::GoTo,
             Action::Search,
             Action::RandomImage,
             Action::Slideshow,
@@ -599,6 +633,11 @@ mod tests {
                 | Action::Frame
                 | Action::NewImage
                 | Action::InsertText
+                | Action::LockZoom
+                | Action::KeepScroll
+                | Action::PauseAnimation
+                | Action::Histogram
+                | Action::GoTo
                 | Action::Search
                 | Action::RandomImage
                 | Action::Slideshow

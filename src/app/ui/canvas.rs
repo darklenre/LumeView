@@ -540,6 +540,29 @@ impl App {
         if item(ui, "Copy", &shortcuts::label(Action::Copy)) {
             self.clipboard_copy();
         }
+        if item(ui, "Paste as new image", &shortcuts::label(Action::Paste)) {
+            self.clipboard_paste(ctx);
+        }
+        if item(ui, "Undo", &shortcuts::label(Action::Undo)) {
+            self.undo(ctx);
+        }
+        if item(ui, "Insert text", &shortcuts::label(Action::InsertText)) {
+            self.insert_text();
+        }
+        ui.separator();
+        if item(ui, "Open", &shortcuts::label(Action::Open)) {
+            self.choose_open();
+        }
+        if item(ui, "Save image", &shortcuts::label(Action::Save)) {
+            self.save_original();
+        }
+        if item(ui, "Print", &shortcuts::label(Action::Print)) {
+            self.print_image();
+        }
+        if item(ui, "Start slideshow", &shortcuts::label(Action::Slideshow)) {
+            self.slideshow.active = true;
+            self.slideshow.last_advance = Instant::now();
+        }
         ui.separator();
         self.view_rotation_menu(ui);
         ui.add_enabled_ui(!self.document.files.is_empty(), |ui| {

@@ -84,6 +84,9 @@ pub(crate) struct Chrome {
     pub(crate) menu_bottom: f32,
     /// The window title last sent; every viewport command makes egui paint another frame.
     pub(crate) title: String,
+    /// The Histogram window is open.
+    pub(crate) histogram: bool,
+    pub(crate) histogram_cache: Option<super::ui::histogram::HistogramCache>,
 }
 
 /// Slideshow timing and pause state.
@@ -131,4 +134,6 @@ pub(crate) struct Background {
     pub(crate) batch_progress: Option<(usize, usize)>,
     pub(crate) batch_cancel: Option<Arc<AtomicBool>>,
     pub(crate) force_close: bool,
+    /// Set to stop watching the folder for new images.
+    pub(crate) watch: Option<Arc<AtomicBool>>,
 }

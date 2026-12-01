@@ -48,7 +48,7 @@ impl App {
                         u.path = dest.clone();
                     }
                 }
-                self.document.files = model::folder_files(&dest);
+                self.document.files = model::folder_files(&dest, self.settings.sort);
                 self.document.index = self.document.files.iter().position(|f| f == &dest).unwrap_or(0);
                 self.document.path = Some(dest);
                 self.toast("File renamed. Its content and format were not converted.");
@@ -252,6 +252,7 @@ impl App {
         };
         self.background.busy = true;
         self.background.saves.begin();
+        crate::app::settings::remember(&mut self.settings.recent_saved, &p);
         let q = quality.unwrap_or_else(|| self.settings.export_quality(format));
         let source = preserve_metadata
             .then(|| {

@@ -6,6 +6,7 @@ mod image;
 mod navigation;
 mod selection;
 mod view;
+mod watch;
 
 pub(crate) use files::BatchJob;
 pub(crate) use view::FITS;

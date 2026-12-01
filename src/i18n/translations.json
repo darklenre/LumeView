@@ -5174,5 +5174,317 @@
     "de": "Mit einer Auswahl wird nur der ausgewählte Bereich hervorgehoben.",
     "it": "Con una selezione, viene evidenziata solo l’area selezionata.",
     "ja": "選択範囲がある場合は、その範囲だけを強調します。"
+  },
+  "Choose the image to compare": {
+    "pt": "Escolha a imagem para comparar",
+    "es": "Elige la imagen que comparar",
+    "fr": "Choisissez l’image à comparer",
+    "de": "Wählen Sie das zu vergleichende Bild",
+    "it": "Scegli l’immagine da confrontare",
+    "ja": "比較する画像を選択してください"
+  },
+  "Clear the list": {
+    "pt": "Limpar a lista",
+    "es": "Vaciar la lista",
+    "fr": "Vider la liste",
+    "de": "Liste leeren",
+    "it": "Svuota l’elenco",
+    "ja": "一覧をクリア"
+  },
+  "Compare images": {
+    "pt": "Comparar imagens",
+    "es": "Comparar imágenes",
+    "fr": "Comparer des images",
+    "de": "Bilder vergleichen",
+    "it": "Confronta immagini",
+    "ja": "画像を比較"
+  },
+  "Copy color": {
+    "pt": "Copiar cor",
+    "es": "Copiar color",
+    "fr": "Copier la couleur",
+    "de": "Farbe kopieren",
+    "it": "Copia colore",
+    "ja": "色をコピー"
+  },
+  "Copy the means": {
+    "pt": "Copiar as médias",
+    "es": "Copiar las medias",
+    "fr": "Copier les moyennes",
+    "de": "Mittelwerte kopieren",
+    "it": "Copia le medie",
+    "ja": "平均値をコピー"
+  },
+  "Descending": {
+    "pt": "Decrescente",
+    "es": "Descendente",
+    "fr": "Décroissant",
+    "de": "Absteigend",
+    "it": "Decrescente",
+    "ja": "降順"
+  },
+  "Extract all frames": {
+    "pt": "Extrair todos os quadros",
+    "es": "Extraer todos los fotogramas",
+    "fr": "Extraire toutes les images",
+    "de": "Alle Einzelbilder extrahieren",
+    "it": "Estrai tutti i fotogrammi",
+    "ja": "全フレームを書き出す"
+  },
+  "Fit": {
+    "pt": "Ajustar",
+    "es": "Ajustar",
+    "fr": "Ajuster",
+    "de": "Einpassen",
+    "it": "Adatta",
+    "ja": "全体表示"
+  },
+  "Fit the window to the image": {
+    "pt": "Ajustar a janela à imagem",
+    "es": "Ajustar la ventana a la imagen",
+    "fr": "Adapter la fenêtre à l’image",
+    "de": "Fenster an das Bild anpassen",
+    "it": "Adatta la finestra all’immagine",
+    "ja": "ウィンドウを画像に合わせる"
+  },
+  "Go to an image number, or filter the folder": {
+    "pt": "Ir para um número de imagem ou filtrar a pasta",
+    "es": "Ir a un número de imagen o filtrar la carpeta",
+    "fr": "Aller à un numéro d’image ou filtrer le dossier",
+    "de": "Zu einer Bildnummer springen oder den Ordner filtern",
+    "it": "Vai a un numero di immagine o filtra la cartella",
+    "ja": "画像番号へ移動、またはフォルダーを絞り込み"
+  },
+  "Histogram": {
+    "pt": "Histograma",
+    "es": "Histograma",
+    "fr": "Histogramme",
+    "de": "Histogramm",
+    "it": "Istogramma",
+    "ja": "ヒストグラム"
+  },
+  "Images matching the filter": {
+    "pt": "Imagens que correspondem ao filtro",
+    "es": "Imágenes que coinciden con el filtro",
+    "fr": "Images correspondant au filtre",
+    "de": "Bilder, die dem Filter entsprechen",
+    "it": "Immagini che corrispondono al filtro",
+    "ja": "フィルターに一致する画像"
+  },
+  "Keep the scroll position between images": {
+    "pt": "Manter a posição de rolagem entre imagens",
+    "es": "Mantener la posición de desplazamiento entre imágenes",
+    "fr": "Conserver la position de défilement entre les images",
+    "de": "Bildlaufposition zwischen Bildern beibehalten",
+    "it": "Mantieni la posizione di scorrimento tra le immagini",
+    "ja": "画像間でスクロール位置を維持"
+  },
+  "Lock the zoom between images": {
+    "pt": "Travar o zoom entre imagens",
+    "es": "Bloquear el zoom entre imágenes",
+    "fr": "Verrouiller le zoom entre les images",
+    "de": "Zoom zwischen Bildern sperren",
+    "it": "Blocca lo zoom tra le immagini",
+    "ja": "画像間でズームを固定"
+  },
+  "Luminance": {
+    "pt": "Luminância",
+    "es": "Luminancia",
+    "fr": "Luminance",
+    "de": "Luminanz",
+    "it": "Luminanza",
+    "ja": "輝度"
+  },
+  "No image matches the filter.": {
+    "pt": "Nenhuma imagem corresponde ao filtro.",
+    "es": "Ninguna imagen coincide con el filtro.",
+    "fr": "Aucune image ne correspond au filtre.",
+    "de": "Kein Bild entspricht dem Filter.",
+    "it": "Nessuna immagine corrisponde al filtro.",
+    "ja": "フィルターに一致する画像はありません。"
+  },
+  "Open an image first: its folder is watched.": {
+    "pt": "Abra primeiro uma imagem: a pasta dela é monitorada.",
+    "es": "Abre primero una imagen: se vigila su carpeta.",
+    "fr": "Ouvrez d’abord une image : son dossier est surveillé.",
+    "de": "Öffnen Sie zuerst ein Bild: Sein Ordner wird überwacht.",
+    "it": "Apri prima un’immagine: viene sorvegliata la sua cartella.",
+    "ja": "先に画像を開いてください。そのフォルダーを監視します。"
+  },
+  "Or a filter such as *.jpg or *beach*: the folder shows only the matching images until F5.": {
+    "pt": "Ou um filtro como *.jpg ou *praia*: a pasta mostra só as imagens correspondentes até F5.",
+    "es": "O un filtro como *.jpg o *playa*: la carpeta muestra solo las imágenes que coinciden hasta F5.",
+    "fr": "Ou un filtre comme *.jpg ou *plage* : le dossier n’affiche que les images correspondantes jusqu’à F5.",
+    "de": "Oder ein Filter wie *.jpg oder *strand*: Der Ordner zeigt bis F5 nur passende Bilder.",
+    "it": "Oppure un filtro come *.jpg o *spiaggia*: la cartella mostra solo le immagini corrispondenti fino a F5.",
+    "ja": "または *.jpg や *beach* のようなフィルター：F5 を押すまで一致する画像だけを表示します。"
+  },
+  "Paste color": {
+    "pt": "Colar cor",
+    "es": "Pegar color",
+    "fr": "Coller la couleur",
+    "de": "Farbe einfügen",
+    "it": "Incolla colore",
+    "ja": "色を貼り付け"
+  },
+  "Pause the animation; then Page Up / Page Down step frames": {
+    "pt": "Pausar a animação; depois Page Up / Page Down avançam quadro a quadro",
+    "es": "Pausar la animación; luego Re Pág / Av Pág avanzan fotograma a fotograma",
+    "fr": "Mettre l’animation en pause ; puis Page préc. / Page suiv. avancent image par image",
+    "de": "Animation anhalten; dann blättern Bild auf / Bild ab Einzelbilder",
+    "it": "Metti in pausa l’animazione; poi Pag su / Pag giù scorrono i fotogrammi",
+    "ja": "アニメーションを一時停止。その後 Page Up / Page Down でコマ送り"
+  },
+  "Selection only": {
+    "pt": "Só a seleção",
+    "es": "Solo la selección",
+    "fr": "Sélection uniquement",
+    "de": "Nur Auswahl",
+    "it": "Solo la selezione",
+    "ja": "選択範囲のみ"
+  },
+  "Show the difference": {
+    "pt": "Mostrar a diferença",
+    "es": "Mostrar la diferencia",
+    "fr": "Afficher la différence",
+    "de": "Unterschied anzeigen",
+    "it": "Mostra la differenza",
+    "ja": "差分を表示"
+  },
+  "Sort files by": {
+    "pt": "Ordenar arquivos por",
+    "es": "Ordenar archivos por",
+    "fr": "Trier les fichiers par",
+    "de": "Dateien sortieren nach",
+    "it": "Ordina i file per",
+    "ja": "ファイルの並べ替え"
+  },
+  "Stopped watching the folder.": {
+    "pt": "A pasta deixou de ser monitorada.",
+    "es": "Se dejó de vigilar la carpeta.",
+    "fr": "Le dossier n’est plus surveillé.",
+    "de": "Der Ordner wird nicht mehr überwacht.",
+    "it": "La cartella non è più sorvegliata.",
+    "ja": "フォルダーの監視を停止しました。"
+  },
+  "The scroll position is kept between images.": {
+    "pt": "A posição de rolagem é mantida entre imagens.",
+    "es": "La posición de desplazamiento se mantiene entre imágenes.",
+    "fr": "La position de défilement est conservée entre les images.",
+    "de": "Die Bildlaufposition bleibt zwischen Bildern erhalten.",
+    "it": "La posizione di scorrimento resta tra un’immagine e l’altra.",
+    "ja": "画像間でスクロール位置を維持します。"
+  },
+  "The scroll position resets between images.": {
+    "pt": "A posição de rolagem é reiniciada entre imagens.",
+    "es": "La posición de desplazamiento se reinicia entre imágenes.",
+    "fr": "La position de défilement est réinitialisée entre les images.",
+    "de": "Die Bildlaufposition wird zwischen Bildern zurückgesetzt.",
+    "it": "La posizione di scorrimento si azzera tra un’immagine e l’altra.",
+    "ja": "画像ごとにスクロール位置をリセットします。"
+  },
+  "Watch the folder for new images": {
+    "pt": "Monitorar a pasta por novas imagens",
+    "es": "Vigilar la carpeta en busca de imágenes nuevas",
+    "fr": "Surveiller le dossier pour les nouvelles images",
+    "de": "Ordner auf neue Bilder überwachen",
+    "it": "Sorveglia la cartella per nuove immagini",
+    "ja": "フォルダーの新しい画像を監視"
+  },
+  "Watching the folder for new images.": {
+    "pt": "Monitorando a pasta por novas imagens.",
+    "es": "Vigilando la carpeta en busca de imágenes nuevas.",
+    "fr": "Surveillance du dossier pour les nouvelles images.",
+    "de": "Der Ordner wird auf neue Bilder überwacht.",
+    "it": "Sorveglianza della cartella per nuove immagini attiva.",
+    "ja": "フォルダーの新しい画像を監視しています。"
+  },
+  "Zoom locked between images.": {
+    "pt": "Zoom travado entre imagens.",
+    "es": "Zoom bloqueado entre imágenes.",
+    "fr": "Zoom verrouillé entre les images.",
+    "de": "Zoom zwischen Bildern gesperrt.",
+    "it": "Zoom bloccato tra le immagini.",
+    "ja": "画像間でズームを固定しました。"
+  },
+  "Zoom unlocked.": {
+    "pt": "Zoom destravado.",
+    "es": "Zoom desbloqueado.",
+    "fr": "Zoom déverrouillé.",
+    "de": "Zoom entsperrt.",
+    "it": "Zoom sbloccato.",
+    "ja": "ズームの固定を解除しました。"
+  },
+  "mean": {
+    "pt": "média",
+    "es": "media",
+    "fr": "moyenne",
+    "de": "Mittel",
+    "it": "media",
+    "ja": "平均"
+  },
+  "Recent files": {
+    "pt": "Arquivos recentes",
+    "es": "Archivos recientes",
+    "fr": "Fichiers récents",
+    "de": "Zuletzt geöffnete Dateien",
+    "it": "File recenti",
+    "ja": "最近使ったファイル"
+  },
+  "Recently saved files": {
+    "pt": "Arquivos salvos recentemente",
+    "es": "Archivos guardados recientemente",
+    "fr": "Fichiers enregistrés récemment",
+    "de": "Zuletzt gespeicherte Dateien",
+    "it": "File salvati di recente",
+    "ja": "最近保存したファイル"
+  },
+  "Name (numbers by value)": {
+    "pt": "Nome (números pelo valor)",
+    "es": "Nombre (números por valor)",
+    "fr": "Nom (nombres par valeur)",
+    "de": "Name (Zahlen nach Wert)",
+    "it": "Nome (numeri per valore)",
+    "ja": "名前（数値順）"
+  },
+  "Name": {
+    "pt": "Nome",
+    "es": "Nombre",
+    "fr": "Nom",
+    "de": "Name",
+    "it": "Nome",
+    "ja": "名前"
+  },
+  "Date modified": {
+    "pt": "Data de modificação",
+    "es": "Fecha de modificación",
+    "fr": "Date de modification",
+    "de": "Änderungsdatum",
+    "it": "Data di modifica",
+    "ja": "更新日時"
+  },
+  "Date taken (EXIF)": {
+    "pt": "Data da foto (EXIF)",
+    "es": "Fecha de la foto (EXIF)",
+    "fr": "Date de prise de vue (EXIF)",
+    "de": "Aufnahmedatum (EXIF)",
+    "it": "Data di scatto (EXIF)",
+    "ja": "撮影日時（EXIF）"
+  },
+  "File size": {
+    "pt": "Tamanho do arquivo",
+    "es": "Tamaño del archivo",
+    "fr": "Taille du fichier",
+    "de": "Dateigröße",
+    "it": "Dimensione del file",
+    "ja": "ファイルサイズ"
+  },
+  "Extension": {
+    "pt": "Extensão",
+    "es": "Extensión",
+    "fr": "Extension",
+    "de": "Erweiterung",
+    "it": "Estensione",
+    "ja": "拡張子"
   }
 }

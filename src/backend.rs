@@ -436,7 +436,7 @@ mod tests {
         let path = dir.path().join("image.jxl");
         let pixels = RgbaImage::from_pixel(24, 16, image::Rgba([40, 60, 80, 128]));
         export_new(&pixels, &path, Format::Jxl, 50).unwrap();
-        assert_eq!(crate::model::folder_files(&path), vec![path.clone()]);
+        assert_eq!(crate::model::folder_files(&path, Default::default()), vec![path.clone()]);
         let decoded = load(&path).unwrap().pixels;
         assert_eq!(decoded.dimensions(), (24, 16));
         assert_eq!(decoded.get_pixel(10, 10)[3], 128);

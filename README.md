@@ -18,6 +18,8 @@ See the [manual installation instructions](docs/manual-installation.md).
 
 - Fast folder navigation, animated GIF playback and support for common image formats, SVG and CBZ comics.
 - Fullscreen viewing, slideshows, seven zoom modes and cursor-centered zoom.
+- Folder order by name, date modified, date taken, size or extension, ascending or descending; recent and recently saved files; go to an image number or filter the folder with wildcards (Shift+T); lock the zoom (Shift+L) or keep the scroll position (Ctrl+Shift+K) between images; fit the window to the image; watch the folder and show new images as they arrive.
+- Histogram window (Shift+H) of the image or selection; compare two images side by side with synchronized zoom and scrolling and a difference view; step through a paused animation (G, then Page Up / Page Down) and extract its frames; copy and paste colors in color controls.
 - Wallpaper cropping with preset or custom aspect ratios, anchored canvas resizing, and lossless JPEG cropping and rotation.
 - Selections: rectangle or ellipse, thirds / quarters / golden-section guides, inverted selection, numeric selection in pixels, centimetres or inches with standard sizes, maximize and center, restore the last one; cut, cut outside, paste into the selection or beside the image, remove or insert strips, auto crop borders, crop to the visible area, save the selection as a file, and a fixed grid over the image.
 - Geometry: fine rotation with a preview and straightening by drawing a line, skew, frames of up to four flat, raised or sunken layers, rounded corners and circle, hexagon, star or heart shapes, drop shadows, tiled images, new empty images, canvas growth filled with a blurred copy of the image, image tiles exported to separate files, and resizing in pixels, percent, centimetres or inches with presets, a choice of resampling filter and optional sharpening.
@@ -66,6 +68,10 @@ The floppy-disk button beside AI metadata copies the current image to WebP at 80
 | Ctrl+U | Fine rotation |
 | Ctrl+D | Add border / frame |
 | Ctrl+T | Insert text, at the selection when there is one |
+| Shift+T | Go to an image number, or filter the folder (for example `*.jpg`) |
+| Shift+L / Ctrl+Shift+K | Lock the zoom / keep the scroll position between images |
+| G | Pause the animation; Page Up / Page Down then step frames |
+| Shift+H | Histogram |
 | Shift+Y | Red-eye reduction in the selection |
 | Delete / Shift+Delete | Recycle / permanently delete, with confirmation |
 | F1 | All shortcuts |

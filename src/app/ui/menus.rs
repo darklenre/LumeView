@@ -3,14 +3,14 @@
 use crate::{
     app::{
         actions::FITS,
-        dialogs::{geometry, Batch, Dialog, ManualRatio, Rename, Resize},
+        dialogs::{geometry, Batch, Dialog, GoTo, ManualRatio, Rename, Resize},
         ui::widgets::item,
         App,
     },
     backend::Format,
     canvas_size, effects,
     i18n::t,
-    model::{Crop, RATIOS},
+    model::{self, Crop, RATIOS},
     shortcuts::{self, Action},
 };
 use eframe::egui::{self, Color32, Pos2};
@@ -120,6 +120,30 @@ impl App {
         if item(ui, "New image", &shortcuts::label(Action::NewImage)) {
             self.feedback.dialog =
                 Some(Dialog::NewImage(crate::app::dialogs::NewImage::new(self.dimensions())));
+        }
+        for (label, saved) in [("Recent files", false), ("Recently saved files", true)] {
+            let list = if saved { &self.settings.recent_saved } else { &self.settings.recent };
+            ui.add_enabled_ui(!list.is_empty(), |ui| {
+                ui.menu_button(t(label), |ui| {
+                    let list =
+                        if saved { self.settings.recent_saved.clone() } else { self.settings.recent.clone() };
+                    for path in list {
+                        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                        if ui.button(name).on_hover_text(path.display().to_string()).clicked() {
+                            ui.close_menu();
+                            self.open(path);
+                        }
+                    }
+                    ui.separator();
+                    if item(ui, "Clear the list", "") {
+                        if saved {
+                            self.settings.recent_saved.clear();
+                        } else {
+                            self.settings.recent.clear();
+                        }
+                    }
+                });
+            });
         }
         if item(ui, "Save image", &shortcuts::label(Action::Save)) {
             self.save_original();
@@ -565,10 +589,19 @@ impl App {
     }
     /// The Exibir menu: bars, view rotation, reload, slideshow, fullscreen and zoom.
     fn view_menu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        if self.animation.current.is_some()
-            && ui.checkbox(&mut self.animation.paused, t("Pause GIF animation")).changed()
-        {
-            self.animation.loops = 0;
+        if self.animation.current.is_some() {
+            if ui
+                .checkbox(
+                    &mut self.animation.paused,
+                    format!("{} ({})", t("Pause GIF animation"), shortcuts::label(Action::PauseAnimation)),
+                )
+                .changed()
+            {
+                self.animation.loops = 0;
+            }
+            if item(ui, "Extract all frames", "") {
+                self.extract_frames();
+            }
         }
         ui.checkbox(&mut self.settings.show_toolbar, t("Toolbar"));
         ui.checkbox(
@@ -591,6 +624,62 @@ impl App {
         });
         if ui.checkbox(&mut self.settings.show_title_bar, t("Title bar")).changed() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(self.settings.show_title_bar));
+        }
+        ui.separator();
+        ui.menu_button(t("Sort files by"), |ui| {
+            use model::SortKey;
+            let before = self.settings.sort;
+            for (label, key) in [
+                ("Name (numbers by value)", SortKey::NaturalName),
+                ("Name", SortKey::Name),
+                ("Date modified", SortKey::Modified),
+                ("Date taken (EXIF)", SortKey::Taken),
+                ("File size", SortKey::Size),
+                ("Extension", SortKey::Extension),
+            ] {
+                ui.radio_value(&mut self.settings.sort.key, key, t(label));
+            }
+            ui.separator();
+            ui.checkbox(&mut self.settings.sort.descending, t("Descending"));
+            if self.settings.sort != before {
+                self.resort_folder();
+            }
+        });
+        if item(ui, "Go to image", &shortcuts::label(Action::GoTo)) && !self.document.files.is_empty() {
+            self.feedback.dialog = Some(Dialog::GoTo(GoTo { number: String::new(), focus: true }));
+        }
+        ui.checkbox(
+            &mut self.settings.lock_zoom,
+            format!("{} ({})", t("Lock the zoom between images"), shortcuts::label(Action::LockZoom)),
+        );
+        ui.checkbox(
+            &mut self.settings.keep_scroll,
+            format!(
+                "{} ({})",
+                t("Keep the scroll position between images"),
+                shortcuts::label(Action::KeepScroll)
+            ),
+        );
+        if item(ui, "Fit the window to the image", "") {
+            self.fit_window_to_image(ctx);
+        }
+        ui.separator();
+        ui.checkbox(
+            &mut self.chrome.histogram,
+            format!("{} ({})", t("Histogram"), shortcuts::label(Action::Histogram)),
+        );
+        ui.add_enabled_ui(self.document.image.is_some(), |ui| {
+            if item(ui, "Compare images", "") {
+                if let Some(image) = self.document.image.clone() {
+                    self.feedback.dialog =
+                        Some(Dialog::Compare(Box::new(crate::app::dialogs::Compare::new(image))));
+                }
+            }
+        });
+        let watching = self.background.watch.is_some();
+        if ui.selectable_label(watching, t("Watch the folder for new images")).clicked() {
+            ui.close_menu();
+            self.toggle_watch();
         }
         ui.separator();
         self.view_rotation_menu(ui);

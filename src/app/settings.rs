@@ -106,6 +106,30 @@ pub(crate) struct Settings {
     /// Spacing in image pixels of the grid drawn over the image; 0 hides it.
     #[serde(skip_serializing_if = "is_default")]
     pub(crate) fixed_grid: u32,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) sort: crate::model::Sort,
+    /// Recently opened files, newest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) recent: Vec<std::path::PathBuf>,
+    /// Recently saved or exported files, newest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) recent_saved: Vec<std::path::PathBuf>,
+    /// Keep the zoom factor when moving to another image.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) lock_zoom: bool,
+    /// Keep the scroll position when moving to another image.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) keep_scroll: bool,
+}
+
+/// How many recent files each list keeps.
+const RECENT: usize = 15;
+
+/// Puts `path` first in `list`, without duplicates, keeping at most [`RECENT`] entries.
+pub(crate) fn remember(list: &mut Vec<std::path::PathBuf>, path: &std::path::Path) {
+    list.retain(|p| p != path);
+    list.insert(0, path.to_owned());
+    list.truncate(RECENT);
 }
 
 /// Whether `value` is its type's default, so that settings added later are written only once
@@ -190,6 +214,11 @@ impl Default for Settings {
             selection_shape: crate::selection::Shape::default(),
             selection_grid: crate::selection::Grid::default(),
             fixed_grid: 0,
+            sort: crate::model::Sort::default(),
+            recent: Vec::new(),
+            recent_saved: Vec::new(),
+            lock_zoom: false,
+            keep_scroll: false,
         }
     }
 }
@@ -352,6 +381,19 @@ mod tests {
     fn load_moves_the_jpeg_xl_export_off_a_custom_x_binding() {
         assert_eq!(load_shortcuts(r#"{"E":"X"}"#), map(&[("E", "X"), ("X", "D")]));
         assert_eq!(load_shortcuts(r#"{"X":"Alt+J"}"#), map(&[("X", "Alt+J")]));
+    }
+
+    #[test]
+    fn recent_lists_put_the_latest_first_without_duplicates() {
+        let mut list = Vec::new();
+        for n in 0..20 {
+            remember(&mut list, std::path::Path::new(&format!("{n}.png")));
+        }
+        remember(&mut list, std::path::Path::new("10.png"));
+        assert_eq!(list.len(), 15);
+        assert_eq!(list[0], std::path::Path::new("10.png"));
+        assert_eq!(list[1], std::path::Path::new("19.png"));
+        assert_eq!(list.iter().filter(|p| p.ends_with("10.png")).count(), 1);
     }
 
     #[test]

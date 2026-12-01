@@ -133,6 +133,8 @@ impl App {
                 hide_cursor: false,
                 menu_bottom: 25.0,
                 title: String::new(),
+                histogram: false,
+                histogram_cache: None,
             },
             feedback: Feedback {
                 dialog: None,
@@ -147,6 +149,7 @@ impl App {
                 batch_progress: None,
                 batch_cancel: None,
                 force_close: false,
+                watch: None,
             },
             slideshow: Slideshow {
                 active: false,
@@ -260,6 +263,17 @@ impl App {
                     Instant::now() + self.animation.current.as_ref().unwrap().frames[self.animation.index].1;
             }
         }
+    }
+    /// With the animation paused, shows the frame `delta` steps away, wrapping around.
+    pub(crate) fn step_animation(&mut self, ctx: &egui::Context, delta: isize) -> bool {
+        let Some(animation) = self.animation.current.as_ref().filter(|_| self.animation.paused) else {
+            return false;
+        };
+        let len = animation.frames.len() as isize;
+        self.animation.index = (self.animation.index as isize + delta).rem_euclid(len) as usize;
+        let pixels = animation.frames[self.animation.index].0.clone();
+        self.show_animation_frame(ctx, pixels);
+        true
     }
     /// Shows the current animation frame, uploading its texture the first time.
     fn show_animation_frame(&mut self, ctx: &egui::Context, pixels: Arc<image::RgbaImage>) {
@@ -490,6 +504,7 @@ impl eframe::App for App {
         self.apply_text_layer(ctx);
         self.apply_editor_requests();
         self.canvas(ctx);
+        self.histogram_window(ctx);
         self.show_dialogs(ctx);
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.background.busy

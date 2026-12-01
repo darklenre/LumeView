@@ -78,7 +78,7 @@ impl App {
             return;
         }
         self.document.book = None;
-        self.document.files = model::folder_files(&p);
+        self.document.files = model::folder_files(&p, self.settings.sort);
         self.document.index = self.document.files.iter().position(|x| x == &p).unwrap_or(0);
         self.request_load(p);
     }
@@ -102,12 +102,14 @@ impl App {
         }
         self.animation.stop();
         self.animation.generation = self.animation.generation.wrapping_add(1);
-        self.view.fit = self.view.wheel_fit;
-        self.view.zoom = 1.0;
+        if !self.settings.lock_zoom {
+            self.view.fit = self.view.wheel_fit;
+            self.view.zoom = 1.0;
+        }
         // Keep the currently displayed page in place while the next one loads.
         // install_prepared resets the new page and aligns width-fit at the top
         // before its first canvas paint.
-        if self.view.fit != Fit::Width {
+        if self.view.fit != Fit::Width && !self.settings.keep_scroll {
             self.view.pan = Vec2::ZERO;
         }
         self.view.zoom_notice = None;
@@ -150,8 +152,13 @@ impl App {
         self.edits.history.clear();
         self.edits.redo.clear();
         self.edits.selection = None;
-        self.view.pan = Vec2::ZERO;
-        self.view.align = true;
+        if !self.settings.keep_scroll {
+            self.view.pan = Vec2::ZERO;
+            self.view.align = true;
+        }
+        if let Some(path) = &self.document.path {
+            crate::app::settings::remember(&mut self.settings.recent, path);
+        }
 
         if let Some((_, texture)) =
             self.document.texture_cache.iter().find(|(serial, _)| *serial == im.serial)

@@ -35,6 +35,10 @@ pub(crate) enum Message {
     /// The batch ended; each file that failed, with its error.
     BatchDone(Vec<(PathBuf, Error)>),
     BatchRenamed(PathBuf, PathBuf),
+    /// A new image appeared in the watched folder.
+    Watched(PathBuf),
+    /// Watching the folder stopped.
+    WatchEnded,
 }
 
 impl App {
@@ -93,6 +97,8 @@ impl App {
             Message::BatchProgress(n, total) => self.background.batch_progress = Some((n, total)),
             Message::BatchDone(errors) => self.on_batch_done(errors),
             Message::Printed(result) => self.on_printed(result),
+            Message::Watched(path) => self.on_watched(path),
+            Message::WatchEnded => {}
         }
     }
 
@@ -169,7 +175,7 @@ impl App {
                 self.edits.selection = None;
                 self.edits.lossless = false;
                 if let Some(source) = self.document.path.clone() {
-                    self.document.files = model::folder_files(&source);
+                    self.document.files = model::folder_files(&source, self.settings.sort);
                     self.document.index = self.document.files.iter().position(|p| p == &source).unwrap_or(0);
                 }
                 self.toast(format!(
@@ -182,6 +188,9 @@ impl App {
     }
 
     fn on_saved(&mut self, path: PathBuf, result: error::Result<()>) {
+        if result.is_ok() {
+            crate::app::settings::remember(&mut self.settings.recent_saved, &path);
+        }
         self.background.busy = false;
         match result {
             Ok(()) => {

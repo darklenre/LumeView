@@ -107,6 +107,33 @@ pub fn reduce_colors(source: &RgbaImage, colors: u16, dither: bool) -> RgbaImage
     result
 }
 
+/// Pixel counts per value of the red, green and blue channels and of the luminance, over the
+/// whole image or inside `crop`.
+pub fn histogram(image: &RgbaImage, crop: Option<crate::model::Crop>) -> [[u32; 256]; 4] {
+    let crop = crop.unwrap_or(crate::model::Crop { x: 0, y: 0, w: image.width(), h: image.height() });
+    let mut counts = [[0u32; 256]; 4];
+    for y in crop.y..(crop.y + crop.h).min(image.height()) {
+        for x in crop.x..(crop.x + crop.w).min(image.width()) {
+            let p = image.get_pixel(x, y);
+            for c in 0..3 {
+                counts[c][usize::from(p[c])] += 1;
+            }
+            let luma = (0.299 * f32::from(p[0]) + 0.587 * f32::from(p[1]) + 0.114 * f32::from(p[2])).round();
+            counts[3][luma as usize] += 1;
+        }
+    }
+    counts
+}
+
+/// The mean value of a histogram's channel.
+pub fn mean(counts: &[u32; 256]) -> f64 {
+    let total: u64 = counts.iter().map(|&n| u64::from(n)).sum();
+    if total == 0 {
+        return 0.0;
+    }
+    counts.iter().enumerate().map(|(v, &n)| v as f64 * f64::from(n)).sum::<f64>() / total as f64
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,6 +154,19 @@ mod tests {
         assert!(range(1).0 <= 1 && range(1).1 >= 254);
         assert_eq!(range(2), (128, 128));
         assert!(adjusted.pixels().all(|p| p[3] == 60));
+    }
+
+    #[test]
+    fn histogram_counts_channels_inside_the_crop() {
+        let image = RgbaImage::from_fn(4, 2, |x, _| Rgba([x as u8 * 10, 50, 255, 255]));
+        let counts = histogram(&image, None);
+        assert_eq!(counts[0][0], 2);
+        assert_eq!(counts[1][50], 8);
+        assert_eq!(counts[2][255], 8);
+        assert_eq!(mean(&counts[0]), 15.0);
+        let inside = histogram(&image, Some(crate::model::Crop { x: 2, y: 0, w: 2, h: 1 }));
+        assert_eq!(inside[0][20] + inside[0][30], 2);
+        assert_eq!(inside[1].iter().sum::<u32>(), 2);
     }
 
     #[test]
