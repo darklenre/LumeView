@@ -75,6 +75,8 @@ impl App {
                 drag_start: None,
                 effects: crate::effects::catalog(),
                 reselect: None,
+                inverted: false,
+                last_selection: None,
             },
             animation: AnimationState {
                 current: None,

@@ -48,6 +48,10 @@ pub(crate) struct Edits {
     pub(crate) effects: Vec<crate::effects::Effect>,
     /// The selection to restore once the effect running inside it has finished.
     pub(crate) reselect: Option<Crop>,
+    /// Effects and fills act outside the selection instead of inside it.
+    pub(crate) inverted: bool,
+    /// The most recent selection, for Restore last selection.
+    pub(crate) last_selection: Option<Crop>,
 }
 
 /// How the image is positioned and scaled on the canvas.

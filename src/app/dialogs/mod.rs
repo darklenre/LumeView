@@ -4,6 +4,7 @@ mod about;
 mod batch;
 mod canvas_size;
 mod confirmations;
+mod custom_selection;
 mod dependencies;
 mod effect;
 mod go_to;
@@ -20,6 +21,7 @@ mod settings;
 
 pub(crate) use batch::Batch;
 pub(crate) use confirmations::{Delete, Unsaved};
+pub(crate) use custom_selection::CustomSelection;
 pub(crate) use go_to::GoTo;
 pub(crate) use manual_ratio::ManualRatio;
 pub(crate) use panorama::Panorama;
@@ -41,6 +43,7 @@ pub(crate) enum PendingAction {
     Panorama,
     Delete(bool),
     Close,
+    Clear,
 }
 
 /// The open modal dialog and its state.
@@ -65,6 +68,7 @@ pub(crate) enum Dialog {
     Settings,
     Search(String),
     Batch(Batch),
+    CustomSelection(CustomSelection),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -98,6 +102,7 @@ impl Dialog {
             Dialog::Settings => "Preferences",
             Dialog::Search(_) => "Find in folder",
             Dialog::Batch(..) => "Batch conversion",
+            Dialog::CustomSelection(..) => "Create custom selection",
         }
     }
 
@@ -200,6 +205,7 @@ impl App {
                     let label = if matches!(
                         dialog,
                         Dialog::Effect(..)
+                            | Dialog::CustomSelection(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -259,6 +265,7 @@ fn show_content(
         Dialog::ManualRatio(state) => manual_ratio::show(app, ui, state),
         Dialog::Effect(adjustment) => effect::show(app, ui, adjustment),
         Dialog::Resize(state) => resize::show(app, ui, state),
+        Dialog::CustomSelection(state) => custom_selection::show(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

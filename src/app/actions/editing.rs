@@ -99,13 +99,13 @@ impl App {
         if self.background.busy || self.document.image.is_none() {
             return;
         }
-        let region = self.edits.selection.filter(|_| !self.edits.lossless);
-        if matches!(effect, effects::Effect::RedEye(_)) && region.is_none() {
+        let area = self.selection_area();
+        if matches!(effect, effects::Effect::RedEye(_)) && area.is_none() {
             self.toast("Select the eyes first, then apply red-eye reduction.");
             return;
         }
-        self.edits.reselect = region;
-        self.start_pixel_edit(move |source| Ok(effects::apply_in(source, effect, region)));
+        self.edits.reselect = area.map(|a| a.crop);
+        self.start_pixel_edit(move |source| Ok(effects::apply_in(source, effect, area)));
     }
     /// Applies `effect` with the settings last used in the Effects dialog.
     pub(crate) fn apply_last_effect(&mut self, effect: effects::Effect) {
@@ -114,7 +114,7 @@ impl App {
     }
     /// Opens the Effects dialog on the effect of the same kind as `effect`.
     pub(crate) fn effect_dialog(&mut self, effect: effects::Effect) {
-        let region = self.edits.selection.filter(|_| !self.edits.lossless);
+        let region = self.selection_area().filter(|a| !a.inverted).map(|a| a.crop);
         if let Some(image) = &self.document.image {
             let selected = effects::position(&self.edits.effects, effect);
             self.feedback.dialog = Some(Dialog::Effect(Box::new(effects::Adjustment::new(

@@ -3,6 +3,7 @@
 mod editing;
 mod files;
 mod navigation;
+mod selection;
 mod view;
 
 pub(crate) use files::BatchJob;

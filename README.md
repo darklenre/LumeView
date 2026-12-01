@@ -19,6 +19,7 @@ See the [manual installation instructions](docs/manual-installation.md).
 - Fast folder navigation, animated GIF playback and support for common image formats, SVG and CBZ comics.
 - Fullscreen viewing, slideshows, seven zoom modes and cursor-centered zoom.
 - Wallpaper cropping with preset or custom aspect ratios, anchored canvas resizing, and lossless JPEG cropping and rotation.
+- Selections: rectangle or ellipse, thirds / quarters / golden-section guides, inverted selection, numeric selection in pixels, centimetres or inches with standard sizes, maximize and center, restore the last one; cut, cut outside, paste into the selection or beside the image, remove or insert strips, auto crop borders, crop to the visible area, save the selection as a file, and a fixed grid over the image.
 - Basic editing in Paint dialog: brush, fill, clone stamp, spot healing, Remove, shapes, arrows and floating text, with undo/redo.
 - Effects dialog with a before and after preview: color corrections (brightness, contrast, gamma, saturation, color balance), automatic color adjustment, negative and channel operations, color replacement and reduction with dithering, transparency, sharpen, blur, median noise reduction, red-eye reduction and artistic filters (emboss, edge detection, oil paint, pixelize, stained glass, tilt-shift and more). With a selection, effects apply inside it.
 - Batch resizing, conversion and renaming; horizontal or vertical panorama creation.
@@ -54,6 +55,11 @@ The floppy-disk button beside AI metadata copies the current image to WebP at 80
 | Enter / Ctrl+Y | Apply the crop |
 | Shift+S / Shift+U | Sharpen / auto-adjust colors |
 | Ctrl+Shift+N | Negative |
+| Shift+C | Create custom selection |
+| Ctrl+X | Cut the selection |
+| Ctrl+Shift+Y | Auto crop borders |
+| Ctrl+Shift+B | Save selection as |
+| D | Clear display |
 | Shift+Y | Red-eye reduction in the selection |
 | Delete / Shift+Delete | Recycle / permanently delete, with confirmation |
 | F1 | All shortcuts |

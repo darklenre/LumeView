@@ -217,6 +217,11 @@ impl App {
             Action::AutoAdjustColors => self.apply_effect(effects::Effect::AutoLevels),
             Action::Sharpen => self.apply_last_effect(effects::Effect::Sharpen(0)),
             Action::RedEye => self.apply_last_effect(effects::Effect::RedEye(effects::EyeColor::Red)),
+            Action::Cut => self.cut(ctx, false),
+            Action::CustomSelection => self.custom_selection_dialog(),
+            Action::AutoCrop => self.auto_crop(ctx, false),
+            Action::SaveSelection => self.save_selection_as(),
+            Action::ClearDisplay => self.clear_display(),
             Action::Resize => self.resize_dialog(),
             Action::Save => self.save_original(),
             Action::LosslessCrop => {
@@ -508,6 +513,11 @@ mod tests {
             Action::Sharpen,
             Action::AutoAdjustColors,
             Action::RedEye,
+            Action::Cut,
+            Action::CustomSelection,
+            Action::AutoCrop,
+            Action::SaveSelection,
+            Action::ClearDisplay,
             Action::Search,
             Action::RandomImage,
             Action::Slideshow,
@@ -568,6 +578,11 @@ mod tests {
                 | Action::Sharpen
                 | Action::AutoAdjustColors
                 | Action::RedEye
+                | Action::Cut
+                | Action::CustomSelection
+                | Action::AutoCrop
+                | Action::SaveSelection
+                | Action::ClearDisplay
                 | Action::Search
                 | Action::RandomImage
                 | Action::Slideshow

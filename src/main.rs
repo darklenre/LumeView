@@ -32,6 +32,7 @@ mod remove;
 mod save_dialog;
 mod save_guard;
 mod save_metadata;
+mod selection;
 mod shortcuts;
 mod text_layer;
 mod tiles;

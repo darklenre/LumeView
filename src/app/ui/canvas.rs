@@ -70,7 +70,11 @@ impl App {
         let layout = self.place_image(ctx, response, rect, editing, source_dimensions);
         self.draw_checkerboard(ui, &layout);
         self.draw_image(ctx, ui, im, texture, source_dimensions, &layout);
+        self.draw_fixed_grid(ui, &layout);
         self.crop_selection_input(ctx, ui, response, editing, source_dimensions, &layout);
+        if self.edits.selection.is_some() {
+            self.edits.last_selection = self.edits.selection;
+        }
         if editing {
             self.paint_input(ctx, ui, response, &layout);
         }
@@ -289,16 +293,40 @@ impl App {
     /// Darkens the image outside the selection and draws its border, thirds, handles and size.
     fn draw_selection(&self, ui: &egui::Ui, shown: Rect, sel: Rect, c: Crop) {
         let dark = Color32::from_black_alpha(145);
-        for r in [
-            Rect::from_min_max(shown.min, Pos2::new(shown.max.x, sel.min.y)),
-            Rect::from_min_max(Pos2::new(shown.min.x, sel.max.y), shown.max),
-            Rect::from_min_max(Pos2::new(shown.min.x, sel.min.y), Pos2::new(sel.min.x, sel.max.y)),
-            Rect::from_min_max(Pos2::new(sel.max.x, sel.min.y), Pos2::new(shown.max.x, sel.max.y)),
-        ] {
-            ui.painter().rect_filled(r, 0.0, dark);
+        let shaped = !self.edits.lossless;
+        let ellipse = shaped && self.settings.selection_shape == crate::selection::Shape::Ellipse;
+        if shaped && self.edits.inverted {
+            // The inside is what stays untouched: dim it instead of the surroundings.
+            if ellipse {
+                ui.painter().add(egui::Shape::ellipse_filled(sel.center(), sel.size() / 2.0, dark));
+            } else {
+                ui.painter().rect_filled(sel, 0.0, dark);
+            }
+        } else {
+            for r in [
+                Rect::from_min_max(shown.min, Pos2::new(shown.max.x, sel.min.y)),
+                Rect::from_min_max(Pos2::new(shown.min.x, sel.max.y), shown.max),
+                Rect::from_min_max(Pos2::new(shown.min.x, sel.min.y), Pos2::new(sel.min.x, sel.max.y)),
+                Rect::from_min_max(Pos2::new(sel.max.x, sel.min.y), Pos2::new(shown.max.x, sel.max.y)),
+            ] {
+                ui.painter().rect_filled(r, 0.0, dark);
+            }
         }
         ui.painter().rect_stroke(sel, 0.0, Stroke::new(1.0_f32, Color32::WHITE), egui::StrokeKind::Inside);
-        for fraction in [1.0 / 3.0, 2.0 / 3.0] {
+        if ellipse {
+            let radius = sel.size() / 2.0;
+            ui.painter().add(egui::Shape::ellipse_stroke(
+                sel.center(),
+                radius,
+                Stroke::new(3.0_f32, Color32::from_black_alpha(150)),
+            ));
+            ui.painter().add(egui::Shape::ellipse_stroke(
+                sel.center(),
+                radius,
+                Stroke::new(1.5_f32, Color32::WHITE),
+            ));
+        }
+        for &fraction in self.settings.selection_grid.fractions() {
             let x = sel.left() + sel.width() * fraction;
             let y = sel.top() + sel.height() * fraction;
             for line in [
@@ -350,6 +378,32 @@ impl App {
             ui.painter().text(pos + offset, egui::Align2::LEFT_TOP, &label, font.clone(), Color32::BLACK);
         }
         ui.painter().text(pos, egui::Align2::LEFT_TOP, label, font, Color32::WHITE);
+    }
+    /// Lines every `settings.fixed_grid` image pixels over the image.
+    fn draw_fixed_grid(&self, ui: &egui::Ui, layout: &ImageLayout) {
+        let spacing = self.settings.fixed_grid;
+        if spacing == 0 {
+            return;
+        }
+        let ImageLayout { shown, sx, sy, .. } = *layout;
+        let (step_x, step_y) = (spacing as f32 * sx, spacing as f32 * sy);
+        if step_x < 4.0 || step_y < 4.0 {
+            return;
+        }
+        let visible = shown.intersect(ui.clip_rect());
+        let stroke = Stroke::new(1.0_f32, Color32::from_white_alpha(110));
+        let first =
+            |start: f32, origin: f32, step: f32| origin + ((start - origin) / step).ceil().max(1.0) * step;
+        let mut x = first(visible.left(), shown.left(), step_x);
+        while x < visible.right() {
+            ui.painter().vline(x, visible.y_range(), stroke);
+            x += step_x;
+        }
+        let mut y = first(visible.top(), shown.top(), step_y);
+        while y < visible.bottom() {
+            ui.painter().hline(visible.x_range(), y, stroke);
+            y += step_y;
+        }
     }
     /// Records which corner, edge or the inside of the selection a drag starts on.
     fn begin_selection_drag(

@@ -99,6 +99,19 @@ pub(crate) struct Settings {
     pub(crate) manual_ratio: [f32; 2],
     pub(crate) neon_color: [u8; 3],
     pub(crate) shortcuts: std::collections::BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) selection_shape: crate::selection::Shape,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) selection_grid: crate::selection::Grid,
+    /// Spacing in image pixels of the grid drawn over the image; 0 hides it.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) fixed_grid: u32,
+}
+
+/// Whether `value` is its type's default, so that settings added later are written only once
+/// they change and older settings files keep their exact form.
+fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
 }
 impl Settings {
     /// Reads the settings saved in `storage`. Missing or unreadable settings
@@ -174,6 +187,9 @@ impl Default for Settings {
             manual_ratio: [2.0, 1.0],
             neon_color: [0, 255, 200],
             shortcuts: Default::default(),
+            selection_shape: crate::selection::Shape::default(),
+            selection_grid: crate::selection::Grid::default(),
+            fixed_grid: 0,
         }
     }
 }
@@ -336,6 +352,21 @@ mod tests {
     fn load_moves_the_jpeg_xl_export_off_a_custom_x_binding() {
         assert_eq!(load_shortcuts(r#"{"E":"X"}"#), map(&[("E", "X"), ("X", "D")]));
         assert_eq!(load_shortcuts(r#"{"X":"Alt+J"}"#), map(&[("X", "Alt+J")]));
+    }
+
+    #[test]
+    fn selection_settings_persist_once_changed() {
+        let settings = Settings {
+            selection_shape: crate::selection::Shape::Ellipse,
+            selection_grid: crate::selection::Grid::GoldenSection,
+            fixed_grid: 50,
+            ..Settings::default()
+        };
+        let loaded: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(loaded.selection_shape, crate::selection::Shape::Ellipse);
+        assert_eq!(loaded.selection_grid, crate::selection::Grid::GoldenSection);
+        assert_eq!(loaded.fixed_grid, 50);
+        assert!(!serde_json::to_string(&Settings::default()).unwrap().contains("selection_shape"));
     }
 
     #[test]

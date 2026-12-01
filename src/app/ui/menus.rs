@@ -120,6 +120,11 @@ impl App {
         if item(ui, "Save image", &shortcuts::label(Action::Save)) {
             self.save_original();
         }
+        ui.add_enabled_ui(self.edits.selection.is_some() && !self.background.busy, |ui| {
+            if item(ui, "Save selection as", &shortcuts::label(Action::SaveSelection)) {
+                self.save_selection_as();
+            }
+        });
         if ui
             .add_enabled(
                 self.document.image.is_some(),
@@ -202,8 +207,9 @@ impl App {
             self.close_program(ctx);
         }
     }
-    /// The Editar menu: undo, clipboard, selection, search and preferences.
+    /// The Edit menu: undo, clipboard, selection commands, search and preferences.
     fn edit_menu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        use crate::selection::{Grid, Shape, Side};
         if item(ui, "Undo", &shortcuts::label(Action::Undo)) {
             self.undo(ctx);
         }
@@ -211,20 +217,115 @@ impl App {
             self.redo(ctx);
         }
         ui.separator();
+        let selected = self.edits.selection.is_some() && !self.background.busy;
+        ui.add_enabled_ui(selected, |ui| {
+            if item(ui, "Cut", &shortcuts::label(Action::Cut)) {
+                self.cut(ctx, false);
+            }
+            if item(ui, "Cut area outside selection", "") {
+                self.cut(ctx, true);
+            }
+        });
         if item(ui, "Copy image / selection", &shortcuts::label(Action::Copy)) {
             self.clipboard_copy();
         }
         if item(ui, "Paste as new image", &shortcuts::label(Action::Paste)) {
             self.clipboard_paste(ctx);
         }
+        ui.add_enabled_ui(selected, |ui| {
+            if item(ui, "Paste into selection", "") {
+                self.paste_into_selection(ctx);
+            }
+        });
+        ui.add_enabled_ui(self.document.image.is_some(), |ui| {
+            ui.menu_button(t("Paste beside the image"), |ui| {
+                for (label, side) in [
+                    ("On the left", Side::Left),
+                    ("On the right", Side::Right),
+                    ("Above", Side::Top),
+                    ("Below", Side::Bottom),
+                ] {
+                    if item(ui, label, "") {
+                        self.paste_beside(ctx, side);
+                    }
+                }
+            });
+        });
+        ui.separator();
         if item(ui, "Select entire image", &shortcuts::label(Action::SelectAll)) {
             let (w, h) = self.dimensions();
             self.edits.selection = Some(Crop { x: 0, y: 0, w, h });
+        }
+        if item(ui, "Create custom selection", &shortcuts::label(Action::CustomSelection)) {
+            self.custom_selection_dialog();
         }
         if item(ui, "Cancel selection", &shortcuts::label(Action::Cancel)) {
             self.edits.selection = None;
             self.edits.lossless = false;
         }
+        ui.add_enabled_ui(self.edits.last_selection.is_some() && self.edits.selection.is_none(), |ui| {
+            if item(ui, "Restore last selection", "") {
+                self.restore_selection();
+            }
+        });
+        ui.add_enabled_ui(selected, |ui| {
+            if item(ui, "Maximize and center selection", "") {
+                self.maximize_selection();
+            }
+        });
+        ui.menu_button(t("Selection shape"), |ui| {
+            for (label, shape) in [("Rectangle", Shape::Rectangle), ("Ellipse", Shape::Ellipse)] {
+                if ui.radio_value(&mut self.settings.selection_shape, shape, t(label)).clicked() {
+                    ui.close_menu();
+                }
+            }
+        });
+        ui.menu_button(t("Selection grid"), |ui| {
+            for (label, grid) in [
+                ("None", Grid::None),
+                ("Thirds", Grid::Thirds),
+                ("Quarters", Grid::Quarters),
+                ("Golden section", Grid::GoldenSection),
+            ] {
+                if ui.radio_value(&mut self.settings.selection_grid, grid, t(label)).clicked() {
+                    ui.close_menu();
+                }
+            }
+        });
+        ui.checkbox(&mut self.edits.inverted, t("Use inverted selection (effects act outside)"));
+        ui.separator();
+        ui.add_enabled_ui(selected, |ui| {
+            ui.menu_button(t("Remove the selected strip"), |ui| {
+                if item(ui, "Rows (horizontal strip)", "") {
+                    self.remove_strip(ctx, false);
+                }
+                if item(ui, "Columns (vertical strip)", "") {
+                    self.remove_strip(ctx, true);
+                }
+            });
+            ui.menu_button(t("Insert a strip at the selection"), |ui| {
+                if item(ui, "Rows (horizontal strip)", "") {
+                    self.insert_strip(ctx, false);
+                }
+                if item(ui, "Columns (vertical strip)", "") {
+                    self.insert_strip(ctx, true);
+                }
+            });
+        });
+        ui.add_enabled_ui(self.document.image.is_some() && !self.background.busy, |ui| {
+            if item(ui, "Auto crop borders", &shortcuts::label(Action::AutoCrop)) {
+                self.auto_crop(ctx, false);
+            }
+            if item(ui, "Auto crop borders: show the selection only", "") {
+                self.auto_crop(ctx, true);
+            }
+            if item(ui, "Crop to the visible area", "") {
+                self.crop_visible(ctx);
+            }
+            if item(ui, "Clear display", &shortcuts::label(Action::ClearDisplay)) {
+                self.clear_display();
+            }
+        });
         ui.separator();
         if item(ui, "Find in folder", &shortcuts::label(Action::Search)) {
             self.feedback.dialog = Some(Dialog::Search(String::new()));
@@ -429,6 +530,19 @@ impl App {
             format!("{} ({})", t("Paint dialog"), shortcuts::label(Action::PaintPanel)),
         );
         ui.checkbox(&mut self.settings.show_status_bar, t("Status bar"));
+        ui.menu_button(t("Fixed grid over the image"), |ui| {
+            for (label, spacing) in [
+                ("Off", 0),
+                ("Every 25 pixels", 25),
+                ("Every 50 pixels", 50),
+                ("Every 100 pixels", 100),
+                ("Every 200 pixels", 200),
+            ] {
+                if ui.radio_value(&mut self.settings.fixed_grid, spacing, t(label)).clicked() {
+                    ui.close_menu();
+                }
+            }
+        });
         if ui.checkbox(&mut self.settings.show_title_bar, t("Title bar")).changed() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(self.settings.show_title_bar));
         }

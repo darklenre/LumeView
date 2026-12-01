@@ -1,7 +1,12 @@
 //! Image effects: colour adjustments, channel operations and neighbourhood filters, the Effects
 //! dialog that previews them, and their application to the whole image or to a selection.
 
-use crate::{colors, filters, i18n::t, model::Crop};
+use crate::{
+    colors, filters,
+    i18n::t,
+    model::Crop,
+    selection::{self, Area},
+};
 use eframe::egui;
 use image::RgbaImage;
 
@@ -354,14 +359,23 @@ pub fn apply(source: &RgbaImage, effect: Effect) -> RgbaImage {
     }
 }
 
-/// The effect applied inside `region` only, or to the whole image without one.
-pub fn apply_in(source: &RgbaImage, effect: Effect, region: Option<Crop>) -> RgbaImage {
-    let Some(region) = region.filter(|r| r.w > 0 && r.h > 0) else {
+/// The effect applied to `area` only (inside the selection's shape, or outside it when
+/// inverted), or to the whole image without one.
+pub fn apply_in(source: &RgbaImage, effect: Effect, area: Option<Area>) -> RgbaImage {
+    let Some(area) = area.filter(|a| a.crop.w > 0 && a.crop.h > 0) else {
         return apply(source, effect);
     };
-    let inside = image::imageops::crop_imm(source, region.x, region.y, region.w, region.h).to_image();
+    if area.inverted {
+        return selection::blend(source, &apply(source, effect), area);
+    }
+    let c = area.crop;
+    let inside = image::imageops::crop_imm(source, c.x, c.y, c.w, c.h).to_image();
+    let mut edited = apply(&inside, effect);
+    if !area.is_plain_rectangle() {
+        edited = selection::blend(&inside, &edited, Area { crop: Crop { x: 0, y: 0, ..c }, ..area });
+    }
     let mut result = source.clone();
-    image::imageops::replace(&mut result, &apply(&inside, effect), i64::from(region.x), i64::from(region.y));
+    image::imageops::replace(&mut result, &edited, i64::from(c.x), i64::from(c.y));
     result
 }
 
@@ -556,6 +570,7 @@ fn texture(ctx: &egui::Context, name: &str, pixels: &RgbaImage) -> egui::Texture
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::selection::Shape;
     #[test]
     fn adjustments_preserve_alpha_and_neutral_values() {
         let source = RgbaImage::from_pixel(1, 1, image::Rgba([40, 120, 210, 71]));
@@ -638,11 +653,20 @@ mod tests {
     #[test]
     fn effects_stay_inside_the_selection() {
         let source = RgbaImage::from_pixel(4, 4, image::Rgba([10, 20, 30, 255]));
-        let region = Crop { x: 1, y: 1, w: 2, h: 2 };
-        let result = apply_in(&source, Effect::Negative, Some(region));
+        let area = Area { crop: Crop { x: 1, y: 1, w: 2, h: 2 }, shape: Shape::Rectangle, inverted: false };
+        let result = apply_in(&source, Effect::Negative, Some(area));
         assert_eq!(result.get_pixel(1, 2).0, [245, 235, 225, 255]);
         assert_eq!(result.get_pixel(0, 0), source.get_pixel(0, 0));
         assert_eq!(result.get_pixel(3, 3), source.get_pixel(3, 3));
+        let outside = apply_in(&source, Effect::Negative, Some(Area { inverted: true, ..area }));
+        assert_eq!(outside.get_pixel(1, 2), source.get_pixel(1, 2));
+        assert_eq!(outside.get_pixel(0, 0).0, [245, 235, 225, 255]);
+        let big = RgbaImage::from_pixel(10, 10, image::Rgba([10, 20, 30, 255]));
+        let ellipse =
+            Area { crop: Crop { x: 0, y: 0, w: 10, h: 10 }, shape: Shape::Ellipse, inverted: false };
+        let round = apply_in(&big, Effect::Negative, Some(ellipse));
+        assert_eq!(round.get_pixel(5, 5).0, [245, 235, 225, 255]);
+        assert_eq!(round.get_pixel(0, 0), big.get_pixel(0, 0));
     }
     #[test]
     fn every_kind_appears_once_in_the_catalog() {

@@ -4222,5 +4222,357 @@
     "de": "Gelbe Augen",
     "it": "Occhi gialli",
     "ja": "黄色の目"
+  },
+  "Auto crop borders": {
+    "pt": "Recortar bordas automaticamente",
+    "es": "Recortar bordes automáticamente",
+    "fr": "Rogner les bords automatiquement",
+    "de": "Ränder automatisch zuschneiden",
+    "it": "Ritaglia bordi automaticamente",
+    "ja": "余白を自動トリミング"
+  },
+  "Auto crop borders: show the selection only": {
+    "pt": "Recortar bordas automaticamente: só mostrar a seleção",
+    "es": "Recortar bordes automáticamente: solo mostrar la selección",
+    "fr": "Rogner les bords automatiquement : afficher seulement la sélection",
+    "de": "Ränder automatisch zuschneiden: nur Auswahl anzeigen",
+    "it": "Ritaglia bordi automaticamente: mostra solo la selezione",
+    "ja": "余白を自動トリミング：選択範囲の表示のみ"
+  },
+  "Center in the image": {
+    "pt": "Centralizar na imagem",
+    "es": "Centrar en la imagen",
+    "fr": "Centrer dans l’image",
+    "de": "Im Bild zentrieren",
+    "it": "Centra nell’immagine",
+    "ja": "画像の中央に配置"
+  },
+  "Clear display": {
+    "pt": "Limpar exibição",
+    "es": "Vaciar la vista",
+    "fr": "Vider l’affichage",
+    "de": "Anzeige leeren",
+    "it": "Svuota la vista",
+    "ja": "表示をクリア"
+  },
+  "Columns (vertical strip)": {
+    "pt": "Colunas (faixa vertical)",
+    "es": "Columnas (franja vertical)",
+    "fr": "Colonnes (bande verticale)",
+    "de": "Spalten (senkrechter Streifen)",
+    "it": "Colonne (striscia verticale)",
+    "ja": "列（縦の帯）"
+  },
+  "Create custom selection": {
+    "pt": "Criar seleção personalizada",
+    "es": "Crear selección personalizada",
+    "fr": "Créer une sélection personnalisée",
+    "de": "Benutzerdefinierte Auswahl erstellen",
+    "it": "Crea selezione personalizzata",
+    "ja": "カスタム選択範囲を作成"
+  },
+  "Crop to the visible area": {
+    "pt": "Recortar na área visível",
+    "es": "Recortar al área visible",
+    "fr": "Rogner à la zone visible",
+    "de": "Auf sichtbaren Bereich zuschneiden",
+    "it": "Ritaglia all’area visibile",
+    "ja": "表示中の範囲で切り抜く"
+  },
+  "Cut": {
+    "pt": "Cortar",
+    "es": "Cortar",
+    "fr": "Couper",
+    "de": "Ausschneiden",
+    "it": "Taglia",
+    "ja": "切り取り"
+  },
+  "Cut area outside selection": {
+    "pt": "Cortar área fora da seleção",
+    "es": "Cortar el área fuera de la selección",
+    "fr": "Couper la zone hors de la sélection",
+    "de": "Bereich außerhalb der Auswahl ausschneiden",
+    "it": "Taglia l’area fuori dalla selezione",
+    "ja": "選択範囲の外側を切り取り"
+  },
+  "Cut the selection": {
+    "pt": "Cortar a seleção",
+    "es": "Cortar la selección",
+    "fr": "Couper la sélection",
+    "de": "Auswahl ausschneiden",
+    "it": "Taglia la selezione",
+    "ja": "選択範囲を切り取り"
+  },
+  "Fixed grid over the image": {
+    "pt": "Grade fixa sobre a imagem",
+    "es": "Cuadrícula fija sobre la imagen",
+    "fr": "Grille fixe sur l’image",
+    "de": "Festes Raster über dem Bild",
+    "it": "Griglia fissa sull’immagine",
+    "ja": "画像上の固定グリッド"
+  },
+  "Insert a strip at the selection": {
+    "pt": "Inserir uma faixa na seleção",
+    "es": "Insertar una franja en la selección",
+    "fr": "Insérer une bande à la sélection",
+    "de": "Streifen an der Auswahl einfügen",
+    "it": "Inserisci una striscia alla selezione",
+    "ja": "選択範囲の位置に帯を挿入"
+  },
+  "Left (X)": {
+    "pt": "Esquerda (X)",
+    "es": "Izquierda (X)",
+    "fr": "Gauche (X)",
+    "de": "Links (X)",
+    "it": "Sinistra (X)",
+    "ja": "左（X）"
+  },
+  "Maximize and center selection": {
+    "pt": "Maximizar e centralizar a seleção",
+    "es": "Maximizar y centrar la selección",
+    "fr": "Agrandir et centrer la sélection",
+    "de": "Auswahl maximieren und zentrieren",
+    "it": "Ingrandisci e centra la selezione",
+    "ja": "選択範囲を最大化して中央に配置"
+  },
+  "No uniform border found.": {
+    "pt": "Nenhuma borda uniforme encontrada.",
+    "es": "No se encontró ningún borde uniforme.",
+    "fr": "Aucun bord uniforme trouvé.",
+    "de": "Kein einheitlicher Rand gefunden.",
+    "it": "Nessun bordo uniforme trovato.",
+    "ja": "均一な余白が見つかりません。"
+  },
+  "Paste beside the image": {
+    "pt": "Colar ao lado da imagem",
+    "es": "Pegar junto a la imagen",
+    "fr": "Coller à côté de l’image",
+    "de": "Neben dem Bild einfügen",
+    "it": "Incolla accanto all’immagine",
+    "ja": "画像の横に貼り付け"
+  },
+  "Paste into selection": {
+    "pt": "Colar na seleção",
+    "es": "Pegar en la selección",
+    "fr": "Coller dans la sélection",
+    "de": "In Auswahl einfügen",
+    "it": "Incolla nella selezione",
+    "ja": "選択範囲に貼り付け"
+  },
+  "Remove the selected strip": {
+    "pt": "Remover a faixa selecionada",
+    "es": "Quitar la franja seleccionada",
+    "fr": "Supprimer la bande sélectionnée",
+    "de": "Ausgewählten Streifen entfernen",
+    "it": "Rimuovi la striscia selezionata",
+    "ja": "選択した帯を削除"
+  },
+  "Restore last selection": {
+    "pt": "Restaurar a última seleção",
+    "es": "Restaurar la última selección",
+    "fr": "Restaurer la dernière sélection",
+    "de": "Letzte Auswahl wiederherstellen",
+    "it": "Ripristina l’ultima selezione",
+    "ja": "前回の選択範囲を復元"
+  },
+  "Rows (horizontal strip)": {
+    "pt": "Linhas (faixa horizontal)",
+    "es": "Filas (franja horizontal)",
+    "fr": "Lignes (bande horizontale)",
+    "de": "Zeilen (waagerechter Streifen)",
+    "it": "Righe (striscia orizzontale)",
+    "ja": "行（横の帯）"
+  },
+  "Save selection as": {
+    "pt": "Salvar seleção como",
+    "es": "Guardar selección como",
+    "fr": "Enregistrer la sélection sous",
+    "de": "Auswahl speichern unter",
+    "it": "Salva selezione come",
+    "ja": "選択範囲を名前を付けて保存"
+  },
+  "Select": {
+    "pt": "Selecionar",
+    "es": "Seleccionar",
+    "fr": "Sélectionner",
+    "de": "Auswählen",
+    "it": "Seleziona",
+    "ja": "選択"
+  },
+  "Selection grid": {
+    "pt": "Grade da seleção",
+    "es": "Cuadrícula de la selección",
+    "fr": "Grille de la sélection",
+    "de": "Auswahlraster",
+    "it": "Griglia della selezione",
+    "ja": "選択範囲のグリッド"
+  },
+  "Selection shape": {
+    "pt": "Forma da seleção",
+    "es": "Forma de la selección",
+    "fr": "Forme de la sélection",
+    "de": "Auswahlform",
+    "it": "Forma della selezione",
+    "ja": "選択範囲の形"
+  },
+  "Standard size": {
+    "pt": "Tamanho padrão",
+    "es": "Tamaño estándar",
+    "fr": "Format standard",
+    "de": "Standardgröße",
+    "it": "Formato standard",
+    "ja": "標準サイズ"
+  },
+  "Top (Y)": {
+    "pt": "Topo (Y)",
+    "es": "Arriba (Y)",
+    "fr": "Haut (Y)",
+    "de": "Oben (Y)",
+    "it": "Alto (Y)",
+    "ja": "上（Y）"
+  },
+  "Unit": {
+    "pt": "Unidade",
+    "es": "Unidad",
+    "fr": "Unité",
+    "de": "Einheit",
+    "it": "Unità",
+    "ja": "単位"
+  },
+  "Use inverted selection (effects act outside)": {
+    "pt": "Usar seleção invertida (efeitos atuam fora)",
+    "es": "Usar selección invertida (los efectos actúan fuera)",
+    "fr": "Utiliser la sélection inversée (les effets agissent à l’extérieur)",
+    "de": "Umgekehrte Auswahl verwenden (Effekte wirken außerhalb)",
+    "it": "Usa selezione invertita (gli effetti agiscono fuori)",
+    "ja": "選択範囲を反転（効果は外側に適用）"
+  },
+  "inches": {
+    "pt": "polegadas",
+    "es": "pulgadas",
+    "fr": "pouces",
+    "de": "Zoll",
+    "it": "pollici",
+    "ja": "インチ"
+  },
+  "pixels": {
+    "pt": "pixels",
+    "es": "píxeles",
+    "fr": "pixels",
+    "de": "Pixel",
+    "it": "pixel",
+    "ja": "ピクセル"
+  },
+  "None": {
+    "pt": "Nenhuma",
+    "es": "Ninguna",
+    "fr": "Aucune",
+    "de": "Keines",
+    "it": "Nessuna",
+    "ja": "なし"
+  },
+  "Thirds": {
+    "pt": "Terços",
+    "es": "Tercios",
+    "fr": "Tiers",
+    "de": "Drittel",
+    "it": "Terzi",
+    "ja": "三分割"
+  },
+  "Quarters": {
+    "pt": "Quartos",
+    "es": "Cuartos",
+    "fr": "Quarts",
+    "de": "Viertel",
+    "it": "Quarti",
+    "ja": "四分割"
+  },
+  "Golden section": {
+    "pt": "Seção áurea",
+    "es": "Sección áurea",
+    "fr": "Section d’or",
+    "de": "Goldener Schnitt",
+    "it": "Sezione aurea",
+    "ja": "黄金分割"
+  },
+  "Off": {
+    "pt": "Desativada",
+    "es": "Desactivada",
+    "fr": "Désactivée",
+    "de": "Aus",
+    "it": "Disattivata",
+    "ja": "オフ"
+  },
+  "Every 25 pixels": {
+    "pt": "A cada 25 pixels",
+    "es": "Cada 25 píxeles",
+    "fr": "Tous les 25 pixels",
+    "de": "Alle 25 Pixel",
+    "it": "Ogni 25 pixel",
+    "ja": "25 ピクセルごと"
+  },
+  "Every 50 pixels": {
+    "pt": "A cada 50 pixels",
+    "es": "Cada 50 píxeles",
+    "fr": "Tous les 50 pixels",
+    "de": "Alle 50 Pixel",
+    "it": "Ogni 50 pixel",
+    "ja": "50 ピクセルごと"
+  },
+  "Every 100 pixels": {
+    "pt": "A cada 100 pixels",
+    "es": "Cada 100 píxeles",
+    "fr": "Tous les 100 pixels",
+    "de": "Alle 100 Pixel",
+    "it": "Ogni 100 pixel",
+    "ja": "100 ピクセルごと"
+  },
+  "Every 200 pixels": {
+    "pt": "A cada 200 pixels",
+    "es": "Cada 200 píxeles",
+    "fr": "Tous les 200 pixels",
+    "de": "Alle 200 Pixel",
+    "it": "Ogni 200 pixel",
+    "ja": "200 ピクセルごと"
+  },
+  "On the left": {
+    "pt": "À esquerda",
+    "es": "A la izquierda",
+    "fr": "À gauche",
+    "de": "Links",
+    "it": "A sinistra",
+    "ja": "左側"
+  },
+  "On the right": {
+    "pt": "À direita",
+    "es": "A la derecha",
+    "fr": "À droite",
+    "de": "Rechts",
+    "it": "A destra",
+    "ja": "右側"
+  },
+  "Above": {
+    "pt": "Acima",
+    "es": "Arriba",
+    "fr": "Au-dessus",
+    "de": "Oben",
+    "it": "Sopra",
+    "ja": "上"
+  },
+  "Below": {
+    "pt": "Abaixo",
+    "es": "Abajo",
+    "fr": "En dessous",
+    "de": "Unten",
+    "it": "Sotto",
+    "ja": "下"
+  },
+  "Letter (8.5 × 11 in)": {
+    "pt": "Carta (8,5 × 11 pol.)",
+    "es": "Carta (8,5 × 11 in)",
+    "fr": "Lettre US (8,5 × 11 po)",
+    "de": "US Letter (8,5 × 11 Zoll)",
+    "it": "Lettera (8,5 × 11 in)",
+    "ja": "レター（8.5 × 11 インチ）"
   }
 }
