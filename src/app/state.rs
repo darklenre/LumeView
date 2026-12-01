@@ -101,6 +101,8 @@ pub(crate) struct Slideshow {
     pub(crate) paused: bool,
     pub(crate) last_advance: Instant,
     pub(crate) pause_down: bool,
+    /// When the current slide appeared, while it fades in.
+    pub(crate) faded_at: Option<Instant>,
 }
 
 /// Playback state of an animated image.
@@ -139,6 +141,8 @@ pub(crate) struct Background {
     pub(crate) saves: save_guard::SaveGuard,
     pub(crate) batch_progress: Option<(usize, usize)>,
     pub(crate) batch_cancel: Option<Arc<AtomicBool>>,
+    /// Set while the running batch is paused.
+    pub(crate) batch_pause: Option<Arc<AtomicBool>>,
     pub(crate) force_close: bool,
     /// Set to stop watching the folder for new images.
     pub(crate) watch: Option<Arc<AtomicBool>>,

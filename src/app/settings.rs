@@ -126,6 +126,15 @@ pub(crate) struct Settings {
     /// Give saved files the modification date of the original.
     #[serde(skip_serializing_if = "is_default")]
     pub(crate) keep_date: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_random: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_stop_at_end: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_fade: bool,
+    /// Text drawn on each slide, with `$` placeholders.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_text: String,
 }
 
 /// How many recent files each list keeps.
@@ -234,6 +243,10 @@ impl Default for Settings {
             keep_scroll: false,
             encoding: crate::backend::Encoding::default(),
             keep_date: false,
+            slide_random: false,
+            slide_stop_at_end: false,
+            slide_fade: false,
+            slide_text: String::new(),
         }
     }
 }

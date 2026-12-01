@@ -5,6 +5,7 @@ mod batch;
 mod canvas_size;
 mod compare;
 mod confirmations;
+mod contact_sheet;
 mod custom_selection;
 mod dependencies;
 mod effect;
@@ -25,11 +26,13 @@ mod save_as;
 mod save_original;
 mod search;
 mod settings;
+mod slideshow;
 mod watermark;
 
 pub(crate) use batch::Batch;
 pub(crate) use compare::Compare;
 pub(crate) use confirmations::{Delete, Unsaved};
+pub(crate) use contact_sheet::ContactSheet;
 pub(crate) use custom_selection::CustomSelection;
 pub(crate) use export_tiles::ExportTiles;
 pub(crate) use geometry::{Geometry, Operation as GeometryOperation};
@@ -43,6 +46,7 @@ pub(crate) use panorama::Panorama;
 pub(crate) use rename::Rename;
 pub(crate) use resize::Resize;
 pub(crate) use save_as::SaveAs;
+pub(crate) use slideshow::SlideshowDialog;
 pub(crate) use watermark::Watermark;
 
 use super::{ui::widgets::dialog_header, App};
@@ -85,7 +89,7 @@ pub(crate) enum Dialog {
     Dependencies,
     Settings,
     Search(String),
-    Batch(Batch),
+    Batch(Box<Batch>),
     CustomSelection(CustomSelection),
     Geometry(Box<Geometry>),
     NewImage(NewImage),
@@ -97,6 +101,8 @@ pub(crate) enum Dialog {
     Lossless(LosslessDialog),
     JpegText(Box<JpegText>),
     ExifDate(ExifDate),
+    Slideshow(SlideshowDialog),
+    ContactSheet(ContactSheet),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -141,6 +147,8 @@ impl Dialog {
             Dialog::Lossless(..) => "Lossless JPEG operations",
             Dialog::JpegText(..) => "Comment and IPTC",
             Dialog::ExifDate(..) => "EXIF date and time",
+            Dialog::Slideshow(..) => "Slideshow",
+            Dialog::ContactSheet(..) => "Contact sheet",
         }
     }
 
@@ -253,6 +261,8 @@ impl App {
                             | Dialog::Lossless(..)
                             | Dialog::JpegText(..)
                             | Dialog::ExifDate(..)
+                            | Dialog::Slideshow(..)
+                            | Dialog::ContactSheet(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -323,6 +333,8 @@ fn show_content(
         Dialog::Lossless(state) => jpeg_tools::show_lossless(app, ui, state),
         Dialog::JpegText(state) => jpeg_tools::show_text(app, ui, state),
         Dialog::ExifDate(state) => jpeg_tools::show_date(app, ui, state),
+        Dialog::Slideshow(state) => slideshow::show(app, ui, state),
+        Dialog::ContactSheet(state) => contact_sheet::show(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

@@ -245,6 +245,7 @@ impl App {
     fn on_batch_done(&mut self, errors: Vec<(PathBuf, Error)>) {
         self.background.busy = false;
         self.background.batch_progress = None;
+        self.background.batch_pause = None;
         let cancelled =
             self.background.batch_cancel.take().map(|c| c.load(Ordering::Relaxed)).unwrap_or(false);
         if errors.is_empty() {

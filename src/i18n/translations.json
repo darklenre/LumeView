@@ -6118,5 +6118,429 @@
     "de": "Land",
     "it": "Paese",
     "ja": "国"
+  },
+  "$N original name, # digits of the counter (### = 001), $E date taken, $D today.": {
+    "pt": "$N nome original, # dígitos do contador (### = 001), $E data da foto, $D hoje.",
+    "es": "$N nombre original, # dígitos del contador (### = 001), $E fecha de la foto, $D hoy.",
+    "fr": "$N nom d’origine, # chiffres du compteur (### = 001), $E date de prise de vue, $D aujourd’hui.",
+    "de": "$N ursprünglicher Name, # Ziffern des Zählers (### = 001), $E Aufnahmedatum, $D heute.",
+    "it": "$N nome originale, # cifre del contatore (### = 001), $E data di scatto, $D oggi.",
+    "ja": "$N 元の名前、# カウンターの桁（### = 001）、$E 撮影日、$D 今日。"
+  },
+  "Add a folder": {
+    "pt": "Adicionar uma pasta",
+    "es": "Añadir una carpeta",
+    "fr": "Ajouter un dossier",
+    "de": "Ordner hinzufügen",
+    "it": "Aggiungi una cartella",
+    "ja": "フォルダーを追加"
+  },
+  "Also enlarge smaller images": {
+    "pt": "Ampliar também as imagens menores",
+    "es": "Ampliar también las imágenes más pequeñas",
+    "fr": "Agrandir aussi les images plus petites",
+    "de": "Auch kleinere Bilder vergrößern",
+    "it": "Ingrandisci anche le immagini più piccole",
+    "ja": "小さい画像も拡大する"
+  },
+  "Border / frame (as last set in the Transform dialog)": {
+    "pt": "Borda / moldura (como definida por último em Transformar)",
+    "es": "Borde / marco (como se definió por última vez en Transformar)",
+    "fr": "Bordure / cadre (tels que réglés en dernier dans Transformer)",
+    "de": "Rand / Rahmen (wie zuletzt im Dialog „Transformieren“ eingestellt)",
+    "it": "Bordo / cornice (come impostati l’ultima volta in Trasforma)",
+    "ja": "縁取り / フレーム（変形ダイアログの最後の設定）"
+  },
+  "Chosen images": {
+    "pt": "Imagens escolhidas",
+    "es": "Imágenes elegidas",
+    "fr": "Images choisies",
+    "de": "Ausgewählte Bilder",
+    "it": "Immagini scelte",
+    "ja": "選んだ画像"
+  },
+  "Color corrections (as last set in the Effects dialog)": {
+    "pt": "Correções de cor (como definidas por último em Efeitos)",
+    "es": "Correcciones de color (como se definieron por última vez en Efectos)",
+    "fr": "Corrections des couleurs (telles que réglées en dernier dans Effets)",
+    "de": "Farbkorrekturen (wie zuletzt im Dialog „Effekte“ eingestellt)",
+    "it": "Correzioni colore (come impostate l’ultima volta in Effetti)",
+    "ja": "色補正（効果ダイアログの最後の設定）"
+  },
+  "Contact sheet": {
+    "pt": "Folha de contatos",
+    "es": "Hoja de contactos",
+    "fr": "Planche contact",
+    "de": "Kontaktbogen",
+    "it": "Foglio provini",
+    "ja": "コンタクトシート"
+  },
+  "Could not encode the video. Is ffmpeg installed?": {
+    "pt": "Não foi possível codificar o vídeo. O ffmpeg está instalado?",
+    "es": "No se pudo codificar el vídeo. ¿Está instalado ffmpeg?",
+    "fr": "Impossible d’encoder la vidéo. ffmpeg est-il installé ?",
+    "de": "Das Video konnte nicht kodiert werden. Ist ffmpeg installiert?",
+    "it": "Impossibile codificare il video. ffmpeg è installato?",
+    "ja": "動画をエンコードできませんでした。ffmpeg はインストールされていますか？"
+  },
+  "Edits applied to every image": {
+    "pt": "Edições aplicadas a cada imagem",
+    "es": "Ediciones aplicadas a cada imagen",
+    "fr": "Modifications appliquées à chaque image",
+    "de": "Bearbeitungen für jedes Bild",
+    "it": "Modifiche applicate a ogni immagine",
+    "ja": "すべての画像に適用する編集"
+  },
+  "Fade between images": {
+    "pt": "Esmaecer entre imagens",
+    "es": "Fundido entre imágenes",
+    "fr": "Fondu entre les images",
+    "de": "Überblenden zwischen Bildern",
+    "it": "Dissolvenza tra le immagini",
+    "ja": "画像間をフェード"
+  },
+  "File names under the thumbnails": {
+    "pt": "Nomes dos arquivos sob as miniaturas",
+    "es": "Nombres de archivo bajo las miniaturas",
+    "fr": "Noms de fichier sous les vignettes",
+    "de": "Dateinamen unter den Miniaturen",
+    "it": "Nomi dei file sotto le miniature",
+    "ja": "サムネイルの下にファイル名"
+  },
+  "Gallery": {
+    "pt": "Galeria",
+    "es": "Galería",
+    "fr": "Galerie",
+    "de": "Galerie",
+    "it": "Galleria",
+    "ja": "ギャラリー"
+  },
+  "Gallery title": {
+    "pt": "Título da galeria",
+    "es": "Título de la galería",
+    "fr": "Titre de la galerie",
+    "de": "Titel der Galerie",
+    "it": "Titolo della galleria",
+    "ja": "ギャラリーのタイトル"
+  },
+  "Images of the current folder": {
+    "pt": "Imagens da pasta atual",
+    "es": "Imágenes de la carpeta actual",
+    "fr": "Images du dossier actuel",
+    "de": "Bilder des aktuellen Ordners",
+    "it": "Immagini della cartella corrente",
+    "ja": "現在のフォルダーの画像"
+  },
+  "Images processed at once": {
+    "pt": "Imagens processadas ao mesmo tempo",
+    "es": "Imágenes procesadas a la vez",
+    "fr": "Images traitées en même temps",
+    "de": "Gleichzeitig verarbeitete Bilder",
+    "it": "Immagini elaborate in parallelo",
+    "ja": "同時に処理する画像数"
+  },
+  "Invalid size.": {
+    "pt": "Tamanho inválido.",
+    "es": "Tamaño no válido.",
+    "fr": "Taille non valide.",
+    "de": "Ungültige Größe.",
+    "it": "Dimensione non valida.",
+    "ja": "無効なサイズです。"
+  },
+  "Landscape": {
+    "pt": "Paisagem",
+    "es": "Horizontal",
+    "fr": "Paysage",
+    "de": "Querformat",
+    "it": "Orizzontale",
+    "ja": "横向き"
+  },
+  "Load list": {
+    "pt": "Carregar lista",
+    "es": "Cargar lista",
+    "fr": "Charger une liste",
+    "de": "Liste laden",
+    "it": "Carica elenco",
+    "ja": "リストを読み込み"
+  },
+  "Long side": {
+    "pt": "Lado maior",
+    "es": "Lado largo",
+    "fr": "Grand côté",
+    "de": "Lange Seite",
+    "it": "Lato lungo",
+    "ja": "長辺"
+  },
+  "Megapixels": {
+    "pt": "Megapixels",
+    "es": "Megapíxeles",
+    "fr": "Mégapixels",
+    "de": "Megapixel",
+    "it": "Megapixel",
+    "ja": "メガピクセル"
+  },
+  "Move the originals to the recycle bin afterwards": {
+    "pt": "Mover depois os originais para a lixeira",
+    "es": "Mover después los originales a la papelera",
+    "fr": "Mettre ensuite les originaux à la corbeille",
+    "de": "Originale danach in den Papierkorb verschieben",
+    "it": "Sposta poi gli originali nel cestino",
+    "ja": "処理後に元のファイルをごみ箱へ移動"
+  },
+  "Page": {
+    "pt": "Página",
+    "es": "Página",
+    "fr": "Page",
+    "de": "Seite",
+    "it": "Pagina",
+    "ja": "用紙"
+  },
+  "Pattern": {
+    "pt": "Padrão",
+    "es": "Patrón",
+    "fr": "Modèle",
+    "de": "Muster",
+    "it": "Modello",
+    "ja": "パターン"
+  },
+  "Pause the batch": {
+    "pt": "Pausar o lote",
+    "es": "Pausar el lote",
+    "fr": "Mettre le lot en pause",
+    "de": "Stapel anhalten",
+    "it": "Metti in pausa la conversione",
+    "ja": "一括処理を一時停止"
+  },
+  "Random order": {
+    "pt": "Ordem aleatória",
+    "es": "Orden aleatorio",
+    "fr": "Ordre aléatoire",
+    "de": "Zufällige Reihenfolge",
+    "it": "Ordine casuale",
+    "ja": "ランダムな順序"
+  },
+  "Replace existing files": {
+    "pt": "Substituir arquivos existentes",
+    "es": "Reemplazar archivos existentes",
+    "fr": "Remplacer les fichiers existants",
+    "de": "Vorhandene Dateien ersetzen",
+    "it": "Sostituisci i file esistenti",
+    "ja": "既存のファイルを置き換える"
+  },
+  "Resolution": {
+    "pt": "Resolução",
+    "es": "Resolución",
+    "fr": "Résolution",
+    "de": "Auflösung",
+    "it": "Risoluzione",
+    "ja": "解像度"
+  },
+  "Resume the batch": {
+    "pt": "Retomar o lote",
+    "es": "Reanudar el lote",
+    "fr": "Reprendre le lot",
+    "de": "Stapel fortsetzen",
+    "it": "Riprendi la conversione",
+    "ja": "一括処理を再開"
+  },
+  "Rotate": {
+    "pt": "Girar",
+    "es": "Girar",
+    "fr": "Pivoter",
+    "de": "Drehen",
+    "it": "Ruota",
+    "ja": "回転"
+  },
+  "Save as HTML gallery": {
+    "pt": "Salvar como galeria HTML",
+    "es": "Guardar como galería HTML",
+    "fr": "Enregistrer comme galerie HTML",
+    "de": "Als HTML-Galerie speichern",
+    "it": "Salva come galleria HTML",
+    "ja": "HTML ギャラリーとして保存"
+  },
+  "Save as video (MP4)": {
+    "pt": "Salvar como vídeo (MP4)",
+    "es": "Guardar como vídeo (MP4)",
+    "fr": "Enregistrer en vidéo (MP4)",
+    "de": "Als Video speichern (MP4)",
+    "it": "Salva come video (MP4)",
+    "ja": "動画として保存（MP4）"
+  },
+  "Save beside each source image": {
+    "pt": "Salvar ao lado de cada imagem de origem",
+    "es": "Guardar junto a cada imagen de origen",
+    "fr": "Enregistrer à côté de chaque image source",
+    "de": "Neben jedem Quellbild speichern",
+    "it": "Salva accanto a ogni immagine di origine",
+    "ja": "元画像と同じ場所に保存"
+  },
+  "Save list": {
+    "pt": "Salvar lista",
+    "es": "Guardar lista",
+    "fr": "Enregistrer la liste",
+    "de": "Liste speichern",
+    "it": "Salva elenco",
+    "ja": "リストを保存"
+  },
+  "Short side": {
+    "pt": "Lado menor",
+    "es": "Lado corto",
+    "fr": "Petit côté",
+    "de": "Kurze Seite",
+    "it": "Lato corto",
+    "ja": "短辺"
+  },
+  "Slideshow ended.": {
+    "pt": "Apresentação terminada.",
+    "es": "Presentación terminada.",
+    "fr": "Diaporama terminé.",
+    "de": "Diashow beendet.",
+    "it": "Presentazione terminata.",
+    "ja": "スライドショーが終了しました。"
+  },
+  "Slideshow options and exports": {
+    "pt": "Opções e exportações da apresentação",
+    "es": "Opciones y exportaciones de la presentación",
+    "fr": "Options et exports du diaporama",
+    "de": "Diashow-Optionen und Exporte",
+    "it": "Opzioni ed esportazioni della presentazione",
+    "ja": "スライドショーの設定と書き出し"
+  },
+  "Sort by name": {
+    "pt": "Ordenar por nome",
+    "es": "Ordenar por nombre",
+    "fr": "Trier par nom",
+    "de": "Nach Name sortieren",
+    "it": "Ordina per nome",
+    "ja": "名前で並べ替え"
+  },
+  "Step": {
+    "pt": "Incremento",
+    "es": "Incremento",
+    "fr": "Pas",
+    "de": "Schritt",
+    "it": "Incremento",
+    "ja": "増分"
+  },
+  "Stop after the last image": {
+    "pt": "Parar após a última imagem",
+    "es": "Detener tras la última imagen",
+    "fr": "Arrêter après la dernière image",
+    "de": "Nach dem letzten Bild anhalten",
+    "it": "Fermati dopo l’ultima immagine",
+    "ja": "最後の画像で停止"
+  },
+  "Test the names": {
+    "pt": "Testar os nomes",
+    "es": "Probar los nombres",
+    "fr": "Tester les noms",
+    "de": "Namen testen",
+    "it": "Prova i nomi",
+    "ja": "名前を確認"
+  },
+  "Text in the corner": {
+    "pt": "Texto no canto",
+    "es": "Texto en la esquina",
+    "fr": "Texte dans le coin",
+    "de": "Text in der Ecke",
+    "it": "Testo nell’angolo",
+    "ja": "隅のテキスト"
+  },
+  "Text on each image": {
+    "pt": "Texto em cada imagem",
+    "es": "Texto en cada imagen",
+    "fr": "Texte sur chaque image",
+    "de": "Text auf jedem Bild",
+    "it": "Testo su ogni immagine",
+    "ja": "各画像に表示するテキスト"
+  },
+  "The format options are those last chosen in the Save dialog.": {
+    "pt": "As opções do formato são as últimas escolhidas na caixa Salvar.",
+    "es": "Las opciones del formato son las últimas elegidas en Guardar.",
+    "fr": "Les options du format sont les dernières choisies dans Enregistrer.",
+    "de": "Es gelten die zuletzt im Speichern-Dialog gewählten Formatoptionen.",
+    "it": "Le opzioni del formato sono quelle scelte l’ultima volta in Salva.",
+    "ja": "形式のオプションは保存ダイアログで最後に選んだものです。"
+  },
+  "Time per image": {
+    "pt": "Tempo por imagem",
+    "es": "Tiempo por imagen",
+    "fr": "Durée par image",
+    "de": "Zeit pro Bild",
+    "it": "Tempo per immagine",
+    "ja": "1 枚あたりの時間"
+  },
+  "Use the current folder": {
+    "pt": "Usar a pasta atual",
+    "es": "Usar la carpeta actual",
+    "fr": "Utiliser le dossier actuel",
+    "de": "Aktuellen Ordner verwenden",
+    "it": "Usa la cartella corrente",
+    "ja": "現在のフォルダーを使う"
+  },
+  "Video": {
+    "pt": "Vídeo",
+    "es": "Vídeo",
+    "fr": "Vidéo",
+    "de": "Video",
+    "it": "Video",
+    "ja": "動画"
+  },
+  "Watermark image": {
+    "pt": "Imagem de marca d’água",
+    "es": "Imagen de marca de agua",
+    "fr": "Image en filigrane",
+    "de": "Wasserzeichenbild",
+    "it": "Immagine filigrana",
+    "ja": "透かし画像"
+  },
+  "While it runs: + and − change the time per image.": {
+    "pt": "Durante a apresentação: + e − mudam o tempo por imagem.",
+    "es": "Mientras se reproduce: + y − cambian el tiempo por imagen.",
+    "fr": "Pendant le diaporama : + et − changent la durée par image.",
+    "de": "Während der Wiedergabe: + und − ändern die Zeit pro Bild.",
+    "it": "Durante la presentazione: + e − cambiano il tempo per immagine.",
+    "ja": "再生中は + と − で 1 枚あたりの時間を変更できます。"
+  },
+  "With subfolders": {
+    "pt": "Com subpastas",
+    "es": "Con subcarpetas",
+    "fr": "Avec les sous-dossiers",
+    "de": "Mit Unterordnern",
+    "it": "Con le sottocartelle",
+    "ja": "サブフォルダーも含める"
+  },
+  "Write JPEG": {
+    "pt": "Gravar JPEG",
+    "es": "Escribir JPEG",
+    "fr": "Écrire le JPEG",
+    "de": "JPEG schreiben",
+    "it": "Scrittura JPEG",
+    "ja": "JPEG の書き込み"
+  },
+  "pages:": {
+    "pt": "páginas:",
+    "es": "páginas:",
+    "fr": "pages :",
+    "de": "Seiten:",
+    "it": "pagine:",
+    "ja": "ページ数："
+  },
+  "paused": {
+    "pt": "em pausa",
+    "es": "en pausa",
+    "fr": "en pause",
+    "de": "angehalten",
+    "it": "in pausa",
+    "ja": "一時停止中"
+  },
+  "with": {
+    "pt": "por",
+    "es": "por",
+    "fr": "par",
+    "de": "durch",
+    "it": "con",
+    "ja": "→"
   }
 }

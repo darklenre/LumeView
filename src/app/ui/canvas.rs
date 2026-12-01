@@ -49,6 +49,7 @@ impl App {
                 if self.chrome.fullscreen && self.settings.show_art_title {
                     self.fullscreen_title(ui, rect);
                 }
+                self.slide_extras(ui, rect);
                 self.zoom_notice(ctx);
                 self.progress_text(ui, rect);
             });
@@ -658,6 +659,41 @@ impl App {
             }
         }
     }
+    /// During a slideshow: the fade-in of a new slide and the slide text.
+    fn slide_extras(&mut self, ui: &egui::Ui, rect: Rect) {
+        if !self.slideshow.active {
+            return;
+        }
+        const FADE: Duration = Duration::from_millis(450);
+        if let Some(start) = self.slideshow.faded_at {
+            let elapsed = start.elapsed();
+            if elapsed >= FADE || self.document.loading.is_some() {
+                if self.document.loading.is_none() {
+                    self.slideshow.faded_at = None;
+                }
+            } else {
+                let [r, g, b] = self.settings.screen_color;
+                let alpha = (255.0 * (1.0 - elapsed.as_secs_f32() / FADE.as_secs_f32())) as u8;
+                ui.painter().rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(r, g, b, alpha));
+                ui.ctx().request_repaint();
+            }
+        }
+        if !self.settings.slide_text.trim().is_empty() && self.document.image.is_some() {
+            let text = crate::text_style::expand(&self.settings.slide_text, &self.text_placeholders());
+            let pos = rect.left_bottom() + Vec2::new(16.0, -40.0);
+            let font = egui::FontId::proportional(20.0);
+            for offset in [Vec2::new(1.5, 1.5), Vec2::new(-1.0, -1.0)] {
+                ui.painter().text(
+                    pos + offset,
+                    egui::Align2::LEFT_BOTTOM,
+                    &text,
+                    font.clone(),
+                    Color32::from_black_alpha(200),
+                );
+            }
+            ui.painter().text(pos, egui::Align2::LEFT_BOTTOM, text, font, Color32::WHITE);
+        }
+    }
     /// The progress text while busy or loading, otherwise the latest notice.
     fn progress_text(&self, ui: &egui::Ui, rect: Rect) {
         if self.background.busy
@@ -668,11 +704,17 @@ impl App {
                 .map(|(_, t)| t.elapsed() > Duration::from_millis(250))
                 .unwrap_or(false)
         {
+            let paused = self
+                .background
+                .batch_pause
+                .as_ref()
+                .is_some_and(|p| p.load(std::sync::atomic::Ordering::Relaxed));
             let text = self
                 .background
                 .batch_progress
                 .map(|(n, t)| format!("Converting {n}/{t}"))
                 .unwrap_or_else(|| "Processing".into());
+            let text = if paused { format!("{} · {}", i18n::t(&text), i18n::t("paused")) } else { text };
             ui.painter().text(
                 rect.left_bottom() + Vec2::new(12.0, -12.0),
                 egui::Align2::LEFT_BOTTOM,

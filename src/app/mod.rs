@@ -151,12 +151,14 @@ impl App {
                 batch_cancel: None,
                 force_close: false,
                 watch: None,
+                batch_pause: None,
             },
             slideshow: Slideshow {
                 active: false,
                 paused: false,
                 last_advance: Instant::now(),
                 pause_down: false,
+                faded_at: None,
             },
             loader: loader::Loader::new(cc.egui_ctx.clone(), preload),
             last_navigation: Instant::now(),
@@ -388,7 +390,24 @@ impl App {
     /// Advances the slideshow, wrapping around at the end of the folder.
     fn advance_slideshow(&mut self) {
         if self.next_slide_in() == Some(Duration::ZERO) {
-            if self.document.index + 1 >= self.document.files.len() {
+            if self.settings.slide_random && self.document.files.len() > 1 {
+                // Any other image of the list, never the one shown.
+                let len = self.document.files.len();
+                let seed = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .subsec_nanos() as usize;
+                let mut next = seed % (len - 1);
+                if next >= self.document.index {
+                    next += 1;
+                }
+                self.navigate(next as isize - self.document.index as isize);
+            } else if self.document.index + 1 >= self.document.files.len() {
+                if self.settings.slide_stop_at_end {
+                    self.slideshow.active = false;
+                    self.toast("Slideshow ended.");
+                    return;
+                }
                 self.document.index = 0;
                 if let Some(p) = self.document.files.first().cloned() {
                     self.request_load(p);
@@ -397,6 +416,9 @@ impl App {
                 self.navigate(1);
             }
             self.slideshow.last_advance = Instant::now();
+            if self.settings.slide_fade {
+                self.slideshow.faded_at = Some(Instant::now());
+            }
         }
     }
     /// Time left before the slideshow advances; `None` while it is stopped, paused or waiting

@@ -10,27 +10,6 @@ use std::{
 
 pub use crate::error::{Error, Result};
 
-pub fn batch_resize(pixels: &RgbaImage, width: u32, height: u32, proportional: bool) -> Result<RgbaImage> {
-    if width == 0
-        || height == 0
-        || width > 30000
-        || height > 30000
-        || u64::from(width) * u64::from(height) > 100_000_000
-    {
-        return Err(Error::Message("Limit in this version: 100 megapixels."));
-    }
-    let (w, h) = if proportional {
-        let ratio = (width as f64 / pixels.width() as f64).min(height as f64 / pixels.height() as f64);
-        (
-            ((pixels.width() as f64 * ratio).round() as u32).clamp(1, width),
-            ((pixels.height() as f64 * ratio).round() as u32).clamp(1, height),
-        )
-    } else {
-        (width, height)
-    };
-    Ok(image::imageops::resize(pixels, w, h, image::imageops::FilterType::Lanczos3))
-}
-
 pub fn tool(name: &str) -> PathBuf {
     let env_name = format!("LUMEVIEW_{}", name.to_uppercase());
     if let Some(path) = std::env::var_os(env_name) {
@@ -425,6 +404,10 @@ pub fn export(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8) -> R
 pub fn export_new(pixels: &RgbaImage, dest: &Path, format: Format, quality: u8) -> Result<()> {
     export_impl(pixels, dest, format, &Encoding::with_quality(quality), false)
 }
+/// Saves `pixels` to a new file `dest`, never replacing one, with every option of `encoding`.
+pub fn export_new_with(pixels: &RgbaImage, dest: &Path, format: Format, encoding: &Encoding) -> Result<()> {
+    export_impl(pixels, dest, format, encoding, false)
+}
 /// Saves `pixels` to `dest`, replacing it, with every option of `encoding`.
 pub fn export_with(pixels: &RgbaImage, dest: &Path, format: Format, encoding: &Encoding) -> Result<()> {
     export_impl(pixels, dest, format, encoding, true)
@@ -724,16 +707,6 @@ mod tests {
         gzip.write_all(svg).unwrap();
         gzip.finish().unwrap();
         assert_eq!(load(&compressed).unwrap().pixels.dimensions(), (24, 16));
-    }
-    #[test]
-    fn batch_resize_preserves_source_and_fits_bounds() {
-        let source = RgbaImage::from_pixel(400, 200, image::Rgba([40, 60, 80, 100]));
-        let before = source.clone();
-        assert_eq!(batch_resize(&source, 100, 100, true).unwrap().dimensions(), (100, 50));
-        assert_eq!(batch_resize(&source, 100, 100, false).unwrap().dimensions(), (100, 100));
-        assert_eq!(source, before);
-        assert!(batch_resize(&source, 0, 100, true).is_err());
-        assert!(batch_resize(&source, 30000, 30000, false).is_err());
     }
     #[test]
     fn lossless_rotation_preserves_source_and_rejects_imperfect_edges() {

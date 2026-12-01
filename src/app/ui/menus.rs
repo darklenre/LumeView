@@ -249,25 +249,15 @@ impl App {
                 }
             }
         });
+        if let Some(pause) = self.background.batch_pause.clone() {
+            let paused = pause.load(std::sync::atomic::Ordering::Relaxed);
+            if item(ui, if paused { "Resume the batch" } else { "Pause the batch" }, "") {
+                pause.store(!paused, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
         if item(ui, "Batch conversion", "") {
-            self.feedback.dialog = Some(Dialog::Batch(Batch {
-                files: vec![],
-                dest: self.document.path.as_ref().and_then(|p| p.parent()).unwrap_or(Path::new(".")).into(),
-                format: Format::Webp,
-                quality: 80,
-                resize: false,
-                width: "1920".into(),
-                height: "1080".into(),
-                proportional: true,
-                percentage: false,
-                percent: "50".into(),
-                rename: false,
-                name: "image_".into(),
-                digits: "3".into(),
-                start: "1".into(),
-                convert: true,
-                preserve_ai: false,
-            }));
+            let dest = self.document.path.as_ref().and_then(|p| p.parent()).unwrap_or(Path::new(".")).into();
+            self.feedback.dialog = Some(Dialog::Batch(Box::new(Batch::new(dest))));
         }
         ui.separator();
         if item(ui, "Move file", &shortcuts::label(Action::MoveFile)) {
@@ -757,6 +747,9 @@ impl App {
         ) {
             self.slideshow.active = !self.slideshow.active;
             self.slideshow.last_advance = Instant::now();
+        }
+        if item(ui, "Slideshow options and exports", "") {
+            self.feedback.dialog = Some(Dialog::Slideshow(Default::default()));
         }
         if self.slideshow.active
             && item(

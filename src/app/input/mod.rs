@@ -337,6 +337,15 @@ impl App {
             Action::ExportJxl => self.export_dialog(Format::Jxl),
             Action::Trash => self.confirm_delete(false),
             Action::DeletePermanently => self.confirm_delete(true),
+            Action::ZoomIn | Action::ZoomOut if self.slideshow.active => {
+                let step = if action == Action::ZoomIn { -0.5 } else { 0.5 };
+                self.settings.slide_seconds = (self.settings.slide_seconds + step).clamp(0.5, 60.0);
+                self.toast(format!(
+                    "{}: {:.1} s",
+                    crate::i18n::t("Time per image"),
+                    self.settings.slide_seconds
+                ));
+            }
             Action::ZoomIn => self.zoom_by(1.25),
             Action::ZoomOut => self.zoom_by(0.8),
             Action::ScrollPage(direction, m) => self.page_scroll(direction, m, false),
@@ -401,7 +410,7 @@ impl App {
             }
         }
     }
-    fn random_image(&mut self) {
+    pub(crate) fn random_image(&mut self) {
         if !self.document.files.is_empty() {
             let n = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

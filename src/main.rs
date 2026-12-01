@@ -38,6 +38,7 @@ mod save_dialog;
 mod save_guard;
 mod save_metadata;
 mod selection;
+mod sheets;
 mod shortcuts;
 mod text_layer;
 mod text_style;

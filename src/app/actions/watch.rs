@@ -157,6 +157,30 @@ impl App {
             self.document.files.len()
         ));
     }
+    /// Starts the slideshow over `files`, or over the current folder without them.
+    pub(crate) fn start_slideshow(&mut self, files: Option<Vec<PathBuf>>) {
+        if let Some(files) = files.filter(|f| !f.is_empty()) {
+            if self.confirm_abandon(crate::app::dialogs::PendingAction::Navigate(0)) {
+                return;
+            }
+            self.document.book = None;
+            self.document.files = files;
+            self.document.index = 0;
+            self.request_load(self.document.files[0].clone());
+        }
+        self.slideshow.active = true;
+        self.slideshow.paused = false;
+        self.slideshow.last_advance = std::time::Instant::now();
+    }
+    /// Runs `work`, which writes files, in the background and reports it like an export.
+    pub(crate) fn run_export(&mut self, work: impl FnOnce() -> crate::error::Result<()> + Send + 'static) {
+        if self.background.busy {
+            return;
+        }
+        self.background.busy = true;
+        self.background.saves.begin();
+        self.background.jobs.spawn(move || Message::Export(work()));
+    }
     /// Resizes the window so that the image fits at its original size, within the screen.
     pub(crate) fn fit_window_to_image(&mut self, ctx: &egui::Context) {
         if self.document.image.is_none() || self.chrome.fullscreen {
