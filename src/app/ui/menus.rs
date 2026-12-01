@@ -172,6 +172,29 @@ impl App {
                 }));
             }
         }
+        ui.menu_button(t("Multipage documents"), |ui| {
+            let multipage = self.multipage();
+            ui.add_enabled_ui(multipage, |ui| {
+                if item(ui, "Next page", &shortcuts::label(Action::NextImage)) {
+                    self.step_page(1);
+                }
+                if item(ui, "Previous page", &shortcuts::label(Action::PreviousImage)) {
+                    self.step_page(-1);
+                }
+                if item(ui, "Extract all pages", "") {
+                    self.extract_pages();
+                }
+            });
+            if item(ui, "Create multipage document", "") {
+                self.feedback.dialog =
+                    Some(Dialog::Multipage(crate::app::dialogs::Multipage::new(self.document.path.clone())));
+            }
+            ui.add_enabled_ui(self.document.image.is_some(), |ui| {
+                if item(ui, "Append the image to a TIFF or PDF", "") {
+                    self.append_to_document();
+                }
+            });
+        });
         ui.separator();
         ui.menu_button(t("Export"), |ui| {
             for (format, label, action) in [
@@ -461,6 +484,16 @@ impl App {
             }
         });
         ui.menu_button(t("Effects"), |ui| self.effects_menu(ui));
+        ui.add_enabled_ui(self.document.image.is_some() && !self.background.busy, |ui| {
+            if item(ui, "Palette", "") {
+                if let Some(image) = &self.document.image {
+                    match crate::app::dialogs::Palette::new(image) {
+                        Some(palette) => self.feedback.dialog = Some(Dialog::Palette(palette)),
+                        None => self.toast("The image has more than 256 colors: reduce its colors first."),
+                    }
+                }
+            }
+        });
         if item(ui, "Resize", &shortcuts::label(Action::Resize)) {
             let (w, h) = self.dimensions();
             self.feedback.dialog = Some(Dialog::Resize(Resize::new((w, h))));

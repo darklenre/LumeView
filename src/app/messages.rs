@@ -35,6 +35,10 @@ pub(crate) enum Message {
     /// The batch ended; each file that failed, with its error.
     BatchDone(Vec<(PathBuf, Error)>),
     BatchRenamed(PathBuf, PathBuf),
+    /// The page count of a multipage document.
+    Pages(PathBuf, error::Result<usize>),
+    /// A page of the open multipage document, decoded.
+    Page(PathBuf, usize, error::Result<Loaded>),
     /// A new image appeared in the watched folder.
     Watched(PathBuf),
     /// Watching the folder stopped.
@@ -98,6 +102,13 @@ impl App {
             Message::BatchDone(errors) => self.on_batch_done(errors),
             Message::Printed(result) => self.on_printed(result),
             Message::Watched(path) => self.on_watched(path),
+            Message::Pages(path, Ok(pages)) => {
+                if self.document.path.as_ref() == Some(&path) {
+                    self.document.pages = pages;
+                }
+            }
+            Message::Pages(_, Err(_)) => {}
+            Message::Page(path, page, result) => self.on_page(ctx, path, page, result),
             Message::WatchEnded => {}
         }
     }

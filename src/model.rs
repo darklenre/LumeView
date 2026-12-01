@@ -233,7 +233,7 @@ pub fn scale(mode: Fit, image: (u32, u32), view: (f32, f32), zoom: f32) -> (f32,
 pub const EXTRA_EXTENSIONS: &[&str] = &[
     "psd", "psb", "xcf", "tga", "dds", "exr", "hdr", "jp2", "j2k", "qoi", "pcx", "pict", "pct", "pbm", "pgm",
     "ppm", "pnm", "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "raf", "orf", "rw2", "srw", "pef", "wmf",
-    "emf",
+    "emf", "pdf", "eps", "ps", "ai", "dcx",
 ];
 
 pub fn supported(path: &Path) -> bool {
@@ -385,6 +385,36 @@ pub fn sort_files(files: &mut [PathBuf], sort: Sort) {
     }
 }
 
+/// Extensions of files that describe an image beside it, such as photo.xmp or photo.jpg.xmp.
+const SIDECARS: &[&str] = &["xmp", "aae", "json", "txt"];
+
+/// The existing sidecar files of `old` and the names they take when the image becomes `new`.
+/// Both `photo.xmp` and `photo.jpg.xmp` are recognised; a sidecar whose new name is taken is left.
+pub fn sidecar_renames(old: &Path, new: &Path) -> Vec<(PathBuf, PathBuf)> {
+    let mut renames = Vec::new();
+    for extension in SIDECARS {
+        for upper in [false, true] {
+            let extension = if upper { extension.to_ascii_uppercase() } else { (*extension).to_owned() };
+            let candidates = [
+                (old.with_extension(&extension), new.with_extension(&extension)),
+                (
+                    PathBuf::from(format!("{}.{extension}", old.display())),
+                    PathBuf::from(format!("{}.{extension}", new.display())),
+                ),
+            ];
+            for (from, to) in candidates {
+                if from.is_file()
+                    && !to.exists()
+                    && !renames.iter().any(|(f, _): &(PathBuf, PathBuf)| *f == from)
+                {
+                    renames.push((from, to));
+                }
+            }
+        }
+    }
+    renames
+}
+
 pub fn folder_files(path: &Path, sort: Sort) -> Vec<PathBuf> {
     let mut files: Vec<_> = std::fs::read_dir(path.parent().unwrap_or(Path::new(".")))
         .into_iter()
@@ -466,6 +496,27 @@ mod sort_tests {
             ["b2.jpg", "A1.png", "b10.png"]
         );
         assert_eq!(order(Sort { key: SortKey::Taken, descending: false }), ["A1.png", "b2.jpg", "b10.png"]);
+    }
+
+    #[test]
+    fn sidecars_follow_a_renamed_image() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["photo.jpg", "photo.xmp", "photo.jpg.json", "other.xmp", "new.XMP"] {
+            std::fs::write(dir.path().join(name), b"x").unwrap();
+        }
+        let renames = sidecar_renames(&dir.path().join("photo.jpg"), &dir.path().join("new.jpg"));
+        let names: Vec<_> = renames
+            .iter()
+            .map(|(a, b)| {
+                (
+                    a.file_name().unwrap().to_string_lossy().into_owned(),
+                    b.file_name().unwrap().to_string_lossy().into_owned(),
+                )
+            })
+            .collect();
+        assert!(names.contains(&("photo.xmp".into(), "new.xmp".into())));
+        assert!(names.contains(&("photo.jpg.json".into(), "new.jpg.json".into())));
+        assert_eq!(names.len(), 2);
     }
 }
 

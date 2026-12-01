@@ -7,7 +7,7 @@ use crate::{
         messages::Message,
         App,
     },
-    backend::{self, Error, Format},
+    backend::{self, Encoding, Error, Format},
     batch,
     i18n::t,
     image_details,
@@ -41,8 +41,13 @@ impl App {
             self.fail(Error::Message("A file with this name already exists. No file was replaced."));
             return;
         }
+        let sidecars = model::sidecar_renames(&p, &dest);
         match std::fs::rename(&p, &dest) {
             Ok(()) => {
+                for (from, to) in sidecars {
+                    // A sidecar that cannot follow keeps its name; the image is already renamed.
+                    let _ = std::fs::rename(from, to);
+                }
                 if let Some(u) = &mut self.document.file_undo {
                     if u.path == p {
                         u.path = dest.clone();
@@ -226,27 +231,49 @@ impl App {
         preserve_metadata: bool,
         quality: Option<u8>,
     ) -> bool {
-        if self.document.image.is_none() || self.background.busy {
+        let Some(p) = self.pick_export_path(format) else {
             return false;
+        };
+        // The native dialog already confirms replacement of this exact path.
+        self.export_to(p, format, preserve_metadata, quality, None);
+        true
+    }
+    /// Save dialog: asks for the file name and saves with every option of `encoding`.
+    pub(crate) fn save_with_encoding(
+        &mut self,
+        format: Format,
+        preserve_metadata: bool,
+        encoding: Encoding,
+    ) -> bool {
+        let Some(p) = self.pick_export_path(format) else {
+            return false;
+        };
+        self.export_to(p, format, preserve_metadata, Some(encoding.quality), Some(encoding));
+        true
+    }
+    /// The destination chosen in a file dialog for an export in `format`.
+    fn pick_export_path(&mut self, format: Format) -> Option<PathBuf> {
+        if self.document.image.is_none() || self.background.busy {
+            return None;
         }
         let stem =
             self.document.path.as_ref().and_then(|p| p.file_stem()).unwrap_or_default().to_string_lossy();
         let mut d = platform::file_dialog()
             .set_file_name(format!("{stem}-export.{}", format.ext()))
-            .add_filter(format.coder(), &[format.ext()]);
-        if let Some(p) = &self.document.path {
-            if let Some(parent) = p.parent() {
-                d = d.set_directory(parent);
-            }
+            .add_filter(format.name(), &[format.ext()]);
+        if let Some(parent) = self.document.path.as_ref().and_then(|p| p.parent()) {
+            d = d.set_directory(parent);
         }
-        let Some(p) = d.save_file() else {
-            return false;
-        };
-        // The native dialog already confirms replacement of this exact path.
-        self.export_to(p, format, preserve_metadata, quality);
-        true
+        d.save_file()
     }
-    fn export_to(&mut self, p: PathBuf, format: Format, preserve_metadata: bool, quality: Option<u8>) {
+    fn export_to(
+        &mut self,
+        p: PathBuf,
+        format: Format,
+        preserve_metadata: bool,
+        quality: Option<u8>,
+        encoding: Option<Encoding>,
+    ) {
         let Some(im) = self.document.image.clone() else {
             return;
         };
@@ -254,18 +281,27 @@ impl App {
         self.background.saves.begin();
         crate::app::settings::remember(&mut self.settings.recent_saved, &p);
         let q = quality.unwrap_or_else(|| self.settings.export_quality(format));
-        let source = preserve_metadata
-            .then(|| {
-                self.document.path.clone().or_else(|| {
-                    self.document.book.as_ref().and_then(|book| book.pages.get(self.document.index).cloned())
-                })
-            })
-            .flatten();
+        let original = self.document.path.clone().or_else(|| {
+            self.document.book.as_ref().and_then(|book| book.pages.get(self.document.index).cloned())
+        });
+        let source = original.clone().filter(|_| preserve_metadata);
+        // The original's date, for Save with the original date.
+        let date = original
+            .filter(|_| encoding.is_some() && self.settings.keep_date)
+            .and_then(|o| std::fs::metadata(o).and_then(|m| m.modified()).ok());
         self.background.jobs.spawn(move || {
-            let result = match source.as_deref() {
-                Some(source) => save_metadata::save(&im, source, &p, format, q),
-                None => backend::export(&im, &p, format, q),
+            let mut result = match (source.as_deref(), encoding) {
+                (Some(source), _) => save_metadata::save(&im, source, &p, format, q),
+                (None, Some(encoding)) => backend::export_with(&im, &p, format, &encoding),
+                (None, None) => backend::export(&im, &p, format, q),
             };
+            if let (Ok(()), Some(date)) = (&result, date) {
+                result = std::fs::File::options()
+                    .write(true)
+                    .open(&p)
+                    .and_then(|file| file.set_modified(date))
+                    .map_err(Error::from);
+            }
             Message::Export(result)
         });
     }

@@ -452,6 +452,10 @@ impl App {
                     String::new()
                 } else {
                     format!(" · {}/{}", self.document.index + 1, self.document.files.len())
+                } + &if self.multipage() {
+                    format!(" · {} {}/{}", i18n::t("page"), self.document.page + 1, self.document.pages)
+                } else {
+                    String::new()
                 }
             )
         } else {

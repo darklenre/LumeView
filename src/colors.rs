@@ -107,6 +107,79 @@ pub fn reduce_colors(source: &RgbaImage, colors: u16, dither: bool) -> RgbaImage
     result
 }
 
+/// The distinct colours of `image`, in order of first appearance, when there are at most `limit`.
+pub fn palette(image: &RgbaImage, limit: usize) -> Option<Vec<[u8; 3]>> {
+    let mut seen = std::collections::HashSet::new();
+    let mut colors = Vec::new();
+    for p in image.pixels() {
+        let rgb = [p[0], p[1], p[2]];
+        if seen.insert(rgb) {
+            colors.push(rgb);
+            if colors.len() > limit {
+                return None;
+            }
+        }
+    }
+    Some(colors)
+}
+
+/// The image with each colour of `changes` replaced by its new value; alpha is kept.
+pub fn replace_exact(image: &RgbaImage, changes: &[([u8; 3], [u8; 3])]) -> RgbaImage {
+    let map: std::collections::HashMap<[u8; 3], [u8; 3]> = changes.iter().copied().collect();
+    let mut result = image.clone();
+    for p in result.pixels_mut() {
+        if let Some(new) = map.get(&[p[0], p[1], p[2]]) {
+            p.0[..3].copy_from_slice(new);
+        }
+    }
+    result
+}
+
+/// The image with every pixel replaced by the nearest colour of `palette`; alpha is kept.
+pub fn remap(image: &RgbaImage, palette: &[[u8; 3]]) -> RgbaImage {
+    let mut result = image.clone();
+    let mut known = std::collections::HashMap::new();
+    for p in result.pixels_mut() {
+        let rgb = [p[0], p[1], p[2]];
+        let nearest = *known.entry(rgb).or_insert_with(|| {
+            palette
+                .iter()
+                .copied()
+                .min_by_key(|c| (0..3).map(|i| (i32::from(c[i]) - i32::from(rgb[i])).pow(2)).sum::<i32>())
+                .unwrap_or(rgb)
+        });
+        p.0[..3].copy_from_slice(&nearest);
+    }
+    result
+}
+
+/// `palette` as a JASC-PAL text file.
+pub fn jasc_palette(palette: &[[u8; 3]]) -> String {
+    let mut text = format!("JASC-PAL\r\n0100\r\n{}\r\n", palette.len());
+    for [r, g, b] in palette {
+        text.push_str(&format!("{r} {g} {b}\r\n"));
+    }
+    text
+}
+
+/// The colours of a JASC-PAL text file.
+pub fn parse_jasc_palette(text: &str) -> Option<Vec<[u8; 3]>> {
+    let mut lines = text.lines().map(str::trim);
+    if lines.next()? != "JASC-PAL" {
+        return None;
+    }
+    lines.next()?;
+    let count: usize = lines.next()?.parse().ok()?;
+    let colors: Vec<[u8; 3]> = lines
+        .take(count)
+        .map(|line| {
+            let values: Vec<u8> = line.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+            <[u8; 3]>::try_from(values).ok()
+        })
+        .collect::<Option<_>>()?;
+    (colors.len() == count && count > 0).then_some(colors)
+}
+
 /// Pixel counts per value of the red, green and blue channels and of the luminance, over the
 /// whole image or inside `crop`.
 pub fn histogram(image: &RgbaImage, crop: Option<crate::model::Crop>) -> [[u32; 256]; 4] {
@@ -167,6 +240,26 @@ mod tests {
         let inside = histogram(&image, Some(crate::model::Crop { x: 2, y: 0, w: 2, h: 1 }));
         assert_eq!(inside[0][20] + inside[0][30], 2);
         assert_eq!(inside[1].iter().sum::<u32>(), 2);
+    }
+
+    #[test]
+    fn palettes_list_replace_remap_and_round_trip() {
+        let image =
+            RgbaImage::from_fn(
+                4,
+                1,
+                |x, _| if x < 2 { Rgba([10, 20, 30, 255]) } else { Rgba([200, 0, 0, 9]) },
+            );
+        assert_eq!(palette(&image, 256), Some(vec![[10, 20, 30], [200, 0, 0]]));
+        assert_eq!(palette(&image, 1), None);
+        let replaced = replace_exact(&image, &[([200, 0, 0], [0, 255, 0])]);
+        assert_eq!(replaced.get_pixel(3, 0).0, [0, 255, 0, 9]);
+        let remapped = remap(&image, &[[0, 0, 0], [255, 0, 0]]);
+        assert_eq!(remapped.get_pixel(0, 0).0, [0, 0, 0, 255]);
+        assert_eq!(remapped.get_pixel(2, 0).0, [255, 0, 0, 9]);
+        let text = jasc_palette(&[[1, 2, 3], [4, 5, 6]]);
+        assert_eq!(parse_jasc_palette(&text), Some(vec![[1, 2, 3], [4, 5, 6]]));
+        assert_eq!(parse_jasc_palette("GIMP Palette"), None);
     }
 
     #[test]

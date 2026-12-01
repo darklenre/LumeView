@@ -14,7 +14,9 @@ mod go_to;
 mod help;
 mod information;
 mod manual_ratio;
+mod multipage;
 mod new_image;
+mod palette;
 mod panorama;
 mod rename;
 mod resize;
@@ -32,7 +34,9 @@ pub(crate) use export_tiles::ExportTiles;
 pub(crate) use geometry::{Geometry, Operation as GeometryOperation};
 pub(crate) use go_to::{wildcard, GoTo};
 pub(crate) use manual_ratio::ManualRatio;
+pub(crate) use multipage::Multipage;
 pub(crate) use new_image::NewImage;
+pub(crate) use palette::Palette;
 pub(crate) use panorama::Panorama;
 pub(crate) use rename::Rename;
 pub(crate) use resize::Resize;
@@ -55,6 +59,7 @@ pub(crate) enum PendingAction {
     Close,
     Clear,
     NewImage(u32, u32, [u8; 4]),
+    Page(usize),
 }
 
 /// The open modal dialog and its state.
@@ -85,6 +90,8 @@ pub(crate) enum Dialog {
     ExportTiles(ExportTiles),
     Watermark(Box<Watermark>),
     Compare(Box<Compare>),
+    Multipage(Multipage),
+    Palette(Palette),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -124,6 +131,8 @@ impl Dialog {
             Dialog::ExportTiles(..) => "Export image tiles",
             Dialog::Watermark(..) => "Insert watermark image",
             Dialog::Compare(..) => "Compare images",
+            Dialog::Multipage(..) => "Create multipage document",
+            Dialog::Palette(..) => "Palette",
         }
     }
 
@@ -231,6 +240,8 @@ impl App {
                             | Dialog::NewImage(..)
                             | Dialog::ExportTiles(..)
                             | Dialog::Watermark(..)
+                            | Dialog::Multipage(..)
+                            | Dialog::Palette(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -296,6 +307,8 @@ fn show_content(
         Dialog::ExportTiles(state) => export_tiles::show(app, ui, state),
         Dialog::Watermark(state) => watermark::show(app, ui, state),
         Dialog::Compare(state) => compare::show(app, ui, state),
+        Dialog::Multipage(state) => multipage::show(app, ui, state),
+        Dialog::Palette(state) => palette::show(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

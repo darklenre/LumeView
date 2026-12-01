@@ -120,6 +120,12 @@ pub(crate) struct Settings {
     /// Keep the scroll position when moving to another image.
     #[serde(skip_serializing_if = "is_default")]
     pub(crate) keep_scroll: bool,
+    /// The format options last chosen in the Save dialog.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) encoding: crate::backend::Encoding,
+    /// Give saved files the modification date of the original.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) keep_date: bool,
 }
 
 /// How many recent files each list keeps.
@@ -168,7 +174,14 @@ impl Settings {
             Format::Jpeg => self.jpeg_quality,
             Format::Webp => self.webp_quality,
             Format::Jxl => self.jxl_quality,
-            Format::Png => 100,
+            Format::Avif | Format::Jp2 | Format::Pdf => self.save_quality,
+            Format::Png
+            | Format::Gif
+            | Format::Bmp
+            | Format::Tiff
+            | Format::Ico
+            | Format::Tga
+            | Format::Pnm => 100,
         }
     }
 
@@ -219,6 +232,8 @@ impl Default for Settings {
             recent_saved: Vec::new(),
             lock_zoom: false,
             keep_scroll: false,
+            encoding: crate::backend::Encoding::default(),
+            keep_date: false,
         }
     }
 }

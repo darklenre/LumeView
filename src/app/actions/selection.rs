@@ -218,13 +218,7 @@ impl App {
         let Some(path) = dialog.save_file() else {
             return;
         };
-        let extension = path.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
-        let format = match extension.as_str() {
-            "jpg" | "jpeg" => Format::Jpeg,
-            "webp" => Format::Webp,
-            "jxl" => Format::Jxl,
-            _ => Format::Png,
-        };
+        let format = Format::from_path(&path).unwrap_or(Format::Png);
         let quality = self.settings.export_quality(format);
         let shape = self.settings.selection_shape;
         self.background.busy = true;

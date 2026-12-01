@@ -16,6 +16,8 @@ pub fn format_index(format: Format) -> u32 {
         Format::Png => 2,
         Format::Webp => 3,
         Format::Jxl => 4,
+        // The native dialog lists only the four formats above; PNG keeps every pixel.
+        _ => 2,
     }
 }
 

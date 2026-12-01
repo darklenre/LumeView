@@ -23,6 +23,7 @@ mod jobs;
 mod jxl_metadata;
 mod loader;
 mod model;
+mod pages;
 mod paint;
 mod panorama;
 mod pixels;

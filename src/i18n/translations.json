@@ -5486,5 +5486,245 @@
     "de": "Erweiterung",
     "it": "Estensione",
     "ja": "拡張子"
+  },
+  "Add at least one image.": {
+    "pt": "Adicione pelo menos uma imagem.",
+    "es": "Añade al menos una imagen.",
+    "fr": "Ajoutez au moins une image.",
+    "de": "Fügen Sie mindestens ein Bild hinzu.",
+    "it": "Aggiungi almeno un’immagine.",
+    "ja": "画像を 1 枚以上追加してください。"
+  },
+  "Add the open image": {
+    "pt": "Adicionar a imagem aberta",
+    "es": "Añadir la imagen abierta",
+    "fr": "Ajouter l’image ouverte",
+    "de": "Geöffnetes Bild hinzufügen",
+    "it": "Aggiungi l’immagine aperta",
+    "ja": "開いている画像を追加"
+  },
+  "Append the image to a TIFF or PDF": {
+    "pt": "Anexar a imagem a um TIFF ou PDF",
+    "es": "Añadir la imagen a un TIFF o PDF",
+    "fr": "Ajouter l’image à un TIFF ou un PDF",
+    "de": "Bild an ein TIFF oder PDF anhängen",
+    "it": "Aggiungi l’immagine a un TIFF o PDF",
+    "ja": "画像を TIFF または PDF に追加"
+  },
+  "Choose a TIFF or PDF document.": {
+    "pt": "Escolha um documento TIFF ou PDF.",
+    "es": "Elige un documento TIFF o PDF.",
+    "fr": "Choisissez un document TIFF ou PDF.",
+    "de": "Wählen Sie ein TIFF- oder PDF-Dokument.",
+    "it": "Scegli un documento TIFF o PDF.",
+    "ja": "TIFF または PDF の文書を選択してください。"
+  },
+  "Colors": {
+    "pt": "Cores",
+    "es": "Colores",
+    "fr": "Couleurs",
+    "de": "Farben",
+    "it": "Colori",
+    "ja": "色数"
+  },
+  "Compression": {
+    "pt": "Compressão",
+    "es": "Compresión",
+    "fr": "Compression",
+    "de": "Komprimierung",
+    "it": "Compressione",
+    "ja": "圧縮"
+  },
+  "Compression level": {
+    "pt": "Nível de compressão",
+    "es": "Nivel de compresión",
+    "fr": "Niveau de compression",
+    "de": "Komprimierungsstufe",
+    "it": "Livello di compressione",
+    "ja": "圧縮レベル"
+  },
+  "Could not count the pages.": {
+    "pt": "Não foi possível contar as páginas.",
+    "es": "No se pudieron contar las páginas.",
+    "fr": "Impossible de compter les pages.",
+    "de": "Die Seiten konnten nicht gezählt werden.",
+    "it": "Impossibile contare le pagine.",
+    "ja": "ページ数を数えられませんでした。"
+  },
+  "Create multipage document": {
+    "pt": "Criar documento de várias páginas",
+    "es": "Crear documento de varias páginas",
+    "fr": "Créer un document multipage",
+    "de": "Mehrseitiges Dokument erstellen",
+    "it": "Crea documento multipagina",
+    "ja": "複数ページの文書を作成"
+  },
+  "Export palette": {
+    "pt": "Exportar paleta",
+    "es": "Exportar paleta",
+    "fr": "Exporter la palette",
+    "de": "Palette exportieren",
+    "it": "Esporta palette",
+    "ja": "パレットを書き出し"
+  },
+  "Extract all pages": {
+    "pt": "Extrair todas as páginas",
+    "es": "Extraer todas las páginas",
+    "fr": "Extraire toutes les pages",
+    "de": "Alle Seiten extrahieren",
+    "it": "Estrai tutte le pagine",
+    "ja": "全ページを書き出す"
+  },
+  "Full color resolution (no chroma subsampling)": {
+    "pt": "Resolução de cor total (sem subamostragem de croma)",
+    "es": "Resolución de color completa (sin submuestreo de croma)",
+    "fr": "Pleine résolution des couleurs (sans sous-échantillonnage de chrominance)",
+    "de": "Volle Farbauflösung (keine Farbunterabtastung)",
+    "it": "Risoluzione colore piena (senza sottocampionamento cromatico)",
+    "ja": "色解像度を落とさない（クロマサブサンプリングなし）"
+  },
+  "GIF keeps at most 256 colors.": {
+    "pt": "O GIF mantém no máximo 256 cores.",
+    "es": "GIF conserva como máximo 256 colores.",
+    "fr": "Le GIF conserve au plus 256 couleurs.",
+    "de": "GIF speichert höchstens 256 Farben.",
+    "it": "Il GIF conserva al massimo 256 colori.",
+    "ja": "GIF は最大 256 色です。"
+  },
+  "Icons are reduced to at most 256 × 256 pixels.": {
+    "pt": "Os ícones são reduzidos a no máximo 256 × 256 pixels.",
+    "es": "Los iconos se reducen a 256 × 256 píxeles como máximo.",
+    "fr": "Les icônes sont réduites à 256 × 256 pixels au plus.",
+    "de": "Symbole werden auf höchstens 256 × 256 Pixel verkleinert.",
+    "it": "Le icone vengono ridotte al massimo a 256 × 256 pixel.",
+    "ja": "アイコンは最大 256 × 256 ピクセルに縮小されます。"
+  },
+  "Import palette": {
+    "pt": "Importar paleta",
+    "es": "Importar paleta",
+    "fr": "Importer une palette",
+    "de": "Palette importieren",
+    "it": "Importa palette",
+    "ja": "パレットを読み込み"
+  },
+  "Interlaced": {
+    "pt": "Entrelaçado",
+    "es": "Entrelazado",
+    "fr": "Entrelacé",
+    "de": "Interlaced",
+    "it": "Interlacciato",
+    "ja": "インターレース"
+  },
+  "Keep the original file date": {
+    "pt": "Manter a data original do arquivo",
+    "es": "Mantener la fecha original del archivo",
+    "fr": "Conserver la date d’origine du fichier",
+    "de": "Ursprüngliches Dateidatum beibehalten",
+    "it": "Mantieni la data originale del file",
+    "ja": "元のファイル日時を維持"
+  },
+  "Largest file size": {
+    "pt": "Tamanho máximo do arquivo",
+    "es": "Tamaño máximo del archivo",
+    "fr": "Taille de fichier maximale",
+    "de": "Maximale Dateigröße",
+    "it": "Dimensione massima del file",
+    "ja": "最大ファイルサイズ"
+  },
+  "Multipage documents": {
+    "pt": "Documentos de várias páginas",
+    "es": "Documentos de varias páginas",
+    "fr": "Documents multipages",
+    "de": "Mehrseitige Dokumente",
+    "it": "Documenti multipagina",
+    "ja": "複数ページの文書"
+  },
+  "Next page": {
+    "pt": "Próxima página",
+    "es": "Página siguiente",
+    "fr": "Page suivante",
+    "de": "Nächste Seite",
+    "it": "Pagina successiva",
+    "ja": "次のページ"
+  },
+  "No images yet.": {
+    "pt": "Ainda não há imagens.",
+    "es": "Todavía no hay imágenes.",
+    "fr": "Aucune image pour l’instant.",
+    "de": "Noch keine Bilder.",
+    "it": "Ancora nessuna immagine.",
+    "ja": "まだ画像がありません。"
+  },
+  "Palette": {
+    "pt": "Paleta",
+    "es": "Paleta",
+    "fr": "Palette",
+    "de": "Palette",
+    "it": "Palette",
+    "ja": "パレット"
+  },
+  "Previous page": {
+    "pt": "Página anterior",
+    "es": "Página anterior",
+    "fr": "Page précédente",
+    "de": "Vorherige Seite",
+    "it": "Pagina precedente",
+    "ja": "前のページ"
+  },
+  "Progressive": {
+    "pt": "Progressivo",
+    "es": "Progresivo",
+    "fr": "Progressif",
+    "de": "Progressiv",
+    "it": "Progressivo",
+    "ja": "プログレッシブ"
+  },
+  "TIFF or PDF document": {
+    "pt": "Documento TIFF ou PDF",
+    "es": "Documento TIFF o PDF",
+    "fr": "Document TIFF ou PDF",
+    "de": "TIFF- oder PDF-Dokument",
+    "it": "Documento TIFF o PDF",
+    "ja": "TIFF または PDF 文書"
+  },
+  "The image has more than 256 colors: reduce its colors first.": {
+    "pt": "A imagem tem mais de 256 cores: reduza as cores primeiro.",
+    "es": "La imagen tiene más de 256 colores: reduce primero los colores.",
+    "fr": "L’image a plus de 256 couleurs : réduisez d’abord ses couleurs.",
+    "de": "Das Bild hat mehr als 256 Farben: Reduzieren Sie zuerst die Farben.",
+    "it": "L’immagine ha più di 256 colori: riduci prima i colori.",
+    "ja": "画像の色数が 256 を超えています。先に減色してください。"
+  },
+  "This format is written with ImageMagick.": {
+    "pt": "Este formato é gravado com o ImageMagick.",
+    "es": "Este formato se escribe con ImageMagick.",
+    "fr": "Ce format est écrit avec ImageMagick.",
+    "de": "Dieses Format wird mit ImageMagick geschrieben.",
+    "it": "Questo formato viene scritto con ImageMagick.",
+    "ja": "この形式は ImageMagick で書き出します。"
+  },
+  "This is not a JASC palette file.": {
+    "pt": "Este não é um arquivo de paleta JASC.",
+    "es": "Este no es un archivo de paleta JASC.",
+    "fr": "Ce n’est pas un fichier de palette JASC.",
+    "de": "Dies ist keine JASC-Palettendatei.",
+    "it": "Questo non è un file di palette JASC.",
+    "ja": "JASC パレット ファイルではありません。"
+  },
+  "document": {
+    "pt": "documento",
+    "es": "documento",
+    "fr": "document",
+    "de": "Dokument",
+    "it": "documento",
+    "ja": "文書"
+  },
+  "page": {
+    "pt": "página",
+    "es": "página",
+    "fr": "page",
+    "de": "Seite",
+    "it": "pagina",
+    "ja": "ページ"
   }
 }

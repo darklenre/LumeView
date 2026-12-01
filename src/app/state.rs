@@ -32,6 +32,10 @@ pub(crate) struct Document {
     pub(crate) loading: Option<(u64, Instant)>,
     pub(crate) texture_cache: VecDeque<(u64, egui::TextureHandle)>,
     pub(crate) file_undo: Option<backend::FileUndo>,
+    /// The page shown of a multipage document, from 0.
+    pub(crate) page: usize,
+    /// The page count of the open document; 0 until counted or for single images.
+    pub(crate) pages: usize,
 }
 
 /// Editing session state: the editor, undo history and the crop selection.

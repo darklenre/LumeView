@@ -275,8 +275,16 @@ impl App {
             Action::LastImage => {
                 self.navigate(self.document.files.len() as isize - 1 - self.document.index as isize)
             }
-            Action::PreviousImage => self.navigate(-1),
-            Action::NextImage => self.navigate(1),
+            Action::PreviousImage => {
+                if !self.step_page(-1) {
+                    self.navigate(-1)
+                }
+            }
+            Action::NextImage => {
+                if !self.step_page(1) {
+                    self.navigate(1)
+                }
+            }
             Action::SkipForward => {
                 if self.edits.selection.is_none() {
                     self.navigate(5);

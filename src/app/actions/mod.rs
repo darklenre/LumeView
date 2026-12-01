@@ -4,6 +4,7 @@ mod editing;
 mod files;
 mod image;
 mod navigation;
+mod pages;
 mod selection;
 mod view;
 mod watch;

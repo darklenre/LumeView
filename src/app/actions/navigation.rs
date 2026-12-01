@@ -134,7 +134,10 @@ impl App {
     pub(crate) fn install_prepared(&mut self, ctx: &egui::Context, p: PathBuf, im: Arc<loader::Prepared>) {
         self.animation.stop();
         self.animation.generation = self.animation.generation.wrapping_add(1);
-        if self.document.book.is_none() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif")) {
+        let may_animate = p
+            .extension()
+            .is_some_and(|e| ["gif", "webp", "png", "apng"].iter().any(|a| e.eq_ignore_ascii_case(a)));
+        if self.document.book.is_none() && may_animate && animation::is_animated(&p) {
             let (path, generation) = (p.clone(), self.animation.generation);
             self.background.jobs.spawn(move || Message::Animation(generation, animation::load(&path)));
         }
@@ -156,8 +159,13 @@ impl App {
             self.view.pan = Vec2::ZERO;
             self.view.align = true;
         }
-        if let Some(path) = &self.document.path {
-            crate::app::settings::remember(&mut self.settings.recent, path);
+        self.document.page = 0;
+        self.document.pages = 0;
+        if let Some(path) = self.document.path.clone() {
+            crate::app::settings::remember(&mut self.settings.recent, &path);
+            if crate::pages::multipage(&path) {
+                self.background.jobs.spawn(move || Message::Pages(path.clone(), crate::pages::count(&path)));
+            }
         }
 
         if let Some((_, texture)) =
