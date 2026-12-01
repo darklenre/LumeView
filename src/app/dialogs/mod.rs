@@ -27,6 +27,7 @@ mod save_original;
 mod search;
 mod settings;
 mod slideshow;
+mod tools;
 mod watermark;
 
 pub(crate) use batch::Batch;
@@ -47,6 +48,7 @@ pub(crate) use rename::Rename;
 pub(crate) use resize::Resize;
 pub(crate) use save_as::SaveAs;
 pub(crate) use slideshow::SlideshowDialog;
+pub(crate) use tools::{Capture, Ocr, PrintSetup};
 pub(crate) use watermark::Watermark;
 
 use super::{ui::widgets::dialog_header, App};
@@ -103,6 +105,9 @@ pub(crate) enum Dialog {
     ExifDate(ExifDate),
     Slideshow(SlideshowDialog),
     ContactSheet(ContactSheet),
+    Capture(Capture),
+    Ocr(Box<Ocr>),
+    PrintSetup(Box<PrintSetup>),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -149,6 +154,9 @@ impl Dialog {
             Dialog::ExifDate(..) => "EXIF date and time",
             Dialog::Slideshow(..) => "Slideshow",
             Dialog::ContactSheet(..) => "Contact sheet",
+            Dialog::Capture(..) => "Screen capture",
+            Dialog::Ocr(..) => "Recognize text (OCR)",
+            Dialog::PrintSetup(..) => "Print",
         }
     }
 
@@ -263,6 +271,8 @@ impl App {
                             | Dialog::ExifDate(..)
                             | Dialog::Slideshow(..)
                             | Dialog::ContactSheet(..)
+                            | Dialog::Capture(..)
+                            | Dialog::PrintSetup(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -335,6 +345,9 @@ fn show_content(
         Dialog::ExifDate(state) => jpeg_tools::show_date(app, ui, state),
         Dialog::Slideshow(state) => slideshow::show(app, ui, state),
         Dialog::ContactSheet(state) => contact_sheet::show(app, ui, state),
+        Dialog::Capture(state) => tools::show_capture(app, ui, state),
+        Dialog::Ocr(state) => tools::show_ocr(app, ui, state),
+        Dialog::PrintSetup(state) => tools::show_print(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

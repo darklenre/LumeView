@@ -117,6 +117,9 @@ impl App {
         if item(ui, "Open", &shortcuts::label(Action::Open)) {
             self.choose_open();
         }
+        if item(ui, "Screen capture", &shortcuts::label(Action::Capture)) {
+            self.feedback.dialog = Some(Dialog::Capture(Default::default()));
+        }
         if item(ui, "New image", &shortcuts::label(Action::NewImage)) {
             self.feedback.dialog =
                 Some(Dialog::NewImage(crate::app::dialogs::NewImage::new(self.dimensions())));
@@ -504,6 +507,9 @@ impl App {
         });
         ui.menu_button(t("Effects"), |ui| self.effects_menu(ui));
         ui.add_enabled_ui(self.document.image.is_some() && !self.background.busy, |ui| {
+            if item(ui, "Recognize text (OCR)", "") {
+                self.feedback.dialog = Some(Dialog::Ocr(Box::new(crate::app::dialogs::Ocr::new())));
+            }
             if item(ui, "Palette", "") {
                 if let Some(image) = &self.document.image {
                     match crate::app::dialogs::Palette::new(image) {

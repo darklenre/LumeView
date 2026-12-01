@@ -32,6 +32,7 @@ mod panorama;
 mod pixels;
 mod platform;
 mod preferences;
+mod print_layout;
 mod publish;
 mod remove;
 mod save_dialog;

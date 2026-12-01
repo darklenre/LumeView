@@ -134,6 +134,27 @@ pub fn total_memory() -> Option<u64> {
     kib.trim().parse::<u64>().ok().map(|kib| kib * 1024)
 }
 
+/// Takes a screenshot through the XDG desktop portal and returns the saved file. With
+/// `interactive`, the desktop lets the user choose the screen, a window or a region.
+pub fn screenshot(interactive: bool) -> crate::error::Result<PathBuf> {
+    use crate::error::Error;
+    pollster::block_on(async {
+        let request = ashpd::desktop::screenshot::Screenshot::request()
+            .interactive(interactive)
+            .modal(true)
+            .send()
+            .await
+            .map_err(|_| Error::Message("Screenshots require xdg-desktop-portal."))?;
+        let response = request.response().map_err(|error| match error {
+            ashpd::Error::Response(ashpd::desktop::ResponseError::Cancelled) => {
+                Error::Message("The screenshot was cancelled.")
+            }
+            other => Error::Portal(other.to_string()),
+        })?;
+        response.uri().to_file_path().map_err(|_| Error::Message("The screenshot is not a local file."))
+    })
+}
+
 pub const PAUSE_KEY_AVAILABLE: bool = false;
 
 /// The Pause key is not read outside Windows.

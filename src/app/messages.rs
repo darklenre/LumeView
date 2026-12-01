@@ -41,6 +41,12 @@ pub(crate) enum Message {
     Page(PathBuf, usize, error::Result<Loaded>),
     /// JPEG files were rewritten or copied.
     JpegWritten(error::Result<Vec<PathBuf>>),
+    /// A screenshot: where it was saved, if anywhere, and its pixels; the flag restores the window.
+    Captured(bool, error::Result<(Option<PathBuf>, Loaded)>),
+    /// The text recognized in the image.
+    Recognized(error::Result<String>),
+    /// A page laid out for printing, and the job title.
+    PrintPage(std::sync::Arc<RgbaImage>, String),
     /// A new image appeared in the watched folder.
     Watched(PathBuf),
     /// Watching the folder stopped.
@@ -106,6 +112,9 @@ impl App {
             Message::Printed(result) => self.on_printed(result),
             Message::Watched(path) => self.on_watched(path),
             Message::JpegWritten(result) => self.on_jpeg_written(result),
+            Message::Captured(restore, result) => self.on_captured(ctx, restore, result),
+            Message::Recognized(result) => self.on_recognized(result),
+            Message::PrintPage(page, title) => self.on_print_page(page, title),
             Message::Pages(path, Ok(pages)) => {
                 if self.document.path.as_ref() == Some(&path) {
                     self.document.pages = pages;

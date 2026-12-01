@@ -21,7 +21,7 @@ pub(crate) struct Watermark {
 
 impl Watermark {
     pub(crate) fn new(image: &RgbaImage) -> Self {
-        let thumbnail = image::imageops::thumbnail(image, 360, 260);
+        let thumbnail = crate::pixels::fit_within(image, 360, 260);
         Self {
             factor: thumbnail.width() as f32 / image.width().max(1) as f32,
             thumbnail,

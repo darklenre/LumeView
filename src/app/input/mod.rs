@@ -249,6 +249,7 @@ impl App {
                 }
             }
             Action::Histogram => self.chrome.histogram = !self.chrome.histogram,
+            Action::Capture => self.feedback.dialog = Some(Dialog::Capture(Default::default())),
             Action::LosslessOperations => {
                 if self.document.path.as_deref().is_some_and(crate::app::actions::is_jpeg) {
                     self.feedback.dialog = Some(Dialog::Lossless(Default::default()));
@@ -587,6 +588,7 @@ mod tests {
             Action::Histogram,
             Action::GoTo,
             Action::LosslessOperations,
+            Action::Capture,
             Action::Search,
             Action::RandomImage,
             Action::Slideshow,
@@ -662,6 +664,7 @@ mod tests {
                 | Action::Histogram
                 | Action::GoTo
                 | Action::LosslessOperations
+                | Action::Capture
                 | Action::Search
                 | Action::RandomImage
                 | Action::Slideshow

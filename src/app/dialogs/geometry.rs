@@ -226,7 +226,7 @@ pub(crate) struct Geometry {
 
 impl Geometry {
     pub(crate) fn new(image: &RgbaImage, catalog: Vec<Operation>, selected: usize) -> Self {
-        let thumbnail = image::imageops::thumbnail(image, 320, 240);
+        let thumbnail = crate::pixels::fit_within(image, 320, 240);
         Self {
             factor: thumbnail.width() as f32 / image.width().max(1) as f32,
             thumbnail,

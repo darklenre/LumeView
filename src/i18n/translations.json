@@ -6542,5 +6542,245 @@
     "de": "durch",
     "it": "con",
     "ja": "→"
+  },
+  "Also save it in a folder": {
+    "pt": "Salvar também numa pasta",
+    "es": "Guardarla también en una carpeta",
+    "fr": "L’enregistrer aussi dans un dossier",
+    "de": "Auch in einem Ordner speichern",
+    "it": "Salvala anche in una cartella",
+    "ja": "フォルダーにも保存"
+  },
+  "Automatic": {
+    "pt": "Automática",
+    "es": "Automática",
+    "fr": "Automatique",
+    "de": "Automatisch",
+    "it": "Automatico",
+    "ja": "自動"
+  },
+  "Capture": {
+    "pt": "Capturar",
+    "es": "Capturar",
+    "fr": "Capturer",
+    "de": "Aufnehmen",
+    "it": "Cattura",
+    "ja": "キャプチャ"
+  },
+  "Centered": {
+    "pt": "Centralizada",
+    "es": "Centrada",
+    "fr": "Centrée",
+    "de": "Zentriert",
+    "it": "Centrata",
+    "ja": "中央に配置"
+  },
+  "Choose the screen, a window or a region": {
+    "pt": "Escolher a tela, uma janela ou uma região",
+    "es": "Elegir la pantalla, una ventana o una región",
+    "fr": "Choisir l’écran, une fenêtre ou une zone",
+    "de": "Bildschirm, Fenster oder Bereich wählen",
+    "it": "Scegli lo schermo, una finestra o un’area",
+    "ja": "画面、ウィンドウ、範囲を選択"
+  },
+  "Codes": {
+    "pt": "Códigos",
+    "es": "Códigos",
+    "fr": "Codes",
+    "de": "Codes",
+    "it": "Codici",
+    "ja": "コード"
+  },
+  "Copy the text": {
+    "pt": "Copiar o texto",
+    "es": "Copiar el texto",
+    "fr": "Copier le texte",
+    "de": "Text kopieren",
+    "it": "Copia il testo",
+    "ja": "テキストをコピー"
+  },
+  "Delay": {
+    "pt": "Atraso",
+    "es": "Retardo",
+    "fr": "Délai",
+    "de": "Verzögerung",
+    "it": "Ritardo",
+    "ja": "遅延"
+  },
+  "Fill the page (crop)": {
+    "pt": "Preencher a página (recortar)",
+    "es": "Llenar la página (recortar)",
+    "fr": "Remplir la page (rogner)",
+    "de": "Seite füllen (zuschneiden)",
+    "it": "Riempi la pagina (ritaglia)",
+    "ja": "用紙を埋める（切り抜き）"
+  },
+  "Fit to the page": {
+    "pt": "Ajustar à página",
+    "es": "Ajustar a la página",
+    "fr": "Adapter à la page",
+    "de": "An Seite anpassen",
+    "it": "Adatta alla pagina",
+    "ja": "用紙に合わせる"
+  },
+  "Footer": {
+    "pt": "Rodapé",
+    "es": "Pie de página",
+    "fr": "Pied de page",
+    "de": "Fußzeile",
+    "it": "Piè di pagina",
+    "ja": "フッター"
+  },
+  "Header": {
+    "pt": "Cabeçalho",
+    "es": "Encabezado",
+    "fr": "En-tête",
+    "de": "Kopfzeile",
+    "it": "Intestazione",
+    "ja": "ヘッダー"
+  },
+  "Hide LumeView during the capture": {
+    "pt": "Ocultar o LumeView durante a captura",
+    "es": "Ocultar LumeView durante la captura",
+    "fr": "Masquer LumeView pendant la capture",
+    "de": "LumeView während der Aufnahme ausblenden",
+    "it": "Nascondi LumeView durante la cattura",
+    "ja": "キャプチャ中は LumeView を隠す"
+  },
+  "Margins": {
+    "pt": "Margens",
+    "es": "Márgenes",
+    "fr": "Marges",
+    "de": "Ränder",
+    "it": "Margini",
+    "ja": "余白"
+  },
+  "No text was found.": {
+    "pt": "Nenhum texto foi encontrado.",
+    "es": "No se encontró texto.",
+    "fr": "Aucun texte trouvé.",
+    "de": "Kein Text gefunden.",
+    "it": "Nessun testo trovato.",
+    "ja": "テキストは見つかりませんでした。"
+  },
+  "Only the selection is read.": {
+    "pt": "Só a seleção é lida.",
+    "es": "Solo se lee la selección.",
+    "fr": "Seule la sélection est lue.",
+    "de": "Nur die Auswahl wird gelesen.",
+    "it": "Viene letta solo la selezione.",
+    "ja": "選択範囲だけを読み取ります。"
+  },
+  "Orientation": {
+    "pt": "Orientação",
+    "es": "Orientación",
+    "fr": "Orientation",
+    "de": "Ausrichtung",
+    "it": "Orientamento",
+    "ja": "向き"
+  },
+  "Original size at": {
+    "pt": "Tamanho original a",
+    "es": "Tamaño original a",
+    "fr": "Taille d’origine à",
+    "de": "Originalgröße bei",
+    "it": "Dimensione originale a",
+    "ja": "原寸（解像度）"
+  },
+  "Paper": {
+    "pt": "Papel",
+    "es": "Papel",
+    "fr": "Papier",
+    "de": "Papier",
+    "it": "Carta",
+    "ja": "用紙"
+  },
+  "Portrait": {
+    "pt": "Retrato",
+    "es": "Vertical",
+    "fr": "Portrait",
+    "de": "Hochformat",
+    "it": "Verticale",
+    "ja": "縦向き"
+  },
+  "Print only the selection": {
+    "pt": "Imprimir só a seleção",
+    "es": "Imprimir solo la selección",
+    "fr": "Imprimer seulement la sélection",
+    "de": "Nur die Auswahl drucken",
+    "it": "Stampa solo la selezione",
+    "ja": "選択範囲だけを印刷"
+  },
+  "Recognize": {
+    "pt": "Reconhecer",
+    "es": "Reconocer",
+    "fr": "Reconnaître",
+    "de": "Erkennen",
+    "it": "Riconosci",
+    "ja": "認識"
+  },
+  "Recognize text (OCR)": {
+    "pt": "Reconhecer texto (OCR)",
+    "es": "Reconocer texto (OCR)",
+    "fr": "Reconnaître le texte (OCR)",
+    "de": "Text erkennen (OCR)",
+    "it": "Riconosci testo (OCR)",
+    "ja": "文字認識（OCR）"
+  },
+  "Scale": {
+    "pt": "Escala",
+    "es": "Escala",
+    "fr": "Échelle",
+    "de": "Skalierung",
+    "it": "Scala",
+    "ja": "倍率"
+  },
+  "Screen capture": {
+    "pt": "Captura de tela",
+    "es": "Captura de pantalla",
+    "fr": "Capture d’écran",
+    "de": "Bildschirmaufnahme",
+    "it": "Cattura schermo",
+    "ja": "画面キャプチャ"
+  },
+  "Screenshots require xdg-desktop-portal.": {
+    "pt": "Capturas de tela exigem o xdg-desktop-portal.",
+    "es": "Las capturas de pantalla requieren xdg-desktop-portal.",
+    "fr": "Les captures d’écran nécessitent xdg-desktop-portal.",
+    "de": "Bildschirmaufnahmen benötigen xdg-desktop-portal.",
+    "it": "Le catture dello schermo richiedono xdg-desktop-portal.",
+    "ja": "画面キャプチャには xdg-desktop-portal が必要です。"
+  },
+  "Text recognition needs Tesseract.": {
+    "pt": "O reconhecimento de texto precisa do Tesseract.",
+    "es": "El reconocimiento de texto necesita Tesseract.",
+    "fr": "La reconnaissance de texte nécessite Tesseract.",
+    "de": "Die Texterkennung benötigt Tesseract.",
+    "it": "Il riconoscimento del testo richiede Tesseract.",
+    "ja": "文字認識には Tesseract が必要です。"
+  },
+  "The screenshot is not a local file.": {
+    "pt": "A captura não é um arquivo local.",
+    "es": "La captura no es un archivo local.",
+    "fr": "La capture n’est pas un fichier local.",
+    "de": "Die Aufnahme ist keine lokale Datei.",
+    "it": "La cattura non è un file locale.",
+    "ja": "キャプチャはローカル ファイルではありません。"
+  },
+  "The screenshot was cancelled.": {
+    "pt": "A captura foi cancelada.",
+    "es": "Se canceló la captura.",
+    "fr": "La capture a été annulée.",
+    "de": "Die Aufnahme wurde abgebrochen.",
+    "it": "La cattura è stata annullata.",
+    "ja": "キャプチャは取り消されました。"
+  },
+  "The whole screen": {
+    "pt": "A tela inteira",
+    "es": "La pantalla entera",
+    "fr": "L’écran entier",
+    "de": "Der ganze Bildschirm",
+    "it": "L’intero schermo",
+    "ja": "画面全体"
   }
 }

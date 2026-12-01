@@ -516,7 +516,7 @@ impl Adjustment {
             image::imageops::crop_imm(source, area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h)
                 .to_image();
         Self {
-            overview: image::imageops::thumbnail(&*inside, PREVIEW.0, PREVIEW.1),
+            overview: crate::pixels::fit_within(&*inside, PREVIEW.0, PREVIEW.1),
             detail,
             on_selection: region.is_some(),
             selected: selected.min(catalog.len().saturating_sub(1)),

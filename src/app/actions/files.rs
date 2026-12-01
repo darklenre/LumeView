@@ -407,19 +407,11 @@ impl App {
             Err(_) => self.fail(Error::Message("Could not access the clipboard.")),
         }
     }
+    /// Opens the Print dialog, where the page layout is chosen before printing.
     pub(crate) fn print_image(&mut self) {
-        let Some(pixels) = self.document.image.clone() else {
-            return;
-        };
-        let title = self
-            .document
-            .path
-            .as_ref()
-            .and_then(|p| p.file_name())
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "LumeView".into());
-        let reporter = self.background.jobs.sender();
-        platform::print(pixels, title, move |result| reporter.send(Message::Printed(result)));
+        if self.document.image.is_some() && !self.background.busy {
+            self.feedback.dialog = Some(Dialog::PrintSetup(Default::default()));
+        }
     }
     pub(crate) fn show_information(&mut self) {
         let Some(pixels) = self.document.image.clone() else {

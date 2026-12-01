@@ -82,7 +82,7 @@ pub fn contact_sheets(
             for (slot, path) in files.iter().skip(start).take(layout.per_page()).enumerate() {
                 let (x, y) = layout.position(slot as u32);
                 if let Ok(loaded) = backend::load(path) {
-                    let thumb = image::imageops::thumbnail(&*loaded.pixels, cw.max(1), ch.max(1));
+                    let thumb = crate::pixels::fit_within(&*loaded.pixels, cw.max(1), ch.max(1));
                     let (tx, ty) = (x + (cw - thumb.width()) / 2, y + (ch - thumb.height()) / 2);
                     image::imageops::overlay(&mut page, &thumb, i64::from(tx), i64::from(ty));
                 }
@@ -140,7 +140,7 @@ pub fn html_gallery(files: &[PathBuf], folder: &Path, title: &str, thumb: u32) -
             )?;
             name
         };
-        let small = image::imageops::thumbnail(&*loaded.pixels, thumb, thumb);
+        let small = crate::pixels::fit_within(&*loaded.pixels, thumb, thumb);
         let thumb_name = format!("{stem}.jpg");
         write_jpeg(&image::DynamicImage::ImageRgba8(small).to_rgb8(), &thumbs.join(&thumb_name), 85)?;
         let caption = html(&path.file_name().unwrap_or_default().to_string_lossy());
