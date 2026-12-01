@@ -10,12 +10,15 @@ pub struct Dialog {
     anchor: [usize; 2],
     transparent: bool,
     color: [u8; 3],
+    blurred: bool,
 }
 
 pub struct Change {
     size: (u32, u32),
     anchor: [usize; 2],
     fill: [u8; 4],
+    /// Fill the new area with a blurred copy of the image stretched over the whole canvas.
+    blurred: bool,
 }
 
 pub enum Action {
@@ -33,6 +36,7 @@ impl Dialog {
             anchor: [1, 1],
             transparent: true,
             color: [255; 3],
+            blurred: false,
         }
     }
 
@@ -95,9 +99,12 @@ impl Dialog {
 
         if size.is_some_and(|(w, h)| w > width || h > height) {
             ui.separator();
-            ui.checkbox(&mut self.transparent, t("Transparent fill"));
-            if !self.transparent {
-                preferences::color_swatch(ui, &t("Border color"), &mut self.color);
+            ui.checkbox(&mut self.blurred, t("Fill with a blurred copy of the image"));
+            if !self.blurred {
+                ui.checkbox(&mut self.transparent, t("Transparent fill"));
+                if !self.transparent {
+                    preferences::color_swatch(ui, &t("Border color"), &mut self.color);
+                }
             }
         }
         if size.is_some_and(|(w, h)| w < width || h < height) {
@@ -123,6 +130,7 @@ impl Dialog {
                 size,
                 anchor: self.anchor,
                 fill: if self.transparent { [0; 4] } else { [r, g, b, 255] },
+                blurred: self.blurred,
             }))
         })
         .inner
@@ -161,7 +169,11 @@ impl Change {
         data.try_reserve_exact(len)
             .map_err(|_| Error::Message("Could not allocate memory for the new canvas."))?;
         data.resize(len, 0);
-        if self.fill != [0; 4] {
+        if self.blurred && (width > source_width || height > source_height) {
+            let cover = image::imageops::resize(source, width, height, image::imageops::FilterType::Triangle);
+            let sigma = width.max(height) as f32 / 40.0;
+            data.copy_from_slice(crate::filters::blur(&cover, sigma).as_raw());
+        } else if self.fill != [0; 4] {
             for pixel in data.as_chunks_mut::<4>().0 {
                 pixel.copy_from_slice(&self.fill);
             }
@@ -206,8 +218,9 @@ mod tests {
     #[test]
     fn grows_and_crops_on_independent_axes_without_compositing_pixels() {
         let source = RgbaImage::from_fn(2, 3, |x, y| Rgba([x as u8, y as u8, 42, 0]));
-        let result =
-            Change { size: (4, 2), anchor: [2, 2], fill: [100, 50, 20, 255] }.apply(&source).unwrap();
+        let result = Change { size: (4, 2), anchor: [2, 2], fill: [100, 50, 20, 255], blurred: false }
+            .apply(&source)
+            .unwrap();
         assert_eq!(result.dimensions(), (4, 2));
         assert_eq!(result.get_pixel(1, 0).0, [100, 50, 20, 255]);
         assert_eq!(result.get_pixel(2, 0), source.get_pixel(0, 1));
@@ -218,9 +231,26 @@ mod tests {
     fn centered_growth_keeps_pixels_and_leaves_transparent_padding() {
         let pixel = Rgba([10, 20, 30, 128]);
         let source = RgbaImage::from_pixel(1, 1, pixel);
-        let result = Change { size: (4, 3), anchor: [1, 1], fill: [0; 4] }.apply(&source).unwrap();
+        let result =
+            Change { size: (4, 3), anchor: [1, 1], fill: [0; 4], blurred: false }.apply(&source).unwrap();
         assert_eq!(*result.get_pixel(1, 1), pixel);
         assert_eq!(result.pixels().filter(|pixel| pixel[3] == 0).count(), 11);
+    }
+
+    #[test]
+    fn blurred_fill_surrounds_the_image_with_its_own_colours() {
+        let source =
+            RgbaImage::from_fn(
+                4,
+                4,
+                |x, _| if x < 2 { Rgba([200, 0, 0, 255]) } else { Rgba([0, 0, 200, 255]) },
+            );
+        let result =
+            Change { size: (12, 4), anchor: [1, 1], fill: [0; 4], blurred: true }.apply(&source).unwrap();
+        assert_eq!(result.get_pixel(4, 0), source.get_pixel(0, 0));
+        assert_eq!(result.get_pixel(0, 2)[3], 255);
+        assert!(result.get_pixel(0, 2)[0] > result.get_pixel(0, 2)[2], "left padding takes the left colour");
+        assert!(result.get_pixel(11, 2)[2] > result.get_pixel(11, 2)[0]);
     }
 
     #[test]

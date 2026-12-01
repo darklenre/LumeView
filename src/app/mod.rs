@@ -77,6 +77,9 @@ impl App {
                 reselect: None,
                 inverted: false,
                 last_selection: None,
+                geometry: dialogs::GeometryOperation::catalog(),
+                straighten: false,
+                straighten_from: None,
             },
             animation: AnimationState {
                 current: None,

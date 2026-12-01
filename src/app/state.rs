@@ -52,6 +52,12 @@ pub(crate) struct Edits {
     pub(crate) inverted: bool,
     /// The most recent selection, for Restore last selection.
     pub(crate) last_selection: Option<Crop>,
+    /// Every geometry operation with the settings last applied.
+    pub(crate) geometry: Vec<crate::app::dialogs::GeometryOperation>,
+    /// Straighten mode: the next drag on the image draws the line to level.
+    pub(crate) straighten: bool,
+    /// Where the straighten line starts, while it is being drawn.
+    pub(crate) straighten_from: Option<Pos2>,
 }
 
 /// How the image is positioned and scaled on the canvas.

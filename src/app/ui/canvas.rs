@@ -71,6 +71,10 @@ impl App {
         self.draw_checkerboard(ui, &layout);
         self.draw_image(ctx, ui, im, texture, source_dimensions, &layout);
         self.draw_fixed_grid(ui, &layout);
+        if self.edits.straighten && !editing {
+            self.straighten_input(ui, response);
+            return;
+        }
         self.crop_selection_input(ctx, ui, response, editing, source_dimensions, &layout);
         if self.edits.selection.is_some() {
             self.edits.last_selection = self.edits.selection;
@@ -378,6 +382,25 @@ impl App {
             ui.painter().text(pos + offset, egui::Align2::LEFT_TOP, &label, font.clone(), Color32::BLACK);
         }
         ui.painter().text(pos, egui::Align2::LEFT_TOP, label, font, Color32::WHITE);
+    }
+    /// Straighten mode: a drag draws the line to level; releasing it opens Fine rotation.
+    fn straighten_input(&mut self, ui: &egui::Ui, response: &egui::Response) {
+        if response.drag_started_by(egui::PointerButton::Primary) {
+            self.edits.straighten_from = ui.ctx().input(|i| i.pointer.press_origin());
+        }
+        let (Some(a), Some(b)) = (self.edits.straighten_from, ui.ctx().input(|i| i.pointer.latest_pos()))
+        else {
+            return;
+        };
+        for (width, color) in [(4.0, Color32::from_black_alpha(160)), (2.0, Color32::from_rgb(255, 210, 0))] {
+            ui.painter().line_segment([a, b], Stroke::new(width, color));
+        }
+        if response.drag_stopped() {
+            self.edits.straighten_from = None;
+            if a.distance(b) > 8.0 {
+                self.finish_straighten((a.x, a.y), (b.x, b.y));
+            }
+        }
     }
     /// Lines every `settings.fixed_grid` image pixels over the image.
     fn draw_fixed_grid(&self, ui: &egui::Ui, layout: &ImageLayout) {

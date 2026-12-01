@@ -13,6 +13,7 @@ mod effects;
 mod error;
 mod filters;
 mod generation;
+mod geometry;
 mod heal_preview;
 mod i18n;
 mod icons;

@@ -6,7 +6,7 @@ use crate::pixels::in_bands;
 use image::RgbaImage;
 
 /// A new image whose pixel at (x, y) is `pixel(x, y)`, computed in bands of rows.
-fn banded(width: u32, height: u32, pixel: impl Fn(u32, u32) -> [u8; 4] + Sync) -> RgbaImage {
+pub(crate) fn banded(width: u32, height: u32, pixel: impl Fn(u32, u32) -> [u8; 4] + Sync) -> RgbaImage {
     let mut out = RgbaImage::new(width, height);
     if width == 0 || height == 0 {
         return out;

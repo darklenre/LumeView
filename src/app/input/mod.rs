@@ -222,6 +222,12 @@ impl App {
             Action::AutoCrop => self.auto_crop(ctx, false),
             Action::SaveSelection => self.save_selection_as(),
             Action::ClearDisplay => self.clear_display(),
+            Action::FineRotation => self.geometry_dialog(crate::app::dialogs::geometry::ROTATION),
+            Action::Frame => self.geometry_dialog(crate::app::dialogs::geometry::FRAME),
+            Action::NewImage => {
+                self.feedback.dialog =
+                    Some(Dialog::NewImage(crate::app::dialogs::NewImage::new(self.dimensions())))
+            }
             Action::Resize => self.resize_dialog(),
             Action::Save => self.save_original(),
             Action::LosslessCrop => {
@@ -308,7 +314,9 @@ impl App {
             self.toast("Canceling after the current image");
             return;
         }
-        if self.edits.selection.take().is_some() {
+        if self.edits.straighten {
+            self.edits.straighten = false;
+        } else if self.edits.selection.take().is_some() {
             self.edits.lossless = false;
         } else if self.chrome.fullscreen {
             self.toggle_fullscreen(ctx);
@@ -329,8 +337,7 @@ impl App {
     }
     fn resize_dialog(&mut self) {
         let (w, h) = self.dimensions();
-        self.feedback.dialog =
-            Some(Dialog::Resize(Resize { width: w.to_string(), height: h.to_string(), locked: true }));
+        self.feedback.dialog = Some(Dialog::Resize(Resize::new((w, h))));
     }
     fn rename_dialog(&mut self) {
         if let Some(p) = &self.document.path {
@@ -518,6 +525,9 @@ mod tests {
             Action::AutoCrop,
             Action::SaveSelection,
             Action::ClearDisplay,
+            Action::FineRotation,
+            Action::Frame,
+            Action::NewImage,
             Action::Search,
             Action::RandomImage,
             Action::Slideshow,
@@ -583,6 +593,9 @@ mod tests {
                 | Action::AutoCrop
                 | Action::SaveSelection
                 | Action::ClearDisplay
+                | Action::FineRotation
+                | Action::Frame
+                | Action::NewImage
                 | Action::Search
                 | Action::RandomImage
                 | Action::Slideshow

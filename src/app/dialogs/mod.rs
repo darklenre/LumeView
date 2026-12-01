@@ -7,10 +7,13 @@ mod confirmations;
 mod custom_selection;
 mod dependencies;
 mod effect;
+mod export_tiles;
+pub(crate) mod geometry;
 mod go_to;
 mod help;
 mod information;
 mod manual_ratio;
+mod new_image;
 mod panorama;
 mod rename;
 mod resize;
@@ -22,8 +25,11 @@ mod settings;
 pub(crate) use batch::Batch;
 pub(crate) use confirmations::{Delete, Unsaved};
 pub(crate) use custom_selection::CustomSelection;
+pub(crate) use export_tiles::ExportTiles;
+pub(crate) use geometry::{Geometry, Operation as GeometryOperation};
 pub(crate) use go_to::GoTo;
 pub(crate) use manual_ratio::ManualRatio;
+pub(crate) use new_image::NewImage;
 pub(crate) use panorama::Panorama;
 pub(crate) use rename::Rename;
 pub(crate) use resize::Resize;
@@ -44,6 +50,7 @@ pub(crate) enum PendingAction {
     Delete(bool),
     Close,
     Clear,
+    NewImage(u32, u32, [u8; 4]),
 }
 
 /// The open modal dialog and its state.
@@ -69,6 +76,9 @@ pub(crate) enum Dialog {
     Search(String),
     Batch(Batch),
     CustomSelection(CustomSelection),
+    Geometry(Box<Geometry>),
+    NewImage(NewImage),
+    ExportTiles(ExportTiles),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -103,6 +113,9 @@ impl Dialog {
             Dialog::Search(_) => "Find in folder",
             Dialog::Batch(..) => "Batch conversion",
             Dialog::CustomSelection(..) => "Create custom selection",
+            Dialog::Geometry(..) => "Transform",
+            Dialog::NewImage(..) => "New image",
+            Dialog::ExportTiles(..) => "Export image tiles",
         }
     }
 
@@ -206,6 +219,9 @@ impl App {
                         dialog,
                         Dialog::Effect(..)
                             | Dialog::CustomSelection(..)
+                            | Dialog::Geometry(..)
+                            | Dialog::NewImage(..)
+                            | Dialog::ExportTiles(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -266,6 +282,9 @@ fn show_content(
         Dialog::Effect(adjustment) => effect::show(app, ui, adjustment),
         Dialog::Resize(state) => resize::show(app, ui, state),
         Dialog::CustomSelection(state) => custom_selection::show(app, ui, state),
+        Dialog::Geometry(state) => geometry::show(app, ui, state),
+        Dialog::NewImage(state) => new_image::show(app, ui, state),
+        Dialog::ExportTiles(state) => export_tiles::show(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

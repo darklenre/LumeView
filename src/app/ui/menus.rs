@@ -3,7 +3,7 @@
 use crate::{
     app::{
         actions::FITS,
-        dialogs::{Batch, Dialog, ManualRatio, Rename, Resize},
+        dialogs::{geometry, Batch, Dialog, ManualRatio, Rename, Resize},
         ui::widgets::item,
         App,
     },
@@ -116,6 +116,10 @@ impl App {
     fn file_menu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         if item(ui, "Open", &shortcuts::label(Action::Open)) {
             self.choose_open();
+        }
+        if item(ui, "New image", &shortcuts::label(Action::NewImage)) {
+            self.feedback.dialog =
+                Some(Dialog::NewImage(crate::app::dialogs::NewImage::new(self.dimensions())));
         }
         if item(ui, "Save image", &shortcuts::label(Action::Save)) {
             self.save_original();
@@ -392,12 +396,35 @@ impl App {
             if item(ui, "Flip vertically", "") {
                 self.edit(ctx, image::imageops::flip_vertical);
             }
+            ui.separator();
+            if item(ui, "Fine rotation", &shortcuts::label(Action::FineRotation)) {
+                self.geometry_dialog(geometry::ROTATION);
+            }
+            if item(ui, "Straighten by drawing a line", "") {
+                self.start_straighten();
+            }
+            if item(ui, "Skew", "") {
+                self.geometry_dialog(geometry::SKEW);
+            }
+        });
+        ui.menu_button(t("Frames and shapes"), |ui| {
+            if item(ui, "Add border / frame", &shortcuts::label(Action::Frame)) {
+                self.geometry_dialog(geometry::FRAME);
+            }
+            if item(ui, "Shape and rounded corners", "") {
+                self.geometry_dialog(geometry::MASK);
+            }
+            if item(ui, "Drop shadow", "") {
+                self.geometry_dialog(geometry::SHADOW);
+            }
+            if item(ui, "Create tiled image", "") {
+                self.geometry_dialog(geometry::TILE);
+            }
         });
         ui.menu_button(t("Effects"), |ui| self.effects_menu(ui));
         if item(ui, "Resize", &shortcuts::label(Action::Resize)) {
             let (w, h) = self.dimensions();
-            self.feedback.dialog =
-                Some(Dialog::Resize(Resize { width: w.to_string(), height: h.to_string(), locked: true }));
+            self.feedback.dialog = Some(Dialog::Resize(Resize::new((w, h))));
         }
         ui.add_enabled_ui(
             self.document.image.is_some() && !self.background.busy && self.document.loading.is_none(),
@@ -405,6 +432,10 @@ impl App {
                 if item(ui, "Canvas Size", "") {
                     self.feedback.dialog =
                         Some(Dialog::CanvasSize(canvas_size::Dialog::new(self.dimensions())));
+                }
+                if item(ui, "Export image tiles", "") {
+                    self.feedback.dialog =
+                        Some(Dialog::ExportTiles(crate::app::dialogs::ExportTiles::default()));
                 }
             },
         );

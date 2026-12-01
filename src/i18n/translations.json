@@ -4574,5 +4574,397 @@
     "de": "US Letter (8,5 × 11 Zoll)",
     "it": "Lettera (8,5 × 11 in)",
     "ja": "レター（8.5 × 11 インチ）"
+  },
+  "Add border / frame": {
+    "pt": "Adicionar borda / moldura",
+    "es": "Añadir borde / marco",
+    "fr": "Ajouter une bordure / un cadre",
+    "de": "Rand / Rahmen hinzufügen",
+    "it": "Aggiungi bordo / cornice",
+    "ja": "縁取り / フレームを追加"
+  },
+  "Angle (clockwise)": {
+    "pt": "Ângulo (sentido horário)",
+    "es": "Ángulo (sentido horario)",
+    "fr": "Angle (sens horaire)",
+    "de": "Winkel (im Uhrzeigersinn)",
+    "it": "Angolo (senso orario)",
+    "ja": "角度（時計回り）"
+  },
+  "Background color": {
+    "pt": "Cor de fundo",
+    "es": "Color de fondo",
+    "fr": "Couleur de fond",
+    "de": "Hintergrundfarbe",
+    "it": "Colore di sfondo",
+    "ja": "背景色"
+  },
+  "Circle": {
+    "pt": "Círculo",
+    "es": "Círculo",
+    "fr": "Cercle",
+    "de": "Kreis",
+    "it": "Cerchio",
+    "ja": "円"
+  },
+  "Columns": {
+    "pt": "Colunas",
+    "es": "Columnas",
+    "fr": "Colonnes",
+    "de": "Spalten",
+    "it": "Colonne",
+    "ja": "列"
+  },
+  "Corner radius": {
+    "pt": "Raio dos cantos",
+    "es": "Radio de las esquinas",
+    "fr": "Rayon des coins",
+    "de": "Eckenradius",
+    "it": "Raggio degli angoli",
+    "ja": "角の半径"
+  },
+  "Create": {
+    "pt": "Criar",
+    "es": "Crear",
+    "fr": "Créer",
+    "de": "Erstellen",
+    "it": "Crea",
+    "ja": "作成"
+  },
+  "Create tiled image": {
+    "pt": "Criar imagem em mosaico",
+    "es": "Crear imagen en mosaico",
+    "fr": "Créer une image en mosaïque",
+    "de": "Gekacheltes Bild erstellen",
+    "it": "Crea immagine a mosaico",
+    "ja": "タイル画像を作成"
+  },
+  "Drag along a line that should be horizontal or vertical; Esc cancels.": {
+    "pt": "Arraste ao longo de uma linha que deveria ser horizontal ou vertical; Esc cancela.",
+    "es": "Arrastra a lo largo de una línea que debería ser horizontal o vertical; Esc cancela.",
+    "fr": "Faites glisser le long d’une ligne qui devrait être horizontale ou verticale ; Échap annule.",
+    "de": "Ziehen Sie entlang einer Linie, die waagerecht oder senkrecht sein soll; Esc bricht ab.",
+    "it": "Trascina lungo una linea che dovrebbe essere orizzontale o verticale; Esc annulla.",
+    "ja": "水平または垂直にしたい線に沿ってドラッグしてください。Esc でキャンセルします。"
+  },
+  "Drop shadow": {
+    "pt": "Sombra projetada",
+    "es": "Sombra paralela",
+    "fr": "Ombre portée",
+    "de": "Schlagschatten",
+    "it": "Ombra esterna",
+    "ja": "ドロップシャドウ"
+  },
+  "Each tile": {
+    "pt": "Cada bloco",
+    "es": "Cada mosaico",
+    "fr": "Chaque tuile",
+    "de": "Jede Kachel",
+    "it": "Ogni tessera",
+    "ja": "各タイル"
+  },
+  "Export image tiles": {
+    "pt": "Exportar a imagem em blocos",
+    "es": "Exportar la imagen en mosaicos",
+    "fr": "Exporter l’image en tuiles",
+    "de": "Bild in Kacheln exportieren",
+    "it": "Esporta l’immagine in tessere",
+    "ja": "画像をタイルに分割して書き出し"
+  },
+  "Fill with a blurred copy of the image": {
+    "pt": "Preencher com uma cópia desfocada da imagem",
+    "es": "Rellenar con una copia desenfocada de la imagen",
+    "fr": "Remplir avec une copie floue de l’image",
+    "de": "Mit einer weichgezeichneten Kopie des Bildes füllen",
+    "it": "Riempi con una copia sfocata dell’immagine",
+    "ja": "画像のぼかしコピーで塗りつぶす"
+  },
+  "Fine rotation": {
+    "pt": "Rotação livre",
+    "es": "Rotación libre",
+    "fr": "Rotation libre",
+    "de": "Freie Drehung",
+    "it": "Rotazione libera",
+    "ja": "自由回転"
+  },
+  "Fit the screen": {
+    "pt": "Ajustar à tela",
+    "es": "Ajustar a la pantalla",
+    "fr": "Adapter à l’écran",
+    "de": "An Bildschirm anpassen",
+    "it": "Adatta allo schermo",
+    "ja": "画面に合わせる"
+  },
+  "Flat": {
+    "pt": "Plano",
+    "es": "Plano",
+    "fr": "Plat",
+    "de": "Flach",
+    "it": "Piatto",
+    "ja": "フラット"
+  },
+  "Frames and shapes": {
+    "pt": "Molduras e formas",
+    "es": "Marcos y formas",
+    "fr": "Cadres et formes",
+    "de": "Rahmen und Formen",
+    "it": "Cornici e forme",
+    "ja": "フレームと形"
+  },
+  "Heart": {
+    "pt": "Coração",
+    "es": "Corazón",
+    "fr": "Cœur",
+    "de": "Herz",
+    "it": "Cuore",
+    "ja": "ハート"
+  },
+  "Hexagon": {
+    "pt": "Hexágono",
+    "es": "Hexágono",
+    "fr": "Hexagone",
+    "de": "Sechseck",
+    "it": "Esagono",
+    "ja": "六角形"
+  },
+  "Horizontal offset": {
+    "pt": "Deslocamento horizontal",
+    "es": "Desplazamiento horizontal",
+    "fr": "Décalage horizontal",
+    "de": "Horizontaler Versatz",
+    "it": "Spostamento orizzontale",
+    "ja": "横方向のずれ"
+  },
+  "Keep the original size": {
+    "pt": "Manter o tamanho original",
+    "es": "Mantener el tamaño original",
+    "fr": "Conserver la taille d’origine",
+    "de": "Originalgröße beibehalten",
+    "it": "Mantieni la dimensione originale",
+    "ja": "元のサイズを維持"
+  },
+  "Layer 1 is next to the image.": {
+    "pt": "A camada 1 fica junto à imagem.",
+    "es": "La capa 1 está junto a la imagen.",
+    "fr": "La couche 1 touche l’image.",
+    "de": "Ebene 1 liegt direkt am Bild.",
+    "it": "Il livello 1 è accanto all’immagine.",
+    "ja": "レイヤー 1 が画像に接します。"
+  },
+  "Layers": {
+    "pt": "Camadas",
+    "es": "Capas",
+    "fr": "Couches",
+    "de": "Ebenen",
+    "it": "Livelli",
+    "ja": "レイヤー"
+  },
+  "New image": {
+    "pt": "Nova imagem",
+    "es": "Nueva imagen",
+    "fr": "Nouvelle image",
+    "de": "Neues Bild",
+    "it": "Nuova immagine",
+    "ja": "新規画像"
+  },
+  "Outside the shape becomes transparent.": {
+    "pt": "O exterior da forma fica transparente.",
+    "es": "El exterior de la forma queda transparente.",
+    "fr": "L’extérieur de la forme devient transparent.",
+    "de": "Außerhalb der Form wird es transparent.",
+    "it": "L’esterno della forma diventa trasparente.",
+    "ja": "形の外側は透明になります。"
+  },
+  "Overlap": {
+    "pt": "Sobreposição",
+    "es": "Solapamiento",
+    "fr": "Chevauchement",
+    "de": "Überlappung",
+    "it": "Sovrapposizione",
+    "ja": "重なり"
+  },
+  "Presets": {
+    "pt": "Predefinições",
+    "es": "Valores predefinidos",
+    "fr": "Préréglages",
+    "de": "Vorgaben",
+    "it": "Preimpostazioni",
+    "ja": "プリセット"
+  },
+  "Raised": {
+    "pt": "Em relevo",
+    "es": "En relieve",
+    "fr": "En relief",
+    "de": "Erhaben",
+    "it": "In rilievo",
+    "ja": "浮き出し"
+  },
+  "Resampling": {
+    "pt": "Reamostragem",
+    "es": "Remuestreo",
+    "fr": "Rééchantillonnage",
+    "de": "Neuberechnung",
+    "it": "Ricampionamento",
+    "ja": "リサンプリング"
+  },
+  "Rounded corners": {
+    "pt": "Cantos arredondados",
+    "es": "Esquinas redondeadas",
+    "fr": "Coins arrondis",
+    "de": "Abgerundete Ecken",
+    "it": "Angoli arrotondati",
+    "ja": "角丸"
+  },
+  "Rows": {
+    "pt": "Linhas",
+    "es": "Filas",
+    "fr": "Lignes",
+    "de": "Zeilen",
+    "it": "Righe",
+    "ja": "行"
+  },
+  "Shadow color": {
+    "pt": "Cor da sombra",
+    "es": "Color de la sombra",
+    "fr": "Couleur de l’ombre",
+    "de": "Schattenfarbe",
+    "it": "Colore dell’ombra",
+    "ja": "影の色"
+  },
+  "Shape and rounded corners": {
+    "pt": "Forma e cantos arredondados",
+    "es": "Forma y esquinas redondeadas",
+    "fr": "Forme et coins arrondis",
+    "de": "Form und abgerundete Ecken",
+    "it": "Forma e angoli arrotondati",
+    "ja": "形と角丸"
+  },
+  "Sharpen after resampling": {
+    "pt": "Aplicar nitidez após a reamostragem",
+    "es": "Enfocar tras el remuestreo",
+    "fr": "Accentuer après le rééchantillonnage",
+    "de": "Nach der Neuberechnung schärfen",
+    "it": "Aumenta la nitidezza dopo il ricampionamento",
+    "ja": "リサンプリング後にシャープ"
+  },
+  "Skew": {
+    "pt": "Inclinar",
+    "es": "Inclinar",
+    "fr": "Incliner",
+    "de": "Neigen",
+    "it": "Inclina",
+    "ja": "傾斜"
+  },
+  "Smooth (antialiasing)": {
+    "pt": "Suavizar (antisserrilhamento)",
+    "es": "Suavizar (antialiasing)",
+    "fr": "Lisser (anticrénelage)",
+    "de": "Glätten (Antialiasing)",
+    "it": "Smussa (antialiasing)",
+    "ja": "滑らか（アンチエイリアス）"
+  },
+  "Softness": {
+    "pt": "Suavidade",
+    "es": "Suavidad",
+    "fr": "Douceur",
+    "de": "Weichheit",
+    "it": "Morbidezza",
+    "ja": "柔らかさ"
+  },
+  "Spacing": {
+    "pt": "Espaçamento",
+    "es": "Espaciado",
+    "fr": "Espacement",
+    "de": "Abstand",
+    "it": "Spaziatura",
+    "ja": "間隔"
+  },
+  "Star": {
+    "pt": "Estrela",
+    "es": "Estrella",
+    "fr": "Étoile",
+    "de": "Stern",
+    "it": "Stella",
+    "ja": "星"
+  },
+  "Straighten by drawing a line": {
+    "pt": "Endireitar traçando uma linha",
+    "es": "Enderezar trazando una línea",
+    "fr": "Redresser en traçant une ligne",
+    "de": "Durch Ziehen einer Linie begradigen",
+    "it": "Raddrizza tracciando una linea",
+    "ja": "線を引いてまっすぐにする"
+  },
+  "Sunken": {
+    "pt": "Afundado",
+    "es": "Hundido",
+    "fr": "En creux",
+    "de": "Vertieft",
+    "it": "Incassato",
+    "ja": "くぼみ"
+  },
+  "Swap width and height": {
+    "pt": "Trocar largura e altura",
+    "es": "Intercambiar ancho y alto",
+    "fr": "Permuter largeur et hauteur",
+    "de": "Breite und Höhe tauschen",
+    "it": "Scambia larghezza e altezza",
+    "ja": "幅と高さを入れ替え"
+  },
+  "Transparent background": {
+    "pt": "Fundo transparente",
+    "es": "Fondo transparente",
+    "fr": "Fond transparent",
+    "de": "Transparenter Hintergrund",
+    "it": "Sfondo trasparente",
+    "ja": "透明な背景"
+  },
+  "Vertical offset": {
+    "pt": "Deslocamento vertical",
+    "es": "Desplazamiento vertical",
+    "fr": "Décalage vertical",
+    "de": "Vertikaler Versatz",
+    "it": "Spostamento verticale",
+    "ja": "縦方向のずれ"
+  },
+  "Lanczos (sharpest)": {
+    "pt": "Lanczos (mais nítido)",
+    "es": "Lanczos (más nítido)",
+    "fr": "Lanczos (le plus net)",
+    "de": "Lanczos (am schärfsten)",
+    "it": "Lanczos (più nitido)",
+    "ja": "Lanczos（最もシャープ）"
+  },
+  "Bicubic": {
+    "pt": "Bicúbico",
+    "es": "Bicúbico",
+    "fr": "Bicubique",
+    "de": "Bikubisch",
+    "it": "Bicubico",
+    "ja": "バイキュービック"
+  },
+  "Bilinear": {
+    "pt": "Bilinear",
+    "es": "Bilineal",
+    "fr": "Bilinéaire",
+    "de": "Bilinear",
+    "it": "Bilineare",
+    "ja": "バイリニア"
+  },
+  "Gaussian (softest)": {
+    "pt": "Gaussiano (mais suave)",
+    "es": "Gaussiano (más suave)",
+    "fr": "Gaussien (le plus doux)",
+    "de": "Gauß (am weichsten)",
+    "it": "Gaussiano (più morbido)",
+    "ja": "ガウス（最も柔らか）"
+  },
+  "Nearest neighbour (pixel art)": {
+    "pt": "Vizinho mais próximo (pixel art)",
+    "es": "Vecino más cercano (pixel art)",
+    "fr": "Plus proche voisin (pixel art)",
+    "de": "Nächster Nachbar (Pixel-Art)",
+    "it": "Vicino più prossimo (pixel art)",
+    "ja": "ニアレストネイバー（ドット絵）"
   }
 }

@@ -106,6 +106,7 @@ pub(super) fn show_unsaved(app: &mut App, ui: &mut egui::Ui, state: &mut Unsaved
                     PendingAction::Delete(permanent) => app.delete(permanent),
                     PendingAction::Close => app.close_program(ctx),
                     PendingAction::Clear => app.clear_display(),
+                    PendingAction::NewImage(w, h, color) => app.new_image(ctx, w, h, color),
                 }
             }
         }

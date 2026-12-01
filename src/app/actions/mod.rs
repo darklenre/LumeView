@@ -2,6 +2,7 @@
 
 mod editing;
 mod files;
+mod image;
 mod navigation;
 mod selection;
 mod view;
