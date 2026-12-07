@@ -81,12 +81,22 @@ impl App {
         self.run_jpeg_job(files, move |path| lossless::apply(path, &op, overwrite));
     }
     /// Writes the comment and the IPTC fields of the open JPEG.
-    pub(crate) fn write_jpeg_text(&mut self, comment: String, iptc: Vec<(u8, String)>) {
-        let files = self.jpeg_targets(false);
+    /// Writes the comment and IPTC fields to the open JPEG. With `folder`, writes them to every
+    /// JPEG of the folder instead, but only the fields that are filled in: the others, and an
+    /// empty comment, leave each file's own values.
+    pub(crate) fn write_jpeg_text(&mut self, comment: String, iptc: Vec<(u8, String)>, folder: bool) {
+        let files = self.jpeg_targets(folder);
         self.run_jpeg_job(files, move |path| {
             let bytes = std::fs::read(path)?;
-            let bytes = jpeg_meta::set_comment(&bytes, &comment)?;
-            let bytes = jpeg_meta::set_iptc(&bytes, &iptc)?;
+            let bytes =
+                if folder && comment.is_empty() { bytes } else { jpeg_meta::set_comment(&bytes, &comment)? };
+            let fields = if folder {
+                let filled: Vec<(u8, String)> = iptc.iter().filter(|(_, v)| !v.is_empty()).cloned().collect();
+                jpeg_meta::merge_iptc(&jpeg_meta::iptc(&bytes), &filled)
+            } else {
+                iptc.clone()
+            };
+            let bytes = jpeg_meta::set_iptc(&bytes, &fields)?;
             lossless::replace(path, &bytes)?;
             Ok(path.to_owned())
         });

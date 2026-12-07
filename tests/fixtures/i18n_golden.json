@@ -796,6 +796,7 @@
   "On the image": {"pt": "Sobre a imagem", "es": "Sobre la imagen", "fr": "Sur l’image", "de": "Auf dem Bild", "it": "Sull’immagine", "ja": "画像の上"},
   "On the left": {"pt": "À esquerda", "es": "A la izquierda", "fr": "À gauche", "de": "Links", "it": "A sinistra", "ja": "左側"},
   "On the right": {"pt": "À direita", "es": "A la derecha", "fr": "À droite", "de": "Rechts", "it": "A destra", "ja": "右側"},
+  "Only the fields filled in are written; the others keep each file's values.": {"pt": "Somente os campos preenchidos são gravados; os outros mantêm os valores de cada arquivo.", "es": "Solo se escriben los campos rellenados; los demás conservan los valores de cada archivo.", "fr": "Seuls les champs remplis sont écrits ; les autres gardent les valeurs de chaque fichier.", "de": "Nur ausgefüllte Felder werden geschrieben; die übrigen behalten die Werte jeder Datei.", "it": "Vengono scritti solo i campi compilati; gli altri mantengono i valori di ciascun file.", "ja": "入力した項目だけが書き込まれ、その他は各ファイルの値が保持されます。"},
   "Only the selection is read.": {"pt": "Só a seleção é lida.", "es": "Solo se lee la selección.", "fr": "Seule la sélection est lue.", "de": "Nur die Auswahl wird gelesen.", "it": "Viene letta solo la selezione.", "ja": "選択範囲だけを読み取ります。"},
   "Opacity": {"pt": "Opacidade", "es": "Opacidad", "fr": "Opacité", "de": "Deckkraft", "it": "Opacità", "ja": "不透明度"},
   "Open": {"pt": "Abrir", "es": "Abrir", "fr": "Ouvrir", "de": "Öffnen", "it": "Apri", "ja": "開く"},

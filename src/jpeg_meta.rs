@@ -288,6 +288,18 @@ fn resources(data: &[u8]) -> Vec<(u16, Vec<u8>)> {
     out
 }
 
+/// The record 2 datasets of `existing` (as [`iptc`] reads them) with every dataset that `fields`
+/// sets replaced by the values in `fields`; the others are kept.
+pub fn merge_iptc(existing: &[(u8, u8, String)], fields: &[(u8, String)]) -> Vec<(u8, String)> {
+    let mut merged: Vec<(u8, String)> = existing
+        .iter()
+        .filter(|(record, dataset, _)| *record == 2 && fields.iter().all(|(d, _)| d != dataset))
+        .map(|(_, dataset, value)| (*dataset, value.clone()))
+        .collect();
+    merged.extend(fields.iter().cloned());
+    merged
+}
+
 /// `jpeg` with its IPTC record 2 replaced by `fields` (dataset and value; keywords may repeat),
 /// written as UTF-8. Other Photoshop resources are kept.
 pub fn set_iptc(jpeg: &[u8], fields: &[(u8, String)]) -> Result<Vec<u8>> {
@@ -396,6 +408,26 @@ pub fn xmp_to_iptc(xmp: &str) -> Vec<(u8, String)> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn merged_iptc_keeps_the_fields_not_set() {
+        let existing = vec![
+            (1, 90, "\x1b%G".to_owned()),
+            (2, 5, "Old title".to_owned()),
+            (2, 25, "a".to_owned()),
+            (2, 25, "b".to_owned()),
+            (2, 90, "Rome".to_owned()),
+        ];
+        let merged = merge_iptc(&existing, &[(25, "c".to_owned()), (80, "Me".to_owned())]);
+        assert_eq!(
+            merged,
+            [
+                (5, "Old title".to_owned()),
+                (90, "Rome".to_owned()),
+                (25, "c".to_owned()),
+                (80, "Me".to_owned())
+            ]
+        );
+    }
     #[test]
     fn quality_is_estimated_from_the_quantization_table() {
         let pixels = image::RgbImage::from_fn(64, 64, |x, y| image::Rgb([x as u8 * 4, y as u8 * 4, 90]));

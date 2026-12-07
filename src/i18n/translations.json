@@ -7062,5 +7062,13 @@
     "de": "Nein für alle",
     "it": "No a tutti",
     "ja": "すべていいえ"
+  },
+  "Only the fields filled in are written; the others keep each file's values.": {
+    "pt": "Somente os campos preenchidos são gravados; os outros mantêm os valores de cada arquivo.",
+    "es": "Solo se escriben los campos rellenados; los demás conservan los valores de cada archivo.",
+    "fr": "Seuls les champs remplis sont écrits ; les autres gardent les valeurs de chaque fichier.",
+    "de": "Nur ausgefüllte Felder werden geschrieben; die übrigen behalten die Werte jeder Datei.",
+    "it": "Vengono scritti solo i campi compilati; gli altri mantengono i valori di ciascun file.",
+    "ja": "入力した項目だけが書き込まれ、その他は各ファイルの値が保持されます。"
   }
 }
