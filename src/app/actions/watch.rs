@@ -196,18 +196,11 @@ impl App {
         self.slideshow.last_advance = std::time::Instant::now();
         self.stop_music();
         if let Some(music) = self.settings.slide_music.clone() {
-            let mut player = crate::backend::command("ffplay");
-            player
-                .args(["-nodisp", "-autoexit", "-loop", "0", "-loglevel", "quiet"])
-                .arg(&music)
-                .stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null());
-            platform::end_with_parent(&mut player);
-            let player = player.spawn();
-            match player {
-                Ok(child) => self.slideshow.music = Some(child),
-                Err(_) => self.toast("Music needs ffplay, which comes with ffmpeg."),
+            match crate::music::Music::play(&music) {
+                Ok(music) => self.slideshow.music = Some(music),
+                Err(error) => {
+                    self.toast(format!("{}: {error}", crate::i18n::t("The music cannot be played")))
+                }
             }
         }
     }
@@ -221,10 +214,7 @@ impl App {
     }
     /// Stops the slideshow music.
     pub(crate) fn stop_music(&mut self) {
-        if let Some(mut player) = self.slideshow.music.take() {
-            let _ = player.kill();
-            let _ = player.wait();
-        }
+        self.slideshow.music = None;
     }
     /// Runs `work`, which writes files, in the background and reports it like an export.
     pub(crate) fn run_export(&mut self, work: impl FnOnce() -> crate::error::Result<()> + Send + 'static) {

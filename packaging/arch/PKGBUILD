@@ -13,6 +13,8 @@ depends=(
   'libglvnd' 'libxkbcommon' 'wayland' 'libx11' 'libxcursor' 'libxi' 'libxrandr'
   # external tools: non-native formats, batch conversion, lossless JPEG crop/rotate
   'imagemagick' 'libjpeg-turbo'
+  # slideshow music (cpal links libasound)
+  'alsa-lib'
   # JPEG XL is a standard Save/Export format (ImageMagick's coder needs libjxl)
   'libjxl'
 )
@@ -25,7 +27,7 @@ optdepends=(
   'libraw: camera RAW support through ImageMagick'
   'librsvg: SVG rendering through ImageMagick'
   'noto-fonts-cjk: Chinese, Japanese and Korean text (e.g. in AI prompts)'
-  'ffmpeg: slideshow videos and slideshow music (ffplay)'
+  'ffmpeg: slideshow videos'
   'tesseract: text recognition (OCR)'
   'zbar: QR and barcodes in text recognition'
 )

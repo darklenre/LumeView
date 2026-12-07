@@ -754,7 +754,7 @@
   "Move up": {"pt": "Mover para cima", "es": "Subir", "fr": "Monter", "de": "Nach oben verschieben", "it": "Sposta su", "ja": "上へ移動"},
   "Multipage documents": {"pt": "Documentos de várias páginas", "es": "Documentos de varias páginas", "fr": "Documents multipages", "de": "Mehrseitige Dokumente", "it": "Documenti multipagina", "ja": "複数ページの文書"},
   "Music": {"pt": "Música", "es": "Música", "fr": "Musique", "de": "Musik", "it": "Musica", "ja": "音楽"},
-  "Music needs ffplay, which comes with ffmpeg.": {"pt": "A música precisa do ffplay, que vem com o ffmpeg.", "es": "La música necesita ffplay, que viene con ffmpeg.", "fr": "La musique nécessite ffplay, fourni avec ffmpeg.", "de": "Musik benötigt ffplay, das mit ffmpeg geliefert wird.", "it": "La musica richiede ffplay, incluso in ffmpeg.", "ja": "音楽には ffmpeg に付属する ffplay が必要です。"},
+  "The music cannot be played": {"pt": "Não é possível tocar a música", "es": "No se puede reproducir la música", "fr": "Impossible de lire la musique", "de": "Die Musik kann nicht abgespielt werden", "it": "Impossibile riprodurre la musica", "ja": "音楽を再生できません"},
   "NETSCAPE2.0": {"pt": "NETSCAPE2.0", "es": "NETSCAPE2.0", "fr": "NETSCAPE2.0", "de": "NETSCAPE2.0", "it": "NETSCAPE2.0", "ja": "NETSCAPE2.0"},
   "NUL": {"pt": "NUL", "es": "NUL", "fr": "NUL", "de": "NUL", "it": "NUL", "ja": "NUL"},
   "NaN": {"pt": "NaN", "es": "NaN", "fr": "NaN", "de": "NaN", "it": "NaN", "ja": "NaN"},

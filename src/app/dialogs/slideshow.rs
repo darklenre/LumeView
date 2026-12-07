@@ -203,7 +203,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, state: &mut SlideshowDialog) -> Ou
         ui.label(t("Music"));
         if ui.button(t("Choose")).clicked() {
             if let Some(music) = platform::file_dialog()
-                .add_filter(t("Audio"), &["mp3", "ogg", "opus", "flac", "wav", "m4a", "aac"])
+                .add_filter(t("Audio"), &["mp3", "ogg", "flac", "wav", "m4a", "aac"])
                 .pick_file()
             {
                 settings.slide_music = Some(music);

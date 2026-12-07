@@ -7167,13 +7167,13 @@
     "it": "Audio",
     "ja": "オーディオ"
   },
-  "Music needs ffplay, which comes with ffmpeg.": {
-    "pt": "A música precisa do ffplay, que vem com o ffmpeg.",
-    "es": "La música necesita ffplay, que viene con ffmpeg.",
-    "fr": "La musique nécessite ffplay, fourni avec ffmpeg.",
-    "de": "Musik benötigt ffplay, das mit ffmpeg geliefert wird.",
-    "it": "La musica richiede ffplay, incluso in ffmpeg.",
-    "ja": "音楽には ffmpeg に付属する ffplay が必要です。"
+  "The music cannot be played": {
+    "pt": "Não é possível tocar a música",
+    "es": "No se puede reproducir la música",
+    "fr": "Impossible de lire la musique",
+    "de": "Die Musik kann nicht abgespielt werden",
+    "it": "Impossibile riprodurre la musica",
+    "ja": "音楽を再生できません"
   },
   "Watched folder": {
     "pt": "Pasta monitorada",

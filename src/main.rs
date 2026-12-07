@@ -26,6 +26,7 @@ mod jxl_metadata;
 mod loader;
 mod lossless;
 mod model;
+mod music;
 mod pages;
 mod paint;
 mod panorama;
