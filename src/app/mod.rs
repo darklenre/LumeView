@@ -154,6 +154,7 @@ impl App {
                 force_close: false,
                 watch: None,
                 batch_pause: None,
+                batch_question: None,
             },
             slideshow: Slideshow {
                 active: false,
@@ -536,6 +537,7 @@ impl eframe::App for App {
         self.histogram_window(ctx);
         self.exif_window(ctx);
         self.show_dialogs(ctx);
+        self.batch_question(ctx);
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.background.busy
                 && !self.edits.editor.pending()

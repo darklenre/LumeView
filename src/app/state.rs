@@ -148,6 +148,8 @@ pub(crate) struct Background {
     pub(crate) batch_cancel: Option<Arc<AtomicBool>>,
     /// Set while the running batch is paused.
     pub(crate) batch_pause: Option<Arc<AtomicBool>>,
+    /// The existing file a running batch asks about, and where the answer goes.
+    pub(crate) batch_question: Option<(std::path::PathBuf, std::sync::mpsc::Sender<crate::batch::Answer>)>,
     pub(crate) force_close: bool,
     /// Set to stop watching the folder for new images.
     pub(crate) watch: Option<Arc<AtomicBool>>,

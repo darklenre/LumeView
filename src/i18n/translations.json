@@ -6974,5 +6974,93 @@
     "de": "JPEG-Qualität (geschätzt)",
     "it": "Qualità JPEG (stimata)",
     "ja": "JPEG 品質（推定）"
+  },
+  "If a file already exists": {
+    "pt": "Se um arquivo já existir",
+    "es": "Si un archivo ya existe",
+    "fr": "Si un fichier existe déjà",
+    "de": "Wenn eine Datei bereits existiert",
+    "it": "Se un file esiste già",
+    "ja": "ファイルが既に存在する場合"
+  },
+  "Number the new one": {
+    "pt": "Numerar o novo",
+    "es": "Numerar el nuevo",
+    "fr": "Numéroter le nouveau",
+    "de": "Neue Datei nummerieren",
+    "it": "Numera il nuovo",
+    "ja": "新しいファイルに番号を付ける"
+  },
+  "Replace it": {
+    "pt": "Substituí-lo",
+    "es": "Reemplazarlo",
+    "fr": "Le remplacer",
+    "de": "Ersetzen",
+    "it": "Sostituiscilo",
+    "ja": "置き換える"
+  },
+  "Ask": {
+    "pt": "Perguntar",
+    "es": "Preguntar",
+    "fr": "Demander",
+    "de": "Nachfragen",
+    "it": "Chiedi",
+    "ja": "確認する"
+  },
+  "Recreate the subfolders in the output folder": {
+    "pt": "Recriar as subpastas na pasta de saída",
+    "es": "Recrear las subcarpetas en la carpeta de salida",
+    "fr": "Recréer les sous-dossiers dans le dossier de sortie",
+    "de": "Unterordner im Zielordner nachbilden",
+    "it": "Ricrea le sottocartelle nella cartella di destinazione",
+    "ja": "出力フォルダーにサブフォルダーを再現"
+  },
+  "Every page of multipage files (TIFF, PDF)": {
+    "pt": "Todas as páginas de arquivos multipágina (TIFF, PDF)",
+    "es": "Todas las páginas de archivos multipágina (TIFF, PDF)",
+    "fr": "Toutes les pages des fichiers multipages (TIFF, PDF)",
+    "de": "Alle Seiten mehrseitiger Dateien (TIFF, PDF)",
+    "it": "Tutte le pagine dei file multipagina (TIFF, PDF)",
+    "ja": "複数ページのファイルの全ページ（TIFF、PDF）"
+  },
+  "Write a log file": {
+    "pt": "Gravar um arquivo de registro",
+    "es": "Escribir un archivo de registro",
+    "fr": "Écrire un fichier journal",
+    "de": "Protokolldatei schreiben",
+    "it": "Scrivi un file di registro",
+    "ja": "ログファイルを書き出す"
+  },
+  "The file already exists": {
+    "pt": "O arquivo já existe",
+    "es": "El archivo ya existe",
+    "fr": "Le fichier existe déjà",
+    "de": "Die Datei existiert bereits",
+    "it": "Il file esiste già",
+    "ja": "ファイルは既に存在します"
+  },
+  "Replace it?": {
+    "pt": "Substituí-lo?",
+    "es": "¿Reemplazarlo?",
+    "fr": "Le remplacer ?",
+    "de": "Ersetzen?",
+    "it": "Sostituirlo?",
+    "ja": "置き換えますか？"
+  },
+  "Yes to all": {
+    "pt": "Sim para todos",
+    "es": "Sí a todo",
+    "fr": "Oui pour tous",
+    "de": "Ja für alle",
+    "it": "Sì a tutti",
+    "ja": "すべてはい"
+  },
+  "No to all": {
+    "pt": "Não para todos",
+    "es": "No a todo",
+    "fr": "Non pour tous",
+    "de": "Nein für alle",
+    "it": "No a tutti",
+    "ja": "すべていいえ"
   }
 }

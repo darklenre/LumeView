@@ -134,6 +134,9 @@ pub(crate) struct Settings {
     /// Named sets of format options for the Save dialog.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) save_profiles: Vec<SaveProfile>,
+    /// Named sets of batch conversion options.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) batch_profiles: Vec<crate::app::dialogs::BatchProfile>,
     /// Give saved files the modification date of the original.
     #[serde(skip_serializing_if = "is_default")]
     pub(crate) keep_date: bool,
@@ -254,6 +257,7 @@ impl Default for Settings {
             keep_scroll: false,
             encoding: crate::backend::Encoding::default(),
             save_profiles: Vec::new(),
+            batch_profiles: Vec::new(),
             keep_date: false,
             slide_random: false,
             slide_stop_at_end: false,

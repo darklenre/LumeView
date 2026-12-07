@@ -20,7 +20,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc,
+        Arc, Mutex,
     },
 };
 
@@ -329,7 +329,9 @@ impl App {
             let total = job.files.len();
             let next = std::sync::atomic::AtomicUsize::new(0);
             let done = std::sync::atomic::AtomicUsize::new(0);
-            let errors = std::sync::Mutex::new(Vec::new());
+            let errors = Mutex::new(Vec::new());
+            let log = Mutex::new(Vec::new());
+            let questions = Questions { remembered: Mutex::new(None), reporter: &reporter, cancel: &cancel };
             // Renaming in place keeps the order of the numbers, so it runs on one worker.
             let workers = if job.renames_only() { 1 } else { job.threads.clamp(1, 16) };
             std::thread::scope(|scope| {
@@ -345,16 +347,74 @@ impl App {
                         let Some(p) = job.files.get(n) else {
                             break;
                         };
-                        if let Err(e) = batch_file(&job, n, p, &reporter) {
-                            errors.lock().unwrap_or_else(|e| e.into_inner()).push((p.clone(), e));
-                        }
+                        let line = match batch_file(&job, n, p, &reporter, &questions) {
+                            Ok(written) if written.is_empty() => format!("{}: skipped", p.display()),
+                            Ok(written) => written
+                                .iter()
+                                .map(|w| format!("{} -> {}", p.display(), w.display()))
+                                .collect::<Vec<_>>()
+                                .join("\n"),
+                            Err(e) => {
+                                let line = format!("{}: error: {}", p.display(), e.user_message());
+                                errors.lock().unwrap_or_else(|e| e.into_inner()).push((p.clone(), e));
+                                line
+                            }
+                        };
+                        log.lock().unwrap_or_else(|e| e.into_inner()).push((n, line));
                         let finished = done.fetch_add(1, Ordering::Relaxed) + 1;
                         reporter.send(Message::BatchProgress(finished, total));
                     });
                 }
             });
-            Message::BatchDone(errors.into_inner().unwrap_or_else(|e| e.into_inner()))
+            let mut errors = errors.into_inner().unwrap_or_else(|e| e.into_inner());
+            if job.log {
+                let mut lines = log.into_inner().unwrap_or_else(|e| e.into_inner());
+                lines.sort_by_key(|(n, _)| *n);
+                let text: String = lines.into_iter().map(|(_, line)| line + "\n").collect();
+                let folder = job.dest.clone().or_else(|| batch::common_folder(&job.files));
+                if let Some(folder) = folder {
+                    let name = format!("lumeview-batch-{}.log", chrono::Local::now().format("%Y%m%d-%H%M%S"));
+                    if let Err(e) = write_log(&folder.join(&name), &text) {
+                        errors.push((folder.join(name), e));
+                    }
+                }
+            }
+            Message::BatchDone(errors)
         });
+    }
+    /// The question of a running batch about an existing file, as a small window over the
+    /// image; the answer resumes the batch.
+    pub(crate) fn batch_question(&mut self, ctx: &egui::Context) {
+        let Some((path, _)) = &self.background.batch_question else {
+            return;
+        };
+        let mut answer = None;
+        egui::Window::new(t("The file already exists"))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
+            .show(ctx, |ui| {
+                ui.label(path.display().to_string());
+                ui.label(t("Replace it?"));
+                ui.horizontal(|ui| {
+                    for (label, choice) in [
+                        ("Yes", batch::Answer::Yes),
+                        ("Yes to all", batch::Answer::YesToAll),
+                        ("No", batch::Answer::No),
+                        ("No to all", batch::Answer::NoToAll),
+                        ("Cancel", batch::Answer::Cancel),
+                    ] {
+                        if ui.button(t(label)).clicked() {
+                            answer = Some(choice);
+                        }
+                    }
+                });
+            });
+        if let Some(answer) = answer {
+            if let Some((_, reply)) = self.background.batch_question.take() {
+                let _ = reply.send(answer);
+            }
+        }
     }
     pub(crate) fn clipboard_copy(&mut self) {
         if let Some(im) = &self.document.image {
@@ -450,6 +510,8 @@ pub(crate) struct BatchJob {
     pub(crate) files: Vec<PathBuf>,
     /// Output folder; `None` writes beside each source file.
     pub(crate) dest: Option<PathBuf>,
+    /// With an output folder, the source folder whose subfolders are recreated in it.
+    pub(crate) mirror: Option<PathBuf>,
     pub(crate) format: Format,
     pub(crate) encoding: Encoding,
     pub(crate) resize: Option<batch::Resize>,
@@ -460,12 +522,16 @@ pub(crate) struct BatchJob {
     pub(crate) preserve_ai: bool,
     /// Image edits applied in order after the resize.
     pub(crate) edits: Vec<batch::Edit>,
-    /// Replace existing output files instead of numbering the new ones.
-    pub(crate) overwrite: bool,
+    /// What to do when an output file already exists.
+    pub(crate) existing: batch::Existing,
+    /// Write every page of multipage files, each to its own file.
+    pub(crate) all_pages: bool,
     /// Move each original to the recycle bin once its output is written.
     pub(crate) delete_originals: bool,
     /// Give each output file the modification date of its source.
     pub(crate) keep_date: bool,
+    /// Write a log of every file to the output folder.
+    pub(crate) log: bool,
     pub(crate) threads: usize,
 }
 
@@ -476,15 +542,89 @@ impl BatchJob {
     }
 }
 
-/// Renames, or converts, resizes and edits, the `n`th file `p` of `job`.
-fn batch_file(job: &BatchJob, n: usize, p: &Path, reporter: &Reporter<Message>) -> Result<(), Error> {
+/// The answers about existing files shared by the workers of a batch: one question at a time,
+/// and an answer for every later file once given.
+struct Questions<'a> {
+    remembered: Mutex<Option<bool>>,
+    reporter: &'a Reporter<Message>,
+    cancel: &'a AtomicBool,
+}
+
+impl Questions<'_> {
+    /// Whether to replace `target`, asking unless an earlier answer covers every file. Cancel
+    /// stops the batch.
+    fn replace(&self, target: &Path) -> bool {
+        let mut remembered = self.remembered.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(all) = *remembered {
+            return all;
+        }
+        let (answer, question) = std::sync::mpsc::channel();
+        self.reporter.send(Message::BatchAsk(target.to_path_buf(), answer));
+        match question.recv().unwrap_or(batch::Answer::Cancel) {
+            batch::Answer::Yes => true,
+            batch::Answer::No => false,
+            batch::Answer::YesToAll => {
+                *remembered = Some(true);
+                true
+            }
+            batch::Answer::NoToAll => {
+                *remembered = Some(false);
+                false
+            }
+            batch::Answer::Cancel => {
+                self.cancel.store(true, Ordering::Relaxed);
+                *remembered = Some(false);
+                false
+            }
+        }
+    }
+}
+
+/// Writes the batch log `text` to the new file `path`.
+fn write_log(path: &Path, text: &str) -> Result<(), Error> {
+    use std::io::Write;
+    let staged = crate::publish::stage_in(path.parent().unwrap_or(Path::new(".")), ".log")?;
+    staged.as_file().write_all(text.as_bytes())?;
+    crate::publish::publish(staged, path, crate::publish::Collision::Refuse)
+}
+
+/// Where `filename` is written in `dir`, and whether it replaces a file there; `None` when an
+/// existing file is kept and nothing is written.
+fn batch_destination(
+    job: &BatchJob,
+    dir: &Path,
+    filename: &str,
+    extension: &str,
+    questions: &Questions,
+) -> Result<Option<(PathBuf, bool)>, Error> {
+    let wanted = dir.join(filename);
+    if !wanted.exists() {
+        return Ok(Some((wanted, false)));
+    }
+    match job.existing {
+        batch::Existing::Replace => Ok(Some((wanted, true))),
+        batch::Existing::Ask => Ok(questions.replace(&wanted).then_some((wanted, true))),
+        batch::Existing::Number => batch_target(dir, filename, extension, job.naming.is_some(), Path::exists)
+            .map(|t| Some((t, false))),
+    }
+}
+
+/// Renames, or converts, resizes and edits, the `n`th file `p` of `job`; returns the files
+/// written, none when existing files were kept.
+fn batch_file(
+    job: &BatchJob,
+    n: usize,
+    p: &Path,
+    reporter: &Reporter<Message>,
+    questions: &Questions,
+) -> Result<Vec<PathBuf>, Error> {
     if job.renames_only() {
         let naming = job.naming.as_ref().ok_or(Error::Message("Invalid name or numbering."))?;
         let extension = p.extension().unwrap_or_default().to_string_lossy();
         let name = naming.filename(n, p, &extension)?;
         let new = batch::rename_file(p, &name)?;
-        reporter.send(Message::BatchRenamed(p.to_path_buf(), new));
-        return Ok(());
+        reporter.send(Message::BatchRenamed(p.to_path_buf(), new.clone()));
+        return Ok(vec![new]);
     }
     let source_extension = p.extension().unwrap_or_default().to_string_lossy();
     let extension = if job.convert { job.format.ext() } else { source_extension.as_ref() };
@@ -492,45 +632,53 @@ fn batch_file(job: &BatchJob, n: usize, p: &Path, reporter: &Reporter<Message>) 
         Some(naming) => naming.filename(n, p, extension)?,
         None => format!("{}.{}", p.file_stem().unwrap_or_default().to_string_lossy(), extension),
     };
-    let dir = job.dest.clone().unwrap_or_else(|| p.parent().unwrap_or(Path::new(".")).to_path_buf());
-    let target = if job.overwrite {
-        dir.join(&filename)
-    } else {
-        batch_target(&dir, &filename, extension, job.naming.is_some(), Path::exists)?
+    let dir = match &job.dest {
+        Some(dest) => batch::output_folder(dest, job.mirror.as_deref(), p),
+        None => p.parent().unwrap_or(Path::new(".")).to_path_buf(),
     };
-    if target == p && !job.overwrite {
-        return Err(Error::Message("The destination already exists. No file was replaced."));
+    if job.mirror.is_some() {
+        std::fs::create_dir_all(&dir)?;
     }
-    let im = backend::load(p)?;
-    let mut pixels = match job.resize {
-        Some(resize) => batch::resized(&im.pixels, resize, job.enlarge)?,
-        None => (*im.pixels).clone(),
-    };
-    for edit in &job.edits {
-        pixels = edit(&pixels, p);
-    }
-    if job.convert {
-        batch::export_converted(
-            &pixels,
-            p,
-            &target,
-            job.format,
-            &job.encoding,
-            job.preserve_ai,
-            job.overwrite,
-        )?;
-    } else {
-        batch::export_resized_original(&pixels, p, &target, job.encoding.quality, job.overwrite)?;
-    }
-    if job.keep_date {
-        if let Ok(date) = std::fs::metadata(p).and_then(|m| m.modified()) {
-            std::fs::File::options().write(true).open(&target)?.set_modified(date)?;
+    let pages =
+        if job.all_pages && crate::pages::multipage(p) { crate::pages::count(p).unwrap_or(1) } else { 1 };
+    let mut written = Vec::new();
+    for page in 0..pages {
+        let name = if pages > 1 { batch::page_filename(&filename, page, pages) } else { filename.clone() };
+        let Some((target, replace)) = batch_destination(job, &dir, &name, extension, questions)? else {
+            continue;
+        };
+        let im = if pages > 1 { backend::load_magick_page(p, None, page)? } else { backend::load(p)? };
+        let mut pixels = match job.resize {
+            Some(resize) => batch::resized(&im.pixels, resize, job.enlarge)?,
+            None => (*im.pixels).clone(),
+        };
+        for edit in &job.edits {
+            pixels = edit(&pixels, p);
         }
+        if job.convert {
+            batch::export_converted(
+                &pixels,
+                p,
+                &target,
+                job.format,
+                &job.encoding,
+                job.preserve_ai,
+                replace,
+            )?;
+        } else {
+            batch::export_resized_original(&pixels, p, &target, job.encoding.quality, replace)?;
+        }
+        if job.keep_date {
+            if let Ok(date) = std::fs::metadata(p).and_then(|m| m.modified()) {
+                std::fs::File::options().write(true).open(&target)?.set_modified(date)?;
+            }
+        }
+        written.push(target);
     }
-    if job.delete_originals && target != p {
+    if job.delete_originals && !written.is_empty() && !written.iter().any(|w| w == p) {
         trash::delete(p).map_err(|e| Error::Other(e.to_string()))?;
     }
-    Ok(())
+    Ok(written)
 }
 
 /// The output path for `filename` in `dest` that `exists` reports free. A taken numbered name
@@ -562,6 +710,56 @@ mod tests {
 
     fn taken<'a>(names: &'a [&'a str]) -> impl Fn(&Path) -> bool + 'a {
         move |p| names.iter().any(|n| p == Path::new("out").join(n))
+    }
+
+    fn job(files: Vec<PathBuf>, dest: &Path, existing: batch::Existing) -> BatchJob {
+        BatchJob {
+            mirror: batch::common_folder(&files),
+            files,
+            dest: Some(dest.to_path_buf()),
+            format: Format::Png,
+            encoding: Encoding::default(),
+            resize: None,
+            enlarge: false,
+            naming: None,
+            convert: true,
+            preserve_ai: false,
+            edits: Vec::new(),
+            existing,
+            all_pages: false,
+            delete_originals: false,
+            keep_date: false,
+            log: false,
+            threads: 1,
+        }
+    }
+
+    /// Needs ImageMagick for the PNG output.
+    #[test]
+    #[ignore]
+    fn batch_mirrors_folders_and_handles_existing_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let (source, out) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(source.join("sub")).unwrap();
+        let files = vec![source.join("a.png"), source.join("sub/b.png")];
+        for (n, file) in files.iter().enumerate() {
+            RgbaImage::from_pixel(4, 4, image::Rgba([n as u8 * 100, 0, 0, 255])).save(file).unwrap();
+        }
+        let jobs = crate::jobs::Jobs::new(egui::Context::default());
+        let reporter = jobs.sender();
+        let cancel = AtomicBool::new(false);
+        let questions = Questions { remembered: Mutex::new(None), reporter: &reporter, cancel: &cancel };
+        let run =
+            |job: &BatchJob, n: usize| batch_file(job, n, &job.files[n], &reporter, &questions).unwrap();
+        let numbered = job(files.clone(), &out, batch::Existing::Number);
+        assert_eq!(run(&numbered, 1), [out.join("sub/b.png")]);
+        assert_eq!(run(&numbered, 1), [out.join("sub/b-1.png")]);
+        let replacing = job(files.clone(), &out, batch::Existing::Replace);
+        assert_eq!(run(&replacing, 0), [out.join("a.png")]);
+        assert_eq!(run(&replacing, 0), [out.join("a.png")]);
+        // An answer for every file is remembered, so no question is asked.
+        *questions.remembered.lock().unwrap() = Some(false);
+        assert!(run(&job(files, &out, batch::Existing::Ask), 0).is_empty());
     }
 
     #[test]

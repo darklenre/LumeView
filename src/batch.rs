@@ -165,6 +165,60 @@ pub fn rename_file(source: &Path, name: &str) -> backend::Result<PathBuf> {
     crate::platform::move_file_no_clobber(source, &target)?;
     Ok(target)
 }
+/// What a batch does when an output file already exists.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Existing {
+    /// Write the new file under a numbered name.
+    #[default]
+    Number,
+    Replace,
+    /// Ask for each file, with answers that also apply to the rest.
+    Ask,
+}
+
+/// The answer to a question about replacing a file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Answer {
+    Yes,
+    YesToAll,
+    No,
+    NoToAll,
+    Cancel,
+}
+
+/// The deepest folder that holds every file of `files`, directly or in its subfolders.
+pub fn common_folder(files: &[PathBuf]) -> Option<PathBuf> {
+    let mut folders = files.iter().filter_map(|f| f.parent());
+    let mut common = folders.next()?.to_path_buf();
+    for folder in folders {
+        while !folder.starts_with(&common) {
+            common = common.parent()?.to_path_buf();
+        }
+    }
+    Some(common)
+}
+
+/// The folder for the output of `source`: `dest` itself, or with `base` the subfolder of `dest`
+/// that matches the one of `source` under `base`.
+pub fn output_folder(dest: &Path, base: Option<&Path>, source: &Path) -> PathBuf {
+    let parent = source.parent().unwrap_or(Path::new(""));
+    match base.and_then(|base| parent.strip_prefix(base).ok()) {
+        Some(relative) => dest.join(relative),
+        None => dest.to_path_buf(),
+    }
+}
+
+/// `filename` with the number of page `page` (from 0) of `pages` added to its stem.
+pub fn page_filename(filename: &str, page: usize, pages: usize) -> String {
+    let path = Path::new(filename);
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let digits = pages.to_string().len().max(3);
+    match path.extension() {
+        Some(extension) => format!("{stem}_page{:0digits$}.{}", page + 1, extension.to_string_lossy()),
+        None => format!("{stem}_page{:0digits$}", page + 1),
+    }
+}
+
 /// An image edit applied to every file of a batch.
 pub type Edit = std::sync::Arc<dyn Fn(&image::RgbaImage, &Path) -> image::RgbaImage + Send + Sync>;
 
@@ -209,6 +263,21 @@ pub fn export_converted(
 mod tests {
     use super::*;
     use image::GenericImageView;
+
+    #[test]
+    fn output_folders_mirror_the_source_tree() {
+        let files: Vec<PathBuf> =
+            ["/a/b/x.jpg", "/a/b/c/y.jpg", "/a/d/z.jpg"].iter().map(PathBuf::from).collect();
+        assert_eq!(common_folder(&files), Some(PathBuf::from("/a")));
+        assert_eq!(common_folder(&files[..2]), Some(PathBuf::from("/a/b")));
+        assert_eq!(common_folder(&[]), None);
+        let base = Path::new("/a");
+        assert_eq!(output_folder(Path::new("/out"), Some(base), &files[1]), Path::new("/out/b/c"));
+        assert_eq!(output_folder(Path::new("/out"), None, &files[1]), Path::new("/out"));
+        assert_eq!(output_folder(Path::new("/out"), Some(base), Path::new("/e/w.jpg")), Path::new("/out"));
+        assert_eq!(page_filename("scan.png", 0, 12), "scan_page001.png");
+        assert_eq!(page_filename("scan.png", 11, 1200), "scan_page0012.png");
+    }
     #[test]
     fn batch_preserves_png_prompt_when_selected_and_never_overwrites() {
         let dir = tempfile::tempdir().unwrap();
