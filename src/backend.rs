@@ -118,9 +118,9 @@ fn load_native(data: &[u8], jpeg: Option<JpegInfo>) -> Result<Loaded> {
 pub const VECTOR_EXTENSIONS: &[&str] = &["pdf", "eps", "ps", "ai"];
 
 /// Dots per inch at which vector documents are rendered.
-const VECTOR_DPI: &str = "150";
+pub(crate) const VECTOR_DPI: &str = "150";
 
-fn is_vector(path: &Path) -> bool {
+pub(crate) fn is_vector(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| VECTOR_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))

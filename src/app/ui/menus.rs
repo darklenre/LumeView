@@ -213,6 +213,9 @@ impl App {
                 if item(ui, "Previous page", &shortcuts::label(Action::PreviousImage)) {
                     self.step_page(-1);
                 }
+                if item(ui, "Edit pages", "") {
+                    self.edit_pages();
+                }
                 if item(ui, "Extract all pages", "") {
                     self.extract_pages();
                 }

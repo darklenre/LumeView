@@ -45,6 +45,10 @@ pub(crate) enum Message {
     Captured(bool, error::Result<(Option<PathBuf>, Loaded)>),
     /// The text recognized in the image.
     Recognized(error::Result<String>),
+    /// A thumbnail of page `n` of a document, for the Edit pages dialog.
+    PageThumbnail(PathBuf, usize, Option<std::sync::Arc<RgbaImage>>),
+    /// The document written by the Edit pages dialog.
+    PagesSaved(PathBuf, error::Result<()>),
     /// A page laid out for printing, and the job title.
     /// A new image appeared in the watched folder.
     Watched(PathBuf),
@@ -61,6 +65,7 @@ impl App {
             let save_result = match &m {
                 Message::Saved(_, result) | Message::Export(result) => Some(result.is_ok()),
                 Message::Lossless(result) => Some(result.is_ok()),
+                Message::PagesSaved(_, result) => Some(result.is_ok()),
                 Message::JpegWritten(result) => Some(result.is_ok()),
                 Message::Restore(result) => Some(result.is_ok()),
                 Message::BatchDone(errors) => Some(errors.is_empty()),
@@ -113,6 +118,8 @@ impl App {
             Message::JpegWritten(result) => self.on_jpeg_written(result),
             Message::Captured(restore, result) => self.on_captured(ctx, restore, result),
             Message::Recognized(result) => self.on_recognized(result),
+            Message::PageThumbnail(path, page, pixels) => self.on_page_thumbnail(path, page, pixels),
+            Message::PagesSaved(path, result) => self.on_pages_saved(path, result),
             Message::Pages(path, Ok(pages)) => {
                 if self.document.path.as_ref() == Some(&path) {
                     self.document.pages = pages;
