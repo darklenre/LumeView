@@ -68,6 +68,14 @@ pub(crate) enum SettingsPage {
     Shortcuts,
 }
 
+/// A named set of Save dialog options.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct SaveProfile {
+    pub(crate) name: String,
+    pub(crate) format: crate::backend::Format,
+    pub(crate) encoding: crate::backend::Encoding,
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub(crate) struct Settings {
@@ -123,6 +131,21 @@ pub(crate) struct Settings {
     /// The format options last chosen in the Save dialog.
     #[serde(skip_serializing_if = "is_default")]
     pub(crate) encoding: crate::backend::Encoding,
+    /// Resize the window to each image that opens, within the screen.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) fit_window_to_images: bool,
+    /// The watched folder includes its subfolders.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) watch_subfolders: bool,
+    /// New images of the watched folder are only added to the list, not shown.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) watch_list_only: bool,
+    /// Named sets of format options for the Save dialog.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) save_profiles: Vec<SaveProfile>,
+    /// Named sets of batch conversion options.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) batch_profiles: Vec<crate::app::dialogs::BatchProfile>,
     /// Give saved files the modification date of the original.
     #[serde(skip_serializing_if = "is_default")]
     pub(crate) keep_date: bool,
@@ -132,6 +155,12 @@ pub(crate) struct Settings {
     pub(crate) slide_stop_at_end: bool,
     #[serde(skip_serializing_if = "is_default")]
     pub(crate) slide_fade: bool,
+    /// The transition played when `slide_fade` is on.
+    #[serde(skip_serializing_if = "is_default")]
+    pub(crate) slide_transition: crate::slideshow::Transition,
+    /// Music played during the slideshow and added to its video.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) slide_music: Option<std::path::PathBuf>,
     /// Text drawn on each slide, with `$` placeholders.
     #[serde(skip_serializing_if = "is_default")]
     pub(crate) slide_text: String,
@@ -242,11 +271,18 @@ impl Default for Settings {
             lock_zoom: false,
             keep_scroll: false,
             encoding: crate::backend::Encoding::default(),
+            fit_window_to_images: false,
+            watch_subfolders: false,
+            watch_list_only: false,
+            save_profiles: Vec::new(),
+            batch_profiles: Vec::new(),
             keep_date: false,
             slide_random: false,
             slide_stop_at_end: false,
             slide_fade: false,
             slide_text: String::new(),
+            slide_transition: crate::slideshow::Transition::Fade,
+            slide_music: None,
         }
     }
 }

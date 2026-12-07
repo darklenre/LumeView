@@ -191,6 +191,9 @@ impl App {
         if !paths.is_empty() {
             self.loader.prefetch(paths);
         }
+        if self.settings.fit_window_to_images && !self.slideshow.active {
+            self.fit_window_to_image(ctx);
+        }
     }
     pub(crate) fn update_texture(&mut self, ctx: &egui::Context) {
         self.tiles.clear();

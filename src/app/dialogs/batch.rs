@@ -16,7 +16,7 @@ use std::{
     sync::Arc,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 enum ResizeMode {
     Pixels,
     Percent,
@@ -26,7 +26,8 @@ enum ResizeMode {
 }
 
 /// The edits offered for every image, applied in this order.
-#[derive(Default)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 struct Edits {
     auto_levels: bool,
     corrections: bool,
@@ -43,13 +44,15 @@ struct Edits {
     text: String,
 }
 
-/// State of the batch conversion dialog.
-pub(crate) struct Batch {
-    files: Vec<PathBuf>,
-    selected: Option<usize>,
+/// Every option of the batch dialog, which a profile stores.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub(crate) struct BatchOptions {
     subfolders: bool,
     dest: PathBuf,
     beside_source: bool,
+    /// Recreate the subfolders of the sources in the output folder.
+    mirror: bool,
     convert: bool,
     format: Format,
     quality: u8,
@@ -67,21 +70,21 @@ pub(crate) struct Batch {
     start: String,
     step: String,
     replacements: [(String, String); 3],
-    preview: Vec<String>,
-    overwrite: bool,
+    existing: batch::Existing,
+    all_pages: bool,
     delete_originals: bool,
     keep_date: bool,
+    log: bool,
     threads: usize,
 }
 
-impl Batch {
-    pub(crate) fn new(dest: PathBuf) -> Self {
+impl Default for BatchOptions {
+    fn default() -> Self {
         Self {
-            files: Vec::new(),
-            selected: None,
             subfolders: false,
-            dest,
+            dest: PathBuf::new(),
             beside_source: false,
+            mirror: false,
             convert: true,
             format: Format::Webp,
             quality: 80,
@@ -99,38 +102,104 @@ impl Batch {
             start: "1".into(),
             step: "1".into(),
             replacements: Default::default(),
-            preview: Vec::new(),
-            overwrite: false,
+            existing: batch::Existing::Number,
+            all_pages: false,
             delete_originals: false,
             keep_date: false,
+            log: false,
             threads: std::thread::available_parallelism().map_or(2, |n| n.get()).min(8),
         }
     }
+}
+
+/// A named set of batch options.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub(crate) struct BatchProfile {
+    pub(crate) name: String,
+    pub(crate) options: BatchOptions,
+}
+
+/// State of the batch conversion dialog.
+pub(crate) struct Batch {
+    files: Vec<PathBuf>,
+    selected: Option<usize>,
+    preview: Vec<String>,
+    profile_name: String,
+    options: BatchOptions,
+}
+
+impl Batch {
+    pub(crate) fn new(dest: PathBuf) -> Self {
+        Self {
+            files: Vec::new(),
+            selected: None,
+            preview: Vec::new(),
+            profile_name: String::new(),
+            options: BatchOptions { dest, ..BatchOptions::default() },
+        }
+    }
     fn naming(&self) -> Option<batch::Naming> {
-        let start = self.start.trim().parse().ok()?;
-        let step = self.step.trim().parse().ok()?;
+        let o = &self.options;
+        let start = o.start.trim().parse().ok()?;
+        let step = o.step.trim().parse().ok()?;
         Some(batch::Naming {
-            pattern: self.pattern.clone(),
+            pattern: o.pattern.clone(),
             start,
             step,
-            replacements: self.replacements.iter().filter(|(f, _)| !f.is_empty()).cloned().collect(),
+            replacements: o.replacements.iter().filter(|(f, _)| !f.is_empty()).cloned().collect(),
         })
     }
     fn resize_option(&self) -> Option<batch::Resize> {
+        let o = &self.options;
         let number =
             |s: &str| s.trim().replace(',', ".").parse::<f64>().ok().filter(|v| v.is_finite() && *v > 0.0);
         let pixels = |s: &str| s.trim().parse::<u32>().ok().filter(|v| (1..=30000).contains(v));
-        let resize = match self.mode {
+        let resize = match o.mode {
             ResizeMode::Pixels => {
-                batch::Resize::Pixels(pixels(&self.width)?, pixels(&self.height)?, self.proportional)
+                batch::Resize::Pixels(pixels(&o.width)?, pixels(&o.height)?, o.proportional)
             }
-            ResizeMode::Percent => batch::Resize::Percent(number(&self.value)?),
-            ResizeMode::LongSide => batch::Resize::LongSide(pixels(&self.value)?),
-            ResizeMode::ShortSide => batch::Resize::ShortSide(pixels(&self.value)?),
-            ResizeMode::Megapixels => batch::Resize::Megapixels(number(&self.value)?),
+            ResizeMode::Percent => batch::Resize::Percent(number(&o.value)?),
+            ResizeMode::LongSide => batch::Resize::LongSide(pixels(&o.value)?),
+            ResizeMode::ShortSide => batch::Resize::ShortSide(pixels(&o.value)?),
+            ResizeMode::Megapixels => batch::Resize::Megapixels(number(&o.value)?),
         };
         resize.size(1000, 1000).map(|_| resize)
     }
+}
+
+/// The profile chooser: loading a profile replaces every option; the options can be stored
+/// under a name or a stored profile removed.
+fn profiles(app: &mut App, ui: &mut egui::Ui, state: &mut Batch) {
+    ui.horizontal(|ui| {
+        ui.label(t("Profile"));
+        let mut chosen = None;
+        egui::ComboBox::from_id_salt("batch-profile").selected_text("…").show_ui(ui, |ui| {
+            for (index, profile) in app.settings.batch_profiles.iter().enumerate() {
+                if ui.selectable_label(false, &profile.name).clicked() {
+                    chosen = Some(index);
+                }
+            }
+        });
+        if let Some(profile) = chosen.map(|i| app.settings.batch_profiles[i].clone()) {
+            state.options = profile.options;
+            state.profile_name = profile.name;
+        }
+        ui.add(egui::TextEdit::singleline(&mut state.profile_name).desired_width(140.0).hint_text(t("Name")));
+        let name = state.profile_name.trim().to_owned();
+        if ui.add_enabled(!name.is_empty(), egui::Button::new(t("Save profile"))).clicked() {
+            let profile = BatchProfile { name: name.clone(), options: state.options.clone() };
+            let profiles = &mut app.settings.batch_profiles;
+            match profiles.iter_mut().find(|p| p.name == name) {
+                Some(existing) => *existing = profile,
+                None => profiles.push(profile),
+            }
+        }
+        let exists = app.settings.batch_profiles.iter().any(|p| p.name == name);
+        if ui.add_enabled(exists, egui::Button::new(t("Delete profile"))).clicked() {
+            app.settings.batch_profiles.retain(|p| p.name != name);
+        }
+    });
+    ui.separator();
 }
 
 /// Collects files and options and starts the batch job.
@@ -138,14 +207,15 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Batch) -> Outco
     let mut outcome = Outcome::Keep;
     ui.set_width(600.0);
     egui::ScrollArea::vertical().max_height(ui.ctx().screen_rect().height() * 0.7).show(ui, |ui| {
+        profiles(app, ui, state);
         input_list(app, ui, state);
         output_options(ui, state);
         egui::CollapsingHeader::new(t("Resize"))
-            .default_open(state.resize)
+            .default_open(state.options.resize)
             .show(ui, |ui| resize_options(ui, state));
         egui::CollapsingHeader::new(t("Edits applied to every image")).show(ui, |ui| edit_options(ui, state));
         egui::CollapsingHeader::new(t("Rename"))
-            .default_open(state.rename)
+            .default_open(state.options.rename)
             .show(ui, |ui| rename_options(ui, state));
         outcome = run_button(app, ui, state);
     });
@@ -163,10 +233,10 @@ fn input_list(app: &App, ui: &mut egui::Ui, state: &mut Batch) {
         }
         if ui.button(t("Add a folder")).clicked() {
             if let Some(folder) = platform::file_dialog().pick_folder() {
-                state.files.extend(batch::images_in(&folder, state.subfolders));
+                state.files.extend(batch::images_in(&folder, state.options.subfolders));
             }
         }
-        ui.checkbox(&mut state.subfolders, t("With subfolders"));
+        ui.checkbox(&mut state.options.subfolders, t("With subfolders"));
         if ui.button(t("Use images from current folder")).clicked() {
             state.files = app.document.files.clone();
         }
@@ -231,48 +301,66 @@ fn input_list(app: &App, ui: &mut egui::Ui, state: &mut Batch) {
 
 /// Output folder, format and file handling.
 fn output_options(ui: &mut egui::Ui, state: &mut Batch) {
-    ui.checkbox(&mut state.beside_source, t("Save beside each source image"));
-    if !state.beside_source {
+    ui.checkbox(&mut state.options.beside_source, t("Save beside each source image"));
+    if !state.options.beside_source {
         ui.horizontal(|ui| {
             if ui.button(t("Choose output folder")).clicked() {
                 if let Some(p) = platform::file_dialog().pick_folder() {
-                    state.dest = p;
+                    state.options.dest = p;
                 }
             }
-            ui.add(egui::Label::new(format!("{}: {}", t("Destination"), state.dest.display())).truncate())
-                .on_hover_text(state.dest.display().to_string());
+            ui.add(
+                egui::Label::new(format!("{}: {}", t("Destination"), state.options.dest.display()))
+                    .truncate(),
+            )
+            .on_hover_text(state.options.dest.display().to_string());
         });
     }
-    ui.checkbox(&mut state.convert, t("Convert images"));
-    if state.convert {
+    ui.checkbox(&mut state.options.convert, t("Convert images"));
+    if state.options.convert {
         ui.horizontal(|ui| {
             ui.label(t("Format"));
-            egui::ComboBox::from_id_salt("batch-format").selected_text(state.format.name()).show_ui(
+            egui::ComboBox::from_id_salt("batch-format").selected_text(state.options.format.name()).show_ui(
                 ui,
                 |ui| {
                     for format in Format::ALL {
-                        ui.selectable_value(&mut state.format, format, format.name());
+                        ui.selectable_value(&mut state.options.format, format, format.name());
                     }
                 },
             );
         });
         ui.small(t("The format options are those last chosen in the Save dialog."));
     }
-    ui.add(egui::Slider::new(&mut state.quality, 1..=100).text(t("Quality")));
+    ui.add(egui::Slider::new(&mut state.options.quality, 1..=100).text(t("Quality")));
     ui.add_enabled(
-        state.convert && matches!(state.format, Format::Webp | Format::Jxl),
-        egui::Checkbox::new(&mut state.preserve_ai, t("Preserve AI parameters (EXIF)")),
+        state.options.convert && matches!(state.options.format, Format::Webp | Format::Jxl),
+        egui::Checkbox::new(&mut state.options.preserve_ai, t("Preserve AI parameters (EXIF)")),
     );
-    ui.checkbox(&mut state.overwrite, t("Replace existing files"));
-    ui.checkbox(&mut state.delete_originals, t("Move the originals to the recycle bin afterwards"));
-    ui.checkbox(&mut state.keep_date, t("Keep the original file date"));
+    ui.horizontal_wrapped(|ui| {
+        ui.label(t("If a file already exists"));
+        for (option, label) in [
+            (batch::Existing::Number, t("Number the new one")),
+            (batch::Existing::Replace, t("Replace it")),
+            (batch::Existing::Ask, t("Ask")),
+        ] {
+            ui.radio_value(&mut state.options.existing, option, label);
+        }
+    });
+    ui.add_enabled(
+        !state.options.beside_source,
+        egui::Checkbox::new(&mut state.options.mirror, t("Recreate the subfolders in the output folder")),
+    );
+    ui.checkbox(&mut state.options.all_pages, t("Every page of multipage files (TIFF, PDF)"));
+    ui.checkbox(&mut state.options.log, t("Write a log file"));
+    ui.checkbox(&mut state.options.delete_originals, t("Move the originals to the recycle bin afterwards"));
+    ui.checkbox(&mut state.options.keep_date, t("Keep the original file date"));
     ui.separator();
 }
 
 /// Resize mode and its fields.
 fn resize_options(ui: &mut egui::Ui, state: &mut Batch) {
-    ui.checkbox(&mut state.resize, t("Batch resize"));
-    if !state.resize {
+    ui.checkbox(&mut state.options.resize, t("Batch resize"));
+    if !state.options.resize {
         return;
     }
     ui.horizontal_wrapped(|ui| {
@@ -283,26 +371,26 @@ fn resize_options(ui: &mut egui::Ui, state: &mut Batch) {
             (ResizeMode::ShortSide, t("Short side")),
             (ResizeMode::Megapixels, t("Megapixels")),
         ] {
-            ui.radio_value(&mut state.mode, mode, label);
+            ui.radio_value(&mut state.options.mode, mode, label);
         }
     });
-    if state.mode == ResizeMode::Pixels {
+    if state.options.mode == ResizeMode::Pixels {
         ui.horizontal(|ui| {
             ui.label(t("Width"));
-            ui.add(egui::TextEdit::singleline(&mut state.width).desired_width(80.0));
+            ui.add(egui::TextEdit::singleline(&mut state.options.width).desired_width(80.0));
             ui.label(t("Height"));
-            ui.add(egui::TextEdit::singleline(&mut state.height).desired_width(80.0));
+            ui.add(egui::TextEdit::singleline(&mut state.options.height).desired_width(80.0));
         });
-        ui.checkbox(&mut state.proportional, t("Keep aspect ratio"));
+        ui.checkbox(&mut state.options.proportional, t("Keep aspect ratio"));
     } else {
-        ui.add(egui::TextEdit::singleline(&mut state.value).desired_width(80.0));
+        ui.add(egui::TextEdit::singleline(&mut state.options.value).desired_width(80.0));
     }
-    ui.checkbox(&mut state.enlarge, t("Also enlarge smaller images"));
+    ui.checkbox(&mut state.options.enlarge, t("Also enlarge smaller images"));
 }
 
 /// The edits applied to every image.
 fn edit_options(ui: &mut egui::Ui, state: &mut Batch) {
-    let edits = &mut state.edits;
+    let edits = &mut state.options.edits;
     ui.checkbox(&mut edits.auto_levels, t("Auto-adjust colors"));
     ui.checkbox(&mut edits.corrections, t("Color corrections (as last set in the Effects dialog)"));
     ui.checkbox(&mut edits.grayscale, t("Black and white"));
@@ -341,22 +429,22 @@ fn edit_options(ui: &mut egui::Ui, state: &mut Batch) {
 
 /// Pattern, counter and replacements, with a preview of the first names.
 fn rename_options(ui: &mut egui::Ui, state: &mut Batch) {
-    ui.checkbox(&mut state.rename, t("Batch rename"));
-    if !state.rename {
+    ui.checkbox(&mut state.options.rename, t("Batch rename"));
+    if !state.options.rename {
         return;
     }
     ui.horizontal(|ui| {
         ui.label(t("Pattern"));
-        ui.add(egui::TextEdit::singleline(&mut state.pattern).desired_width(220.0));
+        ui.add(egui::TextEdit::singleline(&mut state.options.pattern).desired_width(220.0));
     });
     ui.small(t("$N original name, # digits of the counter (### = 001), $E date taken, $D today."));
     ui.horizontal(|ui| {
         ui.label(t("Starting number"));
-        ui.add(egui::TextEdit::singleline(&mut state.start).desired_width(70.0));
+        ui.add(egui::TextEdit::singleline(&mut state.options.start).desired_width(70.0));
         ui.label(t("Step"));
-        ui.add(egui::TextEdit::singleline(&mut state.step).desired_width(50.0));
+        ui.add(egui::TextEdit::singleline(&mut state.options.step).desired_width(50.0));
     });
-    for (find, replace) in &mut state.replacements {
+    for (find, replace) in &mut state.options.replacements {
         ui.horizontal(|ui| {
             ui.label(t("Replace"));
             ui.add(egui::TextEdit::singleline(find).desired_width(120.0));
@@ -372,8 +460,8 @@ fn rename_options(ui: &mut egui::Ui, state: &mut Batch) {
                 .take(8)
                 .enumerate()
                 .map(|(n, p)| {
-                    let extension = if state.convert {
-                        state.format.ext().to_owned()
+                    let extension = if state.options.convert {
+                        state.options.format.ext().to_owned()
                     } else {
                         p.extension().unwrap_or_default().to_string_lossy().into_owned()
                     };
@@ -387,7 +475,7 @@ fn rename_options(ui: &mut egui::Ui, state: &mut Batch) {
     for line in &state.preview {
         ui.small(line);
     }
-    ui.small(t(if state.convert || state.resize {
+    ui.small(t(if state.options.convert || state.options.resize {
         "Numbering applies to exported files; originals are preserved."
     } else {
         "Without conversion, renames original files in their own folder and keeps their extensions."
@@ -495,51 +583,56 @@ fn corner_text(image: &RgbaImage, path: &Path, font: &ab_glyph::FontArc, text: &
 /// Validates the options and starts the job.
 fn run_button(app: &mut App, ui: &mut egui::Ui, state: &mut Batch) -> Outcome {
     ui.separator();
-    ui.add(egui::Slider::new(&mut state.threads, 1..=16).text(t("Images processed at once")));
-    let resize = state.resize.then(|| state.resize_option()).flatten();
-    let naming = state.rename.then(|| state.naming()).flatten();
-    let has_edits = state.edits.auto_levels
-        || state.edits.corrections
-        || state.edits.grayscale
-        || state.edits.negative
-        || state.edits.sharpen
-        || state.edits.autocrop
-        || state.edits.rotate != 0
-        || state.edits.flip_horizontal
-        || state.edits.flip_vertical
-        || state.edits.frame
-        || state.edits.watermark.is_some()
-        || !state.edits.text.trim().is_empty();
-    let writes = state.convert || state.resize || has_edits;
+    ui.add(egui::Slider::new(&mut state.options.threads, 1..=16).text(t("Images processed at once")));
+    let resize = state.options.resize.then(|| state.resize_option()).flatten();
+    let naming = state.options.rename.then(|| state.naming()).flatten();
+    let has_edits = state.options.edits.auto_levels
+        || state.options.edits.corrections
+        || state.options.edits.grayscale
+        || state.options.edits.negative
+        || state.options.edits.sharpen
+        || state.options.edits.autocrop
+        || state.options.edits.rotate != 0
+        || state.options.edits.flip_horizontal
+        || state.options.edits.flip_vertical
+        || state.options.edits.frame
+        || state.options.edits.watermark.is_some()
+        || !state.options.edits.text.trim().is_empty();
+    let writes = state.options.convert || state.options.resize || has_edits;
     let valid = !state.files.is_empty()
-        && (writes || state.rename)
-        && (!writes || state.beside_source || state.dest.is_dir())
-        && (!state.rename || naming.is_some())
-        && (!state.resize || resize.is_some());
+        && (writes || state.options.rename)
+        && (!writes || state.options.beside_source || state.options.dest.is_dir())
+        && (!state.options.rename || naming.is_some())
+        && (!state.options.resize || resize.is_some());
     if ui.add_enabled(valid, egui::Button::new(t("Run batch"))).clicked() {
-        let edits = match build_edits(app, &state.edits) {
+        let edits = match build_edits(app, &state.options.edits) {
             Ok(edits) => edits,
             Err(error) => {
                 app.fail(error);
                 return Outcome::Keep;
             }
         };
-        let encoding = Encoding { quality: state.quality, ..app.settings.encoding };
+        let encoding = Encoding { quality: state.options.quality, ..app.settings.encoding };
         app.start_batch(BatchJob {
             files: state.files.clone(),
-            dest: (!state.beside_source).then(|| state.dest.clone()),
-            format: if state.convert { state.format } else { Format::Png },
+            dest: (!state.options.beside_source).then(|| state.options.dest.clone()),
+            format: if state.options.convert { state.options.format } else { Format::Png },
             encoding,
             resize,
-            enlarge: state.enlarge,
+            enlarge: state.options.enlarge,
             naming,
-            convert: state.convert,
-            preserve_ai: state.preserve_ai,
+            convert: state.options.convert,
+            preserve_ai: state.options.preserve_ai,
             edits,
-            overwrite: state.overwrite,
-            delete_originals: state.delete_originals,
-            keep_date: state.keep_date,
-            threads: state.threads,
+            existing: state.options.existing,
+            all_pages: state.options.all_pages,
+            log: state.options.log,
+            mirror: (state.options.mirror && !state.options.beside_source)
+                .then(|| batch::common_folder(&state.files))
+                .flatten(),
+            delete_originals: state.options.delete_originals,
+            keep_date: state.options.keep_date,
+            threads: state.options.threads,
         });
         return Outcome::Close;
     }

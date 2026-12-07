@@ -15,10 +15,7 @@ use crate::{
 };
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use image::RgbaImage;
-use std::{
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::{sync::Arc, time::Duration};
 
 impl App {
     pub(crate) fn canvas(&mut self, ctx: &egui::Context) {
@@ -608,8 +605,7 @@ impl App {
                 if self.slideshow.active { "Stop slideshow" } else { "Start slideshow" },
                 &shortcuts::label(Action::Slideshow),
             ) {
-                self.slideshow.active = !self.slideshow.active;
-                self.slideshow.last_advance = Instant::now();
+                self.toggle_slideshow();
             }
             if item(ui, "Close app", "") {
                 self.close_program(ctx);
@@ -666,8 +662,7 @@ impl App {
             self.print_image();
         }
         if item(ui, "Start slideshow", &shortcuts::label(Action::Slideshow)) {
-            self.slideshow.active = true;
-            self.slideshow.last_advance = Instant::now();
+            self.start_slideshow(None, Default::default());
         }
         ui.separator();
         self.view_rotation_menu(ui);
@@ -764,27 +759,43 @@ impl App {
             }
         }
     }
-    /// During a slideshow: the fade-in of a new slide and the slide text.
+    /// During a slideshow: the transition of a new slide and the slide text.
     fn slide_extras(&mut self, ui: &egui::Ui, rect: Rect) {
         if !self.slideshow.active {
             return;
         }
-        const FADE: Duration = Duration::from_millis(450);
+        const DURATION: Duration = Duration::from_millis(600);
         if let Some(start) = self.slideshow.faded_at {
             let elapsed = start.elapsed();
-            if elapsed >= FADE || self.document.loading.is_some() {
+            if elapsed >= DURATION || self.document.loading.is_some() {
                 if self.document.loading.is_none() {
                     self.slideshow.faded_at = None;
                 }
             } else {
                 let [r, g, b] = self.settings.screen_color;
-                let alpha = (255.0 * (1.0 - elapsed.as_secs_f32() / FADE.as_secs_f32())) as u8;
-                ui.painter().rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(r, g, b, alpha));
+                let progress = elapsed.as_secs_f32() / DURATION.as_secs_f32();
+                let transition = self.slideshow.transition;
+                let alpha = if transition == crate::slideshow::Transition::Fade {
+                    (255.0 * (1.0 - progress)) as u8
+                } else {
+                    255
+                };
+                for covered in crate::slideshow::covered(transition, rect, progress) {
+                    ui.painter().rect_filled(covered, 0.0, Color32::from_rgba_unmultiplied(r, g, b, alpha));
+                }
                 ui.ctx().request_repaint();
             }
         }
-        if !self.settings.slide_text.trim().is_empty() && self.document.image.is_some() {
-            let text = crate::text_style::expand(&self.settings.slide_text, &self.text_placeholders());
+        let note = self
+            .document
+            .path
+            .as_ref()
+            .and_then(|p| self.slideshow.notes.get(p))
+            .map(|n| n.text.clone())
+            .filter(|t| !t.trim().is_empty());
+        let template = note.unwrap_or_else(|| self.settings.slide_text.clone());
+        if !template.trim().is_empty() && self.document.image.is_some() {
+            let text = crate::text_style::expand(&template, &self.text_placeholders());
             let pos = rect.left_bottom() + Vec2::new(16.0, -40.0);
             let font = egui::FontId::proportional(20.0);
             for offset in [Vec2::new(1.5, 1.5), Vec2::new(-1.0, -1.0)] {

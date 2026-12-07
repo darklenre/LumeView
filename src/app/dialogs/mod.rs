@@ -31,7 +31,7 @@ mod slideshow;
 mod tools;
 mod watermark;
 
-pub(crate) use batch::Batch;
+pub(crate) use batch::{Batch, BatchProfile};
 pub(crate) use compare::Compare;
 pub(crate) use confirmations::{Delete, Unsaved};
 pub(crate) use contact_sheet::ContactSheet;

@@ -77,6 +77,24 @@ pub fn hide_console(command: &mut Command) {
     let _ = command;
 }
 
+/// Makes the child process of `command` end when LumeView ends, even when LumeView is killed:
+/// on Linux the kernel sends it SIGTERM. Elsewhere it is ended on a normal exit only.
+pub fn end_with_parent(command: &mut Command) {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        // SAFETY: prctl is async-signal-safe and only changes the child's own death signal.
+        unsafe {
+            command.pre_exec(|| {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                Ok(())
+            });
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = command;
+}
+
 /// Move a file without replacing an existing target. A byte-identical copy is published next to
 /// the target with the source permissions, then the source is removed.
 pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Result<()> {
@@ -89,6 +107,9 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
     }
     Ok(std::fs::remove_file(source)?)
 }
+
+/// Whether Save opens a native dialog, without the format options of the in-app Save dialog.
+pub const NATIVE_SAVE_DIALOG: bool = false;
 
 /// Whether color controls open a system color dialog through [`pick_color`] instead of egui's
 /// inline picker.

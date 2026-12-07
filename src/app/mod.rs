@@ -154,6 +154,7 @@ impl App {
                 force_close: false,
                 watch: None,
                 batch_pause: None,
+                batch_question: None,
             },
             slideshow: Slideshow {
                 active: false,
@@ -161,6 +162,9 @@ impl App {
                 last_advance: Instant::now(),
                 pause_down: false,
                 faded_at: None,
+                transition: crate::slideshow::Transition::Fade,
+                notes: Default::default(),
+                music: None,
             },
             loader: loader::Loader::new(cc.egui_ctx.clone(), preload),
             last_navigation: Instant::now(),
@@ -419,6 +423,12 @@ impl App {
             }
             self.slideshow.last_advance = Instant::now();
             if self.settings.slide_fade {
+                let seed = self.slideshow.last_advance.elapsed().as_nanos() as usize
+                    ^ std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .subsec_nanos() as usize;
+                self.slideshow.transition = self.settings.slide_transition.resolve(seed);
                 self.slideshow.faded_at = Some(Instant::now());
             }
         }
@@ -432,8 +442,14 @@ impl App {
             || self.feedback.dialog.is_some()
             || self.feedback.error.is_some();
         (self.slideshow.active && !waiting).then(|| {
-            Duration::from_secs_f32(self.settings.slide_seconds.max(0.0))
-                .saturating_sub(self.slideshow.last_advance.elapsed())
+            let seconds = self
+                .document
+                .path
+                .as_ref()
+                .and_then(|p| self.slideshow.notes.get(p))
+                .and_then(|n| n.seconds)
+                .unwrap_or(self.settings.slide_seconds);
+            Duration::from_secs_f32(seconds.max(0.0)).saturating_sub(self.slideshow.last_advance.elapsed())
         })
     }
     /// Asks for a frame when something time-based changes on screen: the next slide, the end of
@@ -536,6 +552,10 @@ impl eframe::App for App {
         self.histogram_window(ctx);
         self.exif_window(ctx);
         self.show_dialogs(ctx);
+        self.batch_question(ctx);
+        if !self.slideshow.active {
+            self.stop_music();
+        }
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.background.busy
                 && !self.edits.editor.pending()
@@ -564,5 +584,6 @@ impl eframe::App for App {
     }
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         platform::release_print_files();
+        self.stop_music();
     }
 }

@@ -20,19 +20,13 @@ use std::{
 /// How often the watched folder is listed.
 const WATCH_INTERVAL: Duration = Duration::from_secs(1);
 
-/// The supported images directly inside `folder`.
-fn images_in(folder: &Path) -> HashSet<PathBuf> {
-    std::fs::read_dir(folder)
-        .into_iter()
-        .flatten()
-        .filter_map(|entry| entry.ok().map(|e| e.path()))
-        .filter(|path| model::supported(path) && path.is_file())
-        .collect()
+/// The supported images inside `folder`, and in its subfolders with `recursive`.
+fn images_in(folder: &Path, recursive: bool) -> HashSet<PathBuf> {
+    crate::batch::images_in(folder, recursive).into_iter().filter(|path| path.is_file()).collect()
 }
 
 impl App {
-    /// Starts or stops watching the open image's folder: each new image that appears there is
-    /// shown as soon as its size stops changing.
+    /// Starts or stops watching the open image's folder.
     pub(crate) fn toggle_watch(&mut self) {
         if let Some(stop) = self.background.watch.take() {
             stop.store(true, Ordering::Relaxed);
@@ -43,17 +37,32 @@ impl App {
             self.toast("Open an image first: its folder is watched.");
             return;
         };
+        self.watch(folder);
+    }
+    /// Watches a folder the user picks, instead of a folder being watched.
+    pub(crate) fn watch_chosen_folder(&mut self) {
+        if let Some(folder) = platform::file_dialog().pick_folder() {
+            if let Some(stop) = self.background.watch.take() {
+                stop.store(true, Ordering::Relaxed);
+            }
+            self.watch(folder);
+        }
+    }
+    /// Watches `folder` (with its subfolders when set): each new image that appears is shown, or
+    /// only added to the list, as soon as its size stops changing.
+    fn watch(&mut self, folder: PathBuf) {
+        let recursive = self.settings.watch_subfolders;
         let stop = Arc::new(AtomicBool::new(false));
         self.background.watch = Some(stop.clone());
         let reporter = self.background.jobs.sender();
         self.toast("Watching the folder for new images.");
         self.background.jobs.spawn(move || {
-            let mut known = images_in(&folder);
+            let mut known = images_in(&folder, recursive);
             // A new file is shown once two listings in a row saw the same size.
             let mut growing: Vec<(PathBuf, u64)> = Vec::new();
             while !stop.load(Ordering::Relaxed) {
                 std::thread::sleep(WATCH_INTERVAL);
-                let now = images_in(&folder);
+                let now = images_in(&folder, recursive);
                 for path in now.difference(&known) {
                     if !growing.iter().any(|(p, _)| p == path) {
                         growing.push((path.clone(), u64::MAX));
@@ -75,8 +84,16 @@ impl App {
         });
     }
     /// Shows a new image of the watched folder unless the current one has unsaved changes or a
-    /// dialog is open.
+    /// dialog is open; with the list-only setting, adds it to the list of images instead.
     pub(crate) fn on_watched(&mut self, path: PathBuf) {
+        if self.settings.watch_list_only {
+            let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            if self.document.book.is_none() && !self.document.files.contains(&path) {
+                self.document.files.push(path);
+            }
+            self.toast(format!("{}: {name}", crate::i18n::t("New image")));
+            return;
+        }
         if !self.edits.dirty && self.feedback.dialog.is_none() && !self.background.busy {
             self.open(path);
         }
@@ -157,8 +174,13 @@ impl App {
             self.document.files.len()
         ));
     }
-    /// Starts the slideshow over `files`, or over the current folder without them.
-    pub(crate) fn start_slideshow(&mut self, files: Option<Vec<PathBuf>>) {
+    /// Starts the slideshow over `files`, or over the current folder without them, with the time
+    /// and text that `notes` set for some images, and the music when one is chosen.
+    pub(crate) fn start_slideshow(
+        &mut self,
+        files: Option<Vec<PathBuf>>,
+        notes: std::collections::HashMap<PathBuf, crate::slideshow::SlideNote>,
+    ) {
         if let Some(files) = files.filter(|f| !f.is_empty()) {
             if self.confirm_abandon(crate::app::dialogs::PendingAction::Navigate(0)) {
                 return;
@@ -168,9 +190,41 @@ impl App {
             self.document.index = 0;
             self.request_load(self.document.files[0].clone());
         }
+        self.slideshow.notes = notes;
         self.slideshow.active = true;
         self.slideshow.paused = false;
         self.slideshow.last_advance = std::time::Instant::now();
+        self.stop_music();
+        if let Some(music) = self.settings.slide_music.clone() {
+            let mut player = crate::backend::command("ffplay");
+            player
+                .args(["-nodisp", "-autoexit", "-loop", "0", "-loglevel", "quiet"])
+                .arg(&music)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null());
+            platform::end_with_parent(&mut player);
+            let player = player.spawn();
+            match player {
+                Ok(child) => self.slideshow.music = Some(child),
+                Err(_) => self.toast("Music needs ffplay, which comes with ffmpeg."),
+            }
+        }
+    }
+    /// Starts the slideshow over the current folder, or stops it.
+    pub(crate) fn toggle_slideshow(&mut self) {
+        if self.slideshow.active {
+            self.slideshow.active = false;
+        } else {
+            self.start_slideshow(None, Default::default());
+        }
+    }
+    /// Stops the slideshow music.
+    pub(crate) fn stop_music(&mut self) {
+        if let Some(mut player) = self.slideshow.music.take() {
+            let _ = player.kill();
+            let _ = player.wait();
+        }
     }
     /// Runs `work`, which writes files, in the background and reports it like an export.
     pub(crate) fn run_export(&mut self, work: impl FnOnce() -> crate::error::Result<()> + Send + 'static) {

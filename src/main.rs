@@ -41,6 +41,7 @@ mod save_metadata;
 mod selection;
 mod sheets;
 mod shortcuts;
+mod slideshow;
 mod text_layer;
 mod text_style;
 mod tiles;

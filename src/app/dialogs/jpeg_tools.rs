@@ -70,6 +70,8 @@ pub(crate) struct JpegText {
     comment: String,
     fields: Vec<(u8, String)>,
     xmp: Option<String>,
+    /// Write to every JPEG of the folder, only the fields filled in.
+    folder: bool,
 }
 
 impl JpegText {
@@ -87,7 +89,12 @@ impl JpegText {
                 (*dataset, values.join(", "))
             })
             .collect();
-        Self { comment: jpeg_meta::comment(jpeg).unwrap_or_default(), fields, xmp: jpeg_meta::xmp(jpeg) }
+        Self {
+            comment: jpeg_meta::comment(jpeg).unwrap_or_default(),
+            fields,
+            xmp: jpeg_meta::xmp(jpeg),
+            folder: false,
+        }
     }
 }
 
@@ -119,6 +126,19 @@ pub(super) fn show_text(app: &mut App, ui: &mut egui::Ui, state: &mut JpegText) 
             }
         }
     }
+    ui.separator();
+    let count = app.jpeg_targets(true).len();
+    if ui.checkbox(&mut state.folder, format!("{} ({count})", t("Every JPEG in the folder"))).changed()
+        && state.folder
+    {
+        state.comment.clear();
+        for (_, value) in &mut state.fields {
+            value.clear();
+        }
+    }
+    if state.folder {
+        ui.small(t("Only the fields filled in are written; the others keep each file's values."));
+    }
     if ui.button(t("Save")).clicked() {
         let mut iptc = Vec::new();
         for (dataset, value) in &state.fields {
@@ -130,7 +150,7 @@ pub(super) fn show_text(app: &mut App, ui: &mut egui::Ui, state: &mut JpegText) 
                 iptc.push((*dataset, value.clone()));
             }
         }
-        app.write_jpeg_text(state.comment.clone(), iptc);
+        app.write_jpeg_text(state.comment.clone(), iptc, state.folder);
         return Outcome::Close;
     }
     Outcome::Keep

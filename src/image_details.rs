@@ -24,6 +24,9 @@ pub fn information(path: Option<&Path>, pixels: &image::RgbaImage) -> backend::R
                 .unwrap_or_else(|| "Desconhecido".into())
         });
         rows.push(("Actual format".into(), format));
+        if let Some(quality) = crate::jpeg_meta::estimate_quality(&data) {
+            rows.push(("JPEG quality (estimated)".into(), quality.to_string()));
+        }
         for (key, text) in crate::generation::png_text(&data) {
             let label = if matches!(key.as_str(), "parameters" | "prompt" | "workflow") {
                 format!("AI generation · {key}")

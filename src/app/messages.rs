@@ -34,6 +34,8 @@ pub(crate) enum Message {
     BatchProgress(usize, usize),
     /// The batch ended; each file that failed, with its error.
     BatchDone(Vec<(PathBuf, Error)>),
+    /// A batch asks whether to replace an existing file; the answer goes back on the channel.
+    BatchAsk(PathBuf, std::sync::mpsc::Sender<crate::batch::Answer>),
     BatchRenamed(PathBuf, PathBuf),
     /// The page count of a multipage document.
     Pages(PathBuf, error::Result<usize>),
@@ -47,9 +49,10 @@ pub(crate) enum Message {
     Recognized(error::Result<String>),
     /// A thumbnail of page `n` of a document, for the Edit pages dialog.
     PageThumbnail(PathBuf, usize, Option<std::sync::Arc<RgbaImage>>),
+    /// The JPEG size of the image at a quality and grayscale setting, for the Save dialog.
+    SizeEstimate((u8, bool), u64),
     /// The document written by the Edit pages dialog.
     PagesSaved(PathBuf, error::Result<()>),
-    /// A page laid out for printing, and the job title.
     /// A new image appeared in the watched folder.
     Watched(PathBuf),
     /// Watching the folder stopped.
@@ -113,6 +116,7 @@ impl App {
             Message::BatchRenamed(old, new) => self.on_batch_renamed(old, new),
             Message::BatchProgress(n, total) => self.background.batch_progress = Some((n, total)),
             Message::BatchDone(errors) => self.on_batch_done(errors),
+            Message::BatchAsk(path, answer) => self.background.batch_question = Some((path, answer)),
             Message::Printed(result) => self.on_printed(result),
             Message::Watched(path) => self.on_watched(path),
             Message::JpegWritten(result) => self.on_jpeg_written(result),
@@ -120,6 +124,12 @@ impl App {
             Message::Recognized(result) => self.on_recognized(result),
             Message::PageThumbnail(path, page, pixels) => self.on_page_thumbnail(path, page, pixels),
             Message::PagesSaved(path, result) => self.on_pages_saved(path, result),
+            Message::SizeEstimate(key, bytes) => {
+                if let Some(Dialog::SaveAs(state)) = &mut self.feedback.dialog {
+                    state.estimate = Some((key, bytes));
+                    state.estimating = None;
+                }
+            }
             Message::Pages(path, Ok(pages)) => {
                 if self.document.path.as_ref() == Some(&path) {
                     self.document.pages = pages;
@@ -260,6 +270,7 @@ impl App {
         self.background.busy = false;
         self.background.batch_progress = None;
         self.background.batch_pause = None;
+        self.background.batch_question = None;
         let cancelled =
             self.background.batch_cancel.take().map(|c| c.load(Ordering::Relaxed)).unwrap_or(false);
         if errors.is_empty() {

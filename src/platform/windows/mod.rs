@@ -81,6 +81,11 @@ pub fn hide_console(command: &mut Command) {
     command.creation_flags(0x08000000); // CREATE_NO_WINDOW
 }
 
+/// Child processes are ended on a normal exit only on Windows.
+pub fn end_with_parent(command: &mut Command) {
+    let _ = command;
+}
+
 /// Move a file without replacing an existing target.
 pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Result<()> {
     use std::os::windows::ffi::OsStrExt;
@@ -92,6 +97,9 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
     }
     Ok(())
 }
+
+/// Whether Save opens a native dialog, without the format options of the in-app Save dialog.
+pub const NATIVE_SAVE_DIALOG: bool = true;
 
 /// Whether color controls open a system color dialog through [`pick_color`] instead of egui's
 /// inline picker.

@@ -70,6 +70,27 @@ fn paint(ui: &egui::Ui, pane: Rect, side: &mut Side, name: &str, zoom: f32, offs
 }
 
 /// Shows both images; dragging or the mouse wheel over either pane moves or zooms both.
+/// Shows `path` on the right.
+fn load_right(app: &mut App, state: &mut Compare, path: PathBuf) {
+    match backend::load(&path) {
+        Ok(loaded) => {
+            state.difference = None;
+            state.right = Some((path, Side { pixels: loaded.pixels, texture: None }));
+        }
+        Err(error) => app.fail(error),
+    }
+}
+
+/// The image `step` places after the one on the right (or after the open one) in the folder,
+/// wrapping around; `None` when there is no other image.
+fn neighbour(app: &App, state: &Compare, step: isize) -> Option<PathBuf> {
+    let files = &app.document.files;
+    let base = state.right.as_ref().map(|(p, _)| p).or(app.document.path.as_ref())?;
+    let index = files.iter().position(|f| f == base)?;
+    let next = (index as isize + step).rem_euclid(files.len() as isize) as usize;
+    (next != index).then(|| files[next].clone())
+}
+
 pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Compare) -> Outcome {
     let screen = ui.ctx().screen_rect().size();
     ui.horizontal(|ui| {
@@ -79,12 +100,14 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, state: &mut Compare) -> Out
                 dialog = dialog.set_directory(parent);
             }
             if let Some(path) = dialog.pick_file() {
-                match backend::load(&path) {
-                    Ok(loaded) => {
-                        state.difference = None;
-                        state.right = Some((path, Side { pixels: loaded.pixels, texture: None }));
-                    }
-                    Err(error) => app.fail(error),
+                load_right(app, state, path);
+            }
+        }
+        for (label, step) in [("Previous image", -1), ("Next image", 1)] {
+            let neighbour = neighbour(app, state, step);
+            if ui.add_enabled(neighbour.is_some(), egui::Button::new(t(label))).clicked() {
+                if let Some(path) = neighbour {
+                    load_right(app, state, path);
                 }
             }
         }

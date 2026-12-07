@@ -314,6 +314,8 @@ pub struct Encoding {
     pub tiff: TiffCompression,
     /// GIF and PNG: interlaced.
     pub interlace: bool,
+    /// GIF and PNG: the colour saved as transparent.
+    pub transparent: Option<[u8; 3]>,
 }
 
 impl Default for Encoding {
@@ -327,6 +329,7 @@ impl Default for Encoding {
             png_level: 6,
             tiff: TiffCompression::Lzw,
             interlace: false,
+            transparent: None,
         }
     }
 }
@@ -372,6 +375,9 @@ pub fn encoding_args(format: Format, encoding: &Encoding) -> Vec<String> {
     }
     if matches!(format, Format::Gif | Format::Png) && encoding.interlace {
         args.extend(["-interlace".into(), if format == Format::Gif { "GIF" } else { "PNG" }.into()]);
+    }
+    if let Some([r, g, b]) = encoding.transparent.filter(|_| matches!(format, Format::Gif | Format::Png)) {
+        args.extend(["-transparent".into(), format!("#{r:02x}{g:02x}{b:02x}")]);
     }
     if format == Format::Tiff {
         args.extend(["-compress".into(), encoding.tiff.magick().into()]);
@@ -624,6 +630,26 @@ pub fn save_lossless_crop(path: &Path, crop: Crop) -> Result<PathBuf> {
 #[cfg(test)]
 #[allow(clippy::items_after_test_module)]
 mod tests {
+    /// Needs ImageMagick: `cargo test --bin lumeview transparent_color_is_saved -- --ignored`.
+    #[test]
+    #[ignore]
+    fn transparent_color_is_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let pixels = RgbaImage::from_fn(4, 1, |x, _| {
+            if x < 2 {
+                image::Rgba([255, 255, 255, 255])
+            } else {
+                image::Rgba([10, 20, 30, 255])
+            }
+        });
+        let encoding = Encoding { transparent: Some([255, 255, 255]), ..Encoding::default() };
+        for format in [Format::Png, Format::Gif] {
+            let path = dir.path().join(format!("t.{}", format.ext()));
+            export_with(&pixels, &path, format, &encoding).unwrap();
+            let saved = image::open(&path).unwrap().to_rgba8();
+            assert_eq!((saved.get_pixel(0, 0)[3], saved.get_pixel(3, 0)[3]), (0, 255), "{format:?}");
+        }
+    }
     #[test]
     fn encoding_arguments_follow_the_format_options() {
         let args = |format, encoding: Encoding| encoding_args(format, &encoding).join(" ");
@@ -650,6 +676,9 @@ mod tests {
             args(Format::Gif, Encoding { interlace: true, grayscale: true, ..Encoding::default() }),
             "-strip -interlace GIF -colorspace Gray"
         );
+        let white = Encoding { transparent: Some([255, 255, 255]), ..Encoding::default() };
+        assert!(args(Format::Png, white).ends_with("-transparent #ffffff"));
+        assert!(!args(Format::Jpeg, white).contains("-transparent"));
         assert!(args(Format::Webp, Encoding::with_quality(100)).contains("webp:lossless=true"));
         assert!(args(Format::Ico, Encoding::default()).contains("256x256>"));
         for format in Format::ALL {
