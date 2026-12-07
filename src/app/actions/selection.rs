@@ -23,11 +23,16 @@ impl App {
     /// The selection as the area that effects and fills act on, unless it is a lossless JPEG
     /// selection.
     pub(crate) fn selection_area(&self) -> Option<Area> {
-        self.edits.selection.filter(|_| !self.edits.lossless).map(|crop| Area {
-            crop,
-            shape: self.settings.selection_shape,
-            inverted: self.edits.inverted,
+        self.edits.selection.filter(|_| !self.edits.lossless).map(|crop| {
+            let mut area = self.shaped(crop);
+            area.inverted = self.edits.inverted;
+            area
         })
+    }
+    /// The selection shape over `crop`, with the freehand outline drawn for it.
+    pub(crate) fn shaped(&self, crop: Crop) -> Area {
+        let outline = self.edits.outline.as_ref().filter(|(owner, _)| *owner == crop).map(|(_, o)| &**o);
+        Area::new(crop, self.settings.selection_shape, false, outline)
     }
     /// The colour that Cut leaves behind: the screen colour of the viewer.
     fn background_color(&self) -> Rgba<u8> {
@@ -43,13 +48,13 @@ impl App {
         let Some(area) = self.selection_area().filter(|_| self.editable()) else {
             return;
         };
-        let area = Area { inverted: area.inverted != outside, ..area };
+        let area = if outside { area.inverse() } else { area };
         if !outside {
             self.clipboard_copy();
         }
         let color = self.background_color();
         let selection = self.edits.selection;
-        self.edit(ctx, |image| selection::fill(image, area, color));
+        self.edit(ctx, |image| selection::fill(image, &area, color));
         self.edits.selection = selection;
     }
     /// The image on the clipboard.
@@ -220,11 +225,11 @@ impl App {
         };
         let format = Format::from_path(&path).unwrap_or(Format::Png);
         let quality = self.settings.export_quality(format);
-        let shape = self.settings.selection_shape;
+        let area = self.shaped(crop);
         self.background.busy = true;
         self.background.saves.begin();
         self.background.jobs.spawn(move || {
-            let part = selection::cut_out(&image, crop, shape);
+            let part = selection::cut_out(&image, &area);
             Message::Export(backend::export(&part, &path, format, quality))
         });
     }

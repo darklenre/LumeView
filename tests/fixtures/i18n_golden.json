@@ -516,6 +516,7 @@
   "Frames and shapes": {"pt": "Molduras e formas", "es": "Marcos y formas", "fr": "Cadres et formes", "de": "Rahmen und Formen", "it": "Cornici e forme", "ja": "フレームと形"},
   "Français": {"pt": "Français", "es": "Français", "fr": "Français", "de": "Français", "it": "Français", "ja": "Français"},
   "Free": {"pt": "Livre", "es": "Libre", "fr": "Libre", "de": "Frei", "it": "Libero", "ja": "自由"},
+  "Freehand": {"pt": "À mão livre", "es": "A mano alzada", "fr": "À main levée", "de": "Freihand", "it": "A mano libera", "ja": "フリーハンド"},
   "Full color resolution (no chroma subsampling)": {"pt": "Resolução de cor total (sem subamostragem de croma)", "es": "Resolución de color completa (sin submuestreo de croma)", "fr": "Pleine résolution des couleurs (sans sous-échantillonnage de chrominance)", "de": "Volle Farbauflösung (keine Farbunterabtastung)", "it": "Risoluzione colore piena (senza sottocampionamento cromatico)", "ja": "色解像度を落とさない（クロマサブサンプリングなし）"},
   "Full filename, including extension:": {"pt": "Nome completo, incluindo a extensão:", "es": "Nombre completo, incluida la extensión:", "fr": "Nom complet, y compris l’extension :", "de": "Vollständiger Dateiname einschließlich Endung:", "it": "Nome completo del file, estensione inclusa:", "ja": "拡張子を含むファイル名："},
   "Fullscreen / Slideshow": {"pt": "Tela cheia / Apresentação", "es": "Pantalla completa / Presentación", "fr": "Plein écran / Diaporama", "de": "Vollbild / Diashow", "it": "Schermo intero / Presentazione", "ja": "全画面 / スライドショー"},

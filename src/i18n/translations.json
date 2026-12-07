@@ -6806,5 +6806,13 @@
     "de": "Ziehen Sie einen Punkt, um ihn zu verschieben; klicken Sie, um einen hinzuzufügen, und rechtsklicken Sie, um ihn zu entfernen.",
     "it": "Trascina un punto per spostarlo; fai clic per aggiungerne uno, clic destro per rimuoverlo.",
     "ja": "点をドラッグして移動します。クリックで追加、右クリックで削除します。"
+  },
+  "Freehand": {
+    "pt": "À mão livre",
+    "es": "A mano alzada",
+    "fr": "À main levée",
+    "de": "Freihand",
+    "it": "A mano libera",
+    "ja": "フリーハンド"
   }
 }

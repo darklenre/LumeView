@@ -108,7 +108,7 @@ impl App {
             self.toast("Select the eyes first, then apply red-eye reduction.");
             return;
         }
-        self.edits.reselect = area.map(|a| a.crop);
+        self.edits.reselect = area.as_ref().map(|a| a.crop);
         self.start_pixel_edit(move |source| Ok(effects::apply_in(source, effect, area)));
     }
     /// Applies `effect` with the settings last used in the Effects dialog.

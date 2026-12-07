@@ -347,7 +347,9 @@ impl App {
             }
         });
         ui.menu_button(t("Selection shape"), |ui| {
-            for (label, shape) in [("Rectangle", Shape::Rectangle), ("Ellipse", Shape::Ellipse)] {
+            for (label, shape) in
+                [("Rectangle", Shape::Rectangle), ("Ellipse", Shape::Ellipse), ("Freehand", Shape::Freehand)]
+            {
                 if ui.radio_value(&mut self.settings.selection_shape, shape, t(label)).clicked() {
                     ui.close_menu();
                 }

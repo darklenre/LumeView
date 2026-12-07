@@ -493,13 +493,13 @@ pub fn apply_in(source: &RgbaImage, effect: Effect, area: Option<Area>) -> RgbaI
         return apply(source, effect);
     };
     if area.inverted {
-        return selection::blend(source, &apply(source, effect), area);
+        return selection::blend(source, &apply(source, effect), &area);
     }
     let c = area.crop;
     let inside = image::imageops::crop_imm(source, c.x, c.y, c.w, c.h).to_image();
     let mut edited = apply(&inside, effect);
     if !area.is_plain_rectangle() {
-        edited = selection::blend(&inside, &edited, Area { crop: Crop { x: 0, y: 0, ..c }, ..area });
+        edited = selection::blend(&inside, &edited, &area.moved_to(Crop { x: 0, y: 0, ..c }));
     }
     let mut result = source.clone();
     image::imageops::replace(&mut result, &edited, i64::from(c.x), i64::from(c.y));
@@ -917,17 +917,16 @@ mod tests {
     #[test]
     fn effects_stay_inside_the_selection() {
         let source = RgbaImage::from_pixel(4, 4, image::Rgba([10, 20, 30, 255]));
-        let area = Area { crop: Crop { x: 1, y: 1, w: 2, h: 2 }, shape: Shape::Rectangle, inverted: false };
-        let result = apply_in(&source, Effect::Negative, Some(area));
+        let area = Area::new(Crop { x: 1, y: 1, w: 2, h: 2 }, Shape::Rectangle, false, None);
+        let result = apply_in(&source, Effect::Negative, Some(area.clone()));
         assert_eq!(result.get_pixel(1, 2).0, [245, 235, 225, 255]);
         assert_eq!(result.get_pixel(0, 0), source.get_pixel(0, 0));
         assert_eq!(result.get_pixel(3, 3), source.get_pixel(3, 3));
-        let outside = apply_in(&source, Effect::Negative, Some(Area { inverted: true, ..area }));
+        let outside = apply_in(&source, Effect::Negative, Some(area.inverse()));
         assert_eq!(outside.get_pixel(1, 2), source.get_pixel(1, 2));
         assert_eq!(outside.get_pixel(0, 0).0, [245, 235, 225, 255]);
         let big = RgbaImage::from_pixel(10, 10, image::Rgba([10, 20, 30, 255]));
-        let ellipse =
-            Area { crop: Crop { x: 0, y: 0, w: 10, h: 10 }, shape: Shape::Ellipse, inverted: false };
+        let ellipse = Area::new(Crop { x: 0, y: 0, w: 10, h: 10 }, Shape::Ellipse, false, None);
         let round = apply_in(&big, Effect::Negative, Some(ellipse));
         assert_eq!(round.get_pixel(5, 5).0, [245, 235, 225, 255]);
         assert_eq!(round.get_pixel(0, 0), big.get_pixel(0, 0));
