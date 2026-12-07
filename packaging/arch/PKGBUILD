@@ -25,6 +25,9 @@ optdepends=(
   'libraw: camera RAW support through ImageMagick'
   'librsvg: SVG rendering through ImageMagick'
   'noto-fonts-cjk: Chinese, Japanese and Korean text (e.g. in AI prompts)'
+  'ffmpeg: slideshow videos and slideshow music (ffplay)'
+  'tesseract: text recognition (OCR)'
+  'zbar: QR and barcodes in text recognition'
 )
 # The release profile already strips the binary; no separate -debug package.
 options=('!debug')

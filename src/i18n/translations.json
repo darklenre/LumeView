@@ -7070,5 +7070,149 @@
     "de": "Nur ausgefüllte Felder werden geschrieben; die übrigen behalten die Werte jeder Datei.",
     "it": "Vengono scritti solo i campi compilati; gli altri mantengono i valori di ciascun file.",
     "ja": "入力した項目だけが書き込まれ、その他は各ファイルの値が保持されます。"
+  },
+  "Fade": {
+    "pt": "Esmaecer",
+    "es": "Fundido",
+    "fr": "Fondu",
+    "de": "Überblenden",
+    "it": "Dissolvenza",
+    "ja": "フェード"
+  },
+  "Wipe to the right": {
+    "pt": "Cortina para a direita",
+    "es": "Cortinilla hacia la derecha",
+    "fr": "Volet vers la droite",
+    "de": "Wischen nach rechts",
+    "it": "Tendina verso destra",
+    "ja": "右へワイプ"
+  },
+  "Wipe down": {
+    "pt": "Cortina para baixo",
+    "es": "Cortinilla hacia abajo",
+    "fr": "Volet vers le bas",
+    "de": "Wischen nach unten",
+    "it": "Tendina verso il basso",
+    "ja": "下へワイプ"
+  },
+  "Blinds": {
+    "pt": "Persianas",
+    "es": "Persianas",
+    "fr": "Stores",
+    "de": "Jalousie",
+    "it": "Veneziane",
+    "ja": "ブラインド"
+  },
+  "Box from the center": {
+    "pt": "Caixa a partir do centro",
+    "es": "Caja desde el centro",
+    "fr": "Boîte depuis le centre",
+    "de": "Rechteck aus der Mitte",
+    "it": "Riquadro dal centro",
+    "ja": "中央からボックス"
+  },
+  "Random": {
+    "pt": "Aleatória",
+    "es": "Aleatoria",
+    "fr": "Aléatoire",
+    "de": "Zufällig",
+    "it": "Casuale",
+    "ja": "ランダム"
+  },
+  "Select an image to give it its own time or text.": {
+    "pt": "Selecione uma imagem para lhe dar tempo ou texto próprios.",
+    "es": "Seleccione una imagen para darle su propio tiempo o texto.",
+    "fr": "Sélectionnez une image pour lui donner sa propre durée ou son propre texte.",
+    "de": "Wählen Sie ein Bild, um ihm eine eigene Zeit oder einen eigenen Text zu geben.",
+    "it": "Seleziona un'immagine per darle un tempo o un testo propri.",
+    "ja": "画像を選択すると、個別の表示時間や文字を設定できます。"
+  },
+  "Own time": {
+    "pt": "Tempo próprio",
+    "es": "Tiempo propio",
+    "fr": "Durée propre",
+    "de": "Eigene Zeit",
+    "it": "Tempo proprio",
+    "ja": "個別の時間"
+  },
+  "Own text": {
+    "pt": "Texto próprio",
+    "es": "Texto propio",
+    "fr": "Texte propre",
+    "de": "Eigener Text",
+    "it": "Testo proprio",
+    "ja": "個別の文字"
+  },
+  "Transition between images": {
+    "pt": "Transição entre imagens",
+    "es": "Transición entre imágenes",
+    "fr": "Transition entre les images",
+    "de": "Übergang zwischen Bildern",
+    "it": "Transizione tra le immagini",
+    "ja": "画像間のトランジション"
+  },
+  "Music": {
+    "pt": "Música",
+    "es": "Música",
+    "fr": "Musique",
+    "de": "Musik",
+    "it": "Musica",
+    "ja": "音楽"
+  },
+  "Audio": {
+    "pt": "Áudio",
+    "es": "Audio",
+    "fr": "Audio",
+    "de": "Audio",
+    "it": "Audio",
+    "ja": "オーディオ"
+  },
+  "Music needs ffplay, which comes with ffmpeg.": {
+    "pt": "A música precisa do ffplay, que vem com o ffmpeg.",
+    "es": "La música necesita ffplay, que viene con ffmpeg.",
+    "fr": "La musique nécessite ffplay, fourni avec ffmpeg.",
+    "de": "Musik benötigt ffplay, das mit ffmpeg geliefert wird.",
+    "it": "La musica richiede ffplay, incluso in ffmpeg.",
+    "ja": "音楽には ffmpeg に付属する ffplay が必要です。"
+  },
+  "Watched folder": {
+    "pt": "Pasta monitorada",
+    "es": "Carpeta vigilada",
+    "fr": "Dossier surveillé",
+    "de": "Überwachter Ordner",
+    "it": "Cartella sorvegliata",
+    "ja": "監視フォルダー"
+  },
+  "Watch another folder": {
+    "pt": "Monitorar outra pasta",
+    "es": "Vigilar otra carpeta",
+    "fr": "Surveiller un autre dossier",
+    "de": "Anderen Ordner überwachen",
+    "it": "Sorveglia un'altra cartella",
+    "ja": "別のフォルダーを監視"
+  },
+  "Include subfolders": {
+    "pt": "Incluir subpastas",
+    "es": "Incluir subcarpetas",
+    "fr": "Inclure les sous-dossiers",
+    "de": "Unterordner einbeziehen",
+    "it": "Includi le sottocartelle",
+    "ja": "サブフォルダーを含める"
+  },
+  "Only add new images to the list": {
+    "pt": "Apenas adicionar novas imagens à lista",
+    "es": "Solo añadir las imágenes nuevas a la lista",
+    "fr": "Seulement ajouter les nouvelles images à la liste",
+    "de": "Neue Bilder nur zur Liste hinzufügen",
+    "it": "Aggiungi le nuove immagini solo all'elenco",
+    "ja": "新しい画像を一覧に追加するだけにする"
+  },
+  "Resize the window to each image": {
+    "pt": "Redimensionar a janela para cada imagem",
+    "es": "Ajustar la ventana a cada imagen",
+    "fr": "Adapter la fenêtre à chaque image",
+    "de": "Fenstergröße an jedes Bild anpassen",
+    "it": "Adatta la finestra a ogni immagine",
+    "ja": "画像ごとにウィンドウサイズを合わせる"
   }
 }

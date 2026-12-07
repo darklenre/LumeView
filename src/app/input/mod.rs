@@ -273,9 +273,7 @@ impl App {
             Action::RandomImage => self.random_image(),
             Action::Search => self.feedback.dialog = Some(Dialog::Search(String::new())),
             Action::Slideshow => {
-                self.slideshow.active = !self.slideshow.active;
-                self.slideshow.paused = false;
-                self.slideshow.last_advance = Instant::now();
+                self.toggle_slideshow();
             }
             Action::FirstImage => self.navigate(-(self.document.index as isize)),
             Action::LastImage => {

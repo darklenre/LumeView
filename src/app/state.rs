@@ -106,8 +106,14 @@ pub(crate) struct Slideshow {
     pub(crate) paused: bool,
     pub(crate) last_advance: Instant,
     pub(crate) pause_down: bool,
-    /// When the current slide appeared, while it fades in.
+    /// When the current slide appeared, while its transition plays.
     pub(crate) faded_at: Option<Instant>,
+    /// The transition of the current slide.
+    pub(crate) transition: crate::slideshow::Transition,
+    /// The time and text that images of the slideshow list set for themselves.
+    pub(crate) notes: std::collections::HashMap<std::path::PathBuf, crate::slideshow::SlideNote>,
+    /// The music player, while the slideshow plays music.
+    pub(crate) music: Option<std::process::Child>,
 }
 
 /// Playback state of an animated image.

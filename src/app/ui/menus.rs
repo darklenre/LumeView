@@ -14,7 +14,7 @@ use crate::{
     shortcuts::{self, Action},
 };
 use eframe::egui::{self, Color32, Pos2};
-use std::{path::Path, time::Instant};
+use std::path::Path;
 
 impl App {
     pub(crate) fn menus(&mut self, ctx: &egui::Context) {
@@ -744,11 +744,20 @@ impl App {
                 }
             }
         });
-        let watching = self.background.watch.is_some();
-        if ui.selectable_label(watching, t("Watch the folder for new images")).clicked() {
-            ui.close_menu();
-            self.toggle_watch();
-        }
+        ui.menu_button(t("Watched folder"), |ui| {
+            let watching = self.background.watch.is_some();
+            if ui.selectable_label(watching, t("Watch the folder for new images")).clicked() {
+                ui.close_menu();
+                self.toggle_watch();
+            }
+            if item(ui, "Watch another folder", "") {
+                self.watch_chosen_folder();
+            }
+            ui.separator();
+            ui.checkbox(&mut self.settings.watch_subfolders, t("Include subfolders"));
+            ui.checkbox(&mut self.settings.watch_list_only, t("Only add new images to the list"));
+        });
+        ui.checkbox(&mut self.settings.fit_window_to_images, t("Resize the window to each image"));
         ui.separator();
         self.view_rotation_menu(ui);
         if item(ui, "Reload image and folder", &shortcuts::label(Action::Reload)) {
@@ -761,8 +770,7 @@ impl App {
             if self.slideshow.active { "Stop slideshow" } else { "Start slideshow" },
             &shortcuts::label(Action::Slideshow),
         ) {
-            self.slideshow.active = !self.slideshow.active;
-            self.slideshow.last_advance = Instant::now();
+            self.toggle_slideshow();
         }
         if item(ui, "Slideshow options and exports", "") {
             self.feedback.dialog = Some(Dialog::Slideshow(Default::default()));

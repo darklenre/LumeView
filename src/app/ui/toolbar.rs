@@ -5,7 +5,6 @@ use crate::{
     model::Fit,
 };
 use eframe::egui::{self, Pos2, Vec2};
-use std::time::Instant;
 
 /// Side length of a toolbar button.
 pub(crate) const TOOLBAR_BUTTON_SIZE: f32 = 30.0;
@@ -100,8 +99,7 @@ impl App {
                                     if self.slideshow.active { "Stop slideshow" } else { "Start slideshow" },
                                     !self.document.files.is_empty(),
                                 ) {
-                                    self.slideshow.active = !self.slideshow.active;
-                                    self.slideshow.last_advance = Instant::now();
+                                    self.toggle_slideshow();
                                 }
                                 if self.settings.toolbar_buttons.information
                                     && tool_button(ui, "Image information", loaded)

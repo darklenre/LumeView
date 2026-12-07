@@ -81,6 +81,11 @@ pub fn hide_console(command: &mut Command) {
     command.creation_flags(0x08000000); // CREATE_NO_WINDOW
 }
 
+/// Child processes are ended on a normal exit only on Windows.
+pub fn end_with_parent(command: &mut Command) {
+    let _ = command;
+}
+
 /// Move a file without replacing an existing target.
 pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Result<()> {
     use std::os::windows::ffi::OsStrExt;

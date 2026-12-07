@@ -171,9 +171,9 @@ fn write_jpeg(pixels: &image::RgbImage, dest: &Path, quality: u8) -> Result<()> 
 
 /// The concat list that shows each frame for `seconds`; the last frame is listed twice so that
 /// its duration counts.
-fn concat_list(frames: &[PathBuf], seconds: f32) -> String {
+fn concat_list(frames: &[PathBuf], seconds: &[f32]) -> String {
     let mut list = String::from("ffconcat version 1.0\n");
-    for frame in frames {
+    for (frame, seconds) in frames.iter().zip(seconds) {
         list.push_str(&format!(
             "file '{}'\nduration {seconds:.3}\n",
             frame.display().to_string().replace('\'', "'\\''")
@@ -185,14 +185,15 @@ fn concat_list(frames: &[PathBuf], seconds: f32) -> String {
     list
 }
 
-/// Encodes `files` as an H.264 video `width`×`height` at `dest`, each image shown for
-/// `seconds`, letterboxed on black. Every image is decoded by LumeView first, so any format it
-/// opens works.
+/// Encodes `files` as an H.264 video `width`×`height` at `dest`, each image shown for its
+/// entry of `seconds`, letterboxed on black, with `music` as the sound track (cut at the end of
+/// the images). Every image is decoded by LumeView first, so any format it opens works.
 pub fn slideshow_video(
     files: &[PathBuf],
     dest: &Path,
-    seconds: f32,
+    seconds: &[f32],
     (width, height): (u32, u32),
+    music: Option<&Path>,
 ) -> Result<()> {
     if files.is_empty() {
         return Err(Error::Message("Add at least one image."));
@@ -214,14 +215,25 @@ pub fn slideshow_video(
     let filter = format!(
         "scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,format=yuv420p"
     );
-    checked(
-        command("ffmpeg")
-            .args(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i"])
-            .arg(&list)
-            .args(["-vf", &filter, "-r", "30", "-c:v", "libx264", "-movflags", "+faststart", "-f", "mp4"])
-            .arg(staged.path()),
-    )
-    .map_err(|e| Error::Detailed {
+    let mut ffmpeg = command("ffmpeg");
+    ffmpeg.args(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i"]).arg(&list);
+    if let Some(music) = music {
+        ffmpeg.arg("-i").arg(music).args([
+            "-map",
+            "0:v",
+            "-map",
+            "1:a",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+        ]);
+    }
+    ffmpeg
+        .args(["-vf", &filter, "-r", "30", "-c:v", "libx264", "-movflags", "+faststart", "-f", "mp4"])
+        .arg(staged.path());
+    checked(&mut ffmpeg).map_err(|e| Error::Detailed {
         message: "Could not encode the video. Is ffmpeg installed?",
         detail: e.to_string(),
     })?;
@@ -285,7 +297,10 @@ mod tests {
         assert!(index.contains("Trip &lt;2024&gt;") && index.contains("images/0005_p4.png"));
         assert!(out.join("thumbs/0001_p0.jpg").is_file());
         assert!(html_gallery(&files, &out, "again", 120).is_err(), "existing files are kept");
-        assert!(concat_list(&files[..2], 2.0).ends_with(&format!("file '{}'\n", files[1].display())));
+        let list = concat_list(&files[..2], &[2.0, 3.5]);
+        assert!(
+            list.contains("duration 3.500") && list.ends_with(&format!("file '{}'\n", files[1].display()))
+        );
     }
 
     /// Needs ffmpeg: `cargo test --bin lumeview video_is_encoded -- --ignored`.
@@ -301,7 +316,21 @@ mod tests {
             })
             .collect();
         let video = dir.path().join("show.mp4");
-        slideshow_video(&files, &video, 0.5, (320, 240)).unwrap();
+        slideshow_video(&files, &video, &[0.5, 1.0, 0.5], (320, 240), None).unwrap();
         assert!(std::fs::metadata(&video).unwrap().len() > 1000);
+        let music = dir.path().join("tone.wav");
+        checked(
+            command("ffmpeg").args(["-y", "-v", "error", "-f", "lavfi", "-i", "sine=duration=5"]).arg(&music),
+        )
+        .unwrap();
+        let with_music = dir.path().join("music.mp4");
+        slideshow_video(&files, &with_music, &[0.5, 1.0, 0.5], (320, 240), Some(&music)).unwrap();
+        let streams = checked(
+            command("ffprobe")
+                .args(["-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0"])
+                .arg(&with_music),
+        )
+        .unwrap();
+        assert_eq!(String::from_utf8_lossy(&streams).lines().collect::<Vec<_>>(), ["video", "audio"]);
     }
 }
