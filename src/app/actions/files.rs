@@ -219,8 +219,15 @@ impl App {
             }
             return;
         }
-        self.feedback.dialog =
-            Some(Dialog::SaveAs(SaveAs { format, quality: last_quality, preserve_metadata: false }));
+        self.save_with_options_dialog(format, last_quality);
+    }
+    /// Opens the in-app Save dialog, with every format option and the save profiles.
+    pub(crate) fn save_with_options_dialog(&mut self, format: Format, quality: u8) {
+        if self.document.image.is_none() || self.background.busy {
+            return;
+        }
+        let original = self.document.path.clone();
+        self.feedback.dialog = Some(Dialog::SaveAs(SaveAs::new(format, quality, original.as_deref())));
     }
     pub(crate) fn export_dialog(&mut self, format: Format) {
         self.export_dialog_with_metadata(format, false, None);

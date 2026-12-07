@@ -56,6 +56,41 @@ fn join(segments: &[Segment], rest: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// The IJG standard luminance quantization table (quality 50), in any order: only its sum is
+/// used.
+const STANDARD_LUMINANCE: [u16; 64] = [
+    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17,
+    22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78,
+    87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
+];
+
+/// The quality (1 to 100) that the luminance quantization table of `jpeg` corresponds to on the
+/// IJG scale most encoders use; an estimate for files from other encoders.
+pub fn estimate_quality(jpeg: &[u8]) -> Option<u8> {
+    let (segments, _) = split(jpeg).ok()?;
+    for segment in segments.iter().filter(|s| s.marker == 0xDB) {
+        let mut data = segment.data.as_slice();
+        while let Some((&info, rest)) = data.split_first() {
+            let wide = info >> 4 == 1;
+            let size = if wide { 128 } else { 64 };
+            let table = rest.get(..size)?;
+            if info & 0x0F == 0 {
+                let sum: u32 = if wide {
+                    table.as_chunks::<2>().0.iter().map(|v| u32::from(u16::from_be_bytes(*v))).sum()
+                } else {
+                    table.iter().map(|&v| u32::from(v)).sum()
+                };
+                let standard: u32 = STANDARD_LUMINANCE.iter().map(|&v| u32::from(v)).sum();
+                let scale = f64::from(sum) * 100.0 / f64::from(standard);
+                let quality = if scale <= 100.0 { (200.0 - scale) / 2.0 } else { 5000.0 / scale };
+                return Some(quality.round().clamp(1.0, 100.0) as u8);
+            }
+            data = &rest[size..];
+        }
+    }
+    None
+}
+
 /// The index after the APPn segments that must stay first (JFIF APP0 and EXIF APP1).
 fn after_headers(segments: &[Segment]) -> usize {
     segments
@@ -360,6 +395,20 @@ pub fn xmp_to_iptc(xmp: &str) -> Vec<(u8, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quality_is_estimated_from_the_quantization_table() {
+        let pixels = image::RgbImage::from_fn(64, 64, |x, y| image::Rgb([x as u8 * 4, y as u8 * 4, 90]));
+        for quality in [30, 75, 90, 98] {
+            let mut jpeg = Vec::new();
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, quality)
+                .encode_image(&pixels)
+                .unwrap();
+            let estimate = estimate_quality(&jpeg).unwrap();
+            assert!(estimate.abs_diff(quality) <= 1, "{quality} estimated as {estimate}");
+        }
+        assert_eq!(estimate_quality(b"not a jpeg"), None);
+    }
 
     fn tiny_jpeg() -> Vec<u8> {
         let mut bytes = Vec::new();

@@ -47,6 +47,8 @@ pub(crate) enum Message {
     Recognized(error::Result<String>),
     /// A thumbnail of page `n` of a document, for the Edit pages dialog.
     PageThumbnail(PathBuf, usize, Option<std::sync::Arc<RgbaImage>>),
+    /// The JPEG size of the image at a quality and grayscale setting, for the Save dialog.
+    SizeEstimate((u8, bool), u64),
     /// The document written by the Edit pages dialog.
     PagesSaved(PathBuf, error::Result<()>),
     /// A page laid out for printing, and the job title.
@@ -120,6 +122,12 @@ impl App {
             Message::Recognized(result) => self.on_recognized(result),
             Message::PageThumbnail(path, page, pixels) => self.on_page_thumbnail(path, page, pixels),
             Message::PagesSaved(path, result) => self.on_pages_saved(path, result),
+            Message::SizeEstimate(key, bytes) => {
+                if let Some(Dialog::SaveAs(state)) = &mut self.feedback.dialog {
+                    state.estimate = Some((key, bytes));
+                    state.estimating = None;
+                }
+            }
             Message::Pages(path, Ok(pages)) => {
                 if self.document.path.as_ref() == Some(&path) {
                     self.document.pages = pages;

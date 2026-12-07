@@ -90,6 +90,9 @@ pub fn move_file_no_clobber(source: &Path, target: &Path) -> crate::error::Resul
     Ok(std::fs::remove_file(source)?)
 }
 
+/// Whether Save opens a native dialog, without the format options of the in-app Save dialog.
+pub const NATIVE_SAVE_DIALOG: bool = false;
+
 /// Whether color controls open a system color dialog through [`pick_color`] instead of egui's
 /// inline picker.
 pub const NATIVE_COLOR_DIALOG: bool = false;

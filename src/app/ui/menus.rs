@@ -151,6 +151,10 @@ impl App {
         if item(ui, "Save image", &shortcuts::label(Action::Save)) {
             self.save_original();
         }
+        if crate::platform::NATIVE_SAVE_DIALOG && item(ui, "Save with options", "") {
+            let format = self.settings.save_format.unwrap_or(Format::Jpeg);
+            self.save_with_options_dialog(format, self.settings.save_quality);
+        }
         ui.add_enabled_ui(self.edits.selection.is_some() && !self.background.busy, |ui| {
             if item(ui, "Save selection as", &shortcuts::label(Action::SaveSelection)) {
                 self.save_selection_as();

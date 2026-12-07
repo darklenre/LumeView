@@ -6902,5 +6902,77 @@
     "de": "Ein Dokument braucht mindestens eine Seite.",
     "it": "Un documento deve avere almeno una pagina.",
     "ja": "文書には少なくとも 1 ページが必要です。"
+  },
+  "Profile": {
+    "pt": "Perfil",
+    "es": "Perfil",
+    "fr": "Profil",
+    "de": "Profil",
+    "it": "Profilo",
+    "ja": "プロファイル"
+  },
+  "Save profile": {
+    "pt": "Salvar perfil",
+    "es": "Guardar perfil",
+    "fr": "Enregistrer le profil",
+    "de": "Profil speichern",
+    "it": "Salva profilo",
+    "ja": "プロファイルを保存"
+  },
+  "Delete profile": {
+    "pt": "Excluir perfil",
+    "es": "Eliminar perfil",
+    "fr": "Supprimer le profil",
+    "de": "Profil löschen",
+    "it": "Elimina profilo",
+    "ja": "プロファイルを削除"
+  },
+  "Estimated size": {
+    "pt": "Tamanho estimado",
+    "es": "Tamaño estimado",
+    "fr": "Taille estimée",
+    "de": "Geschätzte Größe",
+    "it": "Dimensione stimata",
+    "ja": "推定サイズ"
+  },
+  "JPEG quality of the original (estimated)": {
+    "pt": "Qualidade JPEG do original (estimada)",
+    "es": "Calidad JPEG del original (estimada)",
+    "fr": "Qualité JPEG de l’original (estimée)",
+    "de": "JPEG-Qualität des Originals (geschätzt)",
+    "it": "Qualità JPEG dell’originale (stimata)",
+    "ja": "元画像の JPEG 品質（推定）"
+  },
+  "Save this color as transparent": {
+    "pt": "Salvar esta cor como transparente",
+    "es": "Guardar este color como transparente",
+    "fr": "Enregistrer cette couleur comme transparente",
+    "de": "Diese Farbe als transparent speichern",
+    "it": "Salva questo colore come trasparente",
+    "ja": "この色を透明として保存"
+  },
+  "Transparent color": {
+    "pt": "Cor transparente",
+    "es": "Color transparente",
+    "fr": "Couleur transparente",
+    "de": "Transparente Farbe",
+    "it": "Colore trasparente",
+    "ja": "透明色"
+  },
+  "Save with options": {
+    "pt": "Salvar com opções",
+    "es": "Guardar con opciones",
+    "fr": "Enregistrer avec options",
+    "de": "Mit Optionen speichern",
+    "it": "Salva con opzioni",
+    "ja": "オプションを指定して保存"
+  },
+  "JPEG quality (estimated)": {
+    "pt": "Qualidade JPEG (estimada)",
+    "es": "Calidad JPEG (estimada)",
+    "fr": "Qualité JPEG (estimée)",
+    "de": "JPEG-Qualität (geschätzt)",
+    "it": "Qualità JPEG (stimata)",
+    "ja": "JPEG 品質（推定）"
   }
 }
