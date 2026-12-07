@@ -138,54 +138,64 @@ impl App {
             Err(error) => self.fail(error),
         }
     }
-    /// Prints the image (or the selection) laid out on a page, with a header and a footer.
+    /// Prints the image (or the selection), or with `all_pages` every page of the document, each
+    /// laid out on a page with a header and a footer. The pages are rendered after the print
+    /// dialog, one at a time.
     pub(crate) fn print_with_layout(
         &mut self,
         layout: print_layout::Layout,
         selection: bool,
+        all_pages: bool,
         header: String,
         footer: String,
     ) {
         let Some(image) = self.document.image.clone() else {
             return;
         };
-        let image = match self.edits.selection.filter(|_| selection) {
+        let all_pages = all_pages && self.multipage();
+        let image = match self.edits.selection.filter(|_| selection && !all_pages) {
             Some(c) => Arc::new(image::imageops::crop_imm(&*image, c.x, c.y, c.w, c.h).to_image()),
             None => image,
         };
+        let (count, current, path) = if all_pages {
+            (self.document.pages, self.document.page, self.document.path.clone())
+        } else {
+            (1, 0, None)
+        };
         let placeholders = self.text_placeholders();
-        let title = self.display_name();
-        self.background.busy = true;
-        self.background.jobs.spawn(move || {
-            let font = text_layer::fonts().into_iter().find_map(|(_, path)| {
-                std::fs::read(path).ok().and_then(|b| ab_glyph::FontArc::try_from_vec(b).ok())
+        let mut labels: Option<(Option<image::RgbaImage>, Option<image::RgbaImage>)> = None;
+        let render = move |n: usize| -> Result<image::RgbaImage> {
+            let (header, footer) = labels.get_or_insert_with(|| {
+                let font = text_layer::fonts().into_iter().find_map(|(_, path)| {
+                    std::fs::read(path).ok().and_then(|b| ab_glyph::FontArc::try_from_vec(b).ok())
+                });
+                let size = layout.dpi / 72.0 * 10.0;
+                let label = |text: &str| -> Option<image::RgbaImage> {
+                    let text = text_style::expand(text.trim(), &placeholders);
+                    (!text.is_empty()).then_some(())?;
+                    text_layer::raster_styled(
+                        font.as_ref()?,
+                        &text,
+                        size,
+                        [40, 40, 40],
+                        &text_style::Style::default(),
+                    )
+                    .ok()
+                    .flatten()
+                };
+                (label(&header), label(&footer))
             });
-            let size = layout.dpi / 72.0 * 10.0;
-            let label = |text: &str| -> Option<image::RgbaImage> {
-                let text = text_style::expand(text.trim(), &placeholders);
-                (!text.is_empty()).then_some(())?;
-                text_layer::raster_styled(
-                    font.as_ref()?,
-                    &text,
-                    size,
-                    [40, 40, 40],
-                    &text_style::Style::default(),
-                )
-                .ok()
-                .flatten()
+            let source = match &path {
+                Some(path) if n != current => backend::load_magick_page(path, None, n)?.pixels,
+                _ => image.clone(),
             };
-            let page = Arc::new(print_layout::render(
-                &image,
-                &layout,
-                label(&header).as_ref(),
-                label(&footer).as_ref(),
-            ));
-            Message::PrintPage(page, title)
-        });
-    }
-    pub(crate) fn on_print_page(&mut self, page: Arc<image::RgbaImage>, title: String) {
-        self.background.busy = false;
+            Ok(print_layout::render(&source, &layout, header.as_ref(), footer.as_ref()))
+        };
         let reporter = self.background.jobs.sender();
-        platform::print(page, title, move |result| reporter.send(Message::Printed(result)));
+        platform::print(
+            platform::PrintPages { count, render: Box::new(render) },
+            self.display_name(),
+            move |result| reporter.send(Message::Printed(result)),
+        );
     }
 }

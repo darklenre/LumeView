@@ -1,7 +1,7 @@
-//! Printing through the Shell "print" verb on a PNG snapshot of the image.
-use super::super::PrintProgress;
-use image::RgbaImage;
-use std::sync::{Arc, Mutex};
+//! Printing through the Shell "print" verb on a snapshot of the pages: a PNG for one page, a
+//! multipage TIFF for several.
+use super::super::{PrintPages, PrintProgress};
+use std::{io::Write, sync::Mutex};
 use tempfile::TempPath;
 
 /// Snapshots handed to the Shell. The print dialog reads the file after `ShellExecuteW`
@@ -13,15 +13,15 @@ pub fn release_print_files() {
     SNAPSHOTS.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 
-/// Writes a PNG snapshot of the image on a worker thread, then asks for the print verb to be
-/// run on the UI thread. The verb opens the Shell print dialog and needs no confirmation.
+/// Writes a snapshot of the pages on a worker thread, then asks for the print verb to be run on
+/// the UI thread. The verb opens the Shell print dialog and needs no confirmation.
 pub fn print(
-    image: Arc<RgbaImage>,
+    pages: PrintPages,
     _title: String,
     done: impl FnOnce(crate::error::Result<PrintProgress>) + Send + 'static,
 ) {
     std::thread::spawn(move || {
-        done(snapshot(&image).map(|path| {
+        done(snapshot(pages).map(|path| {
             PrintProgress::FinishOnUiThread(Box::new(move || {
                 let result = open_dialog(&path);
                 SNAPSHOTS.lock().unwrap_or_else(|e| e.into_inner()).push(path);
@@ -31,9 +31,17 @@ pub fn print(
     });
 }
 
-fn snapshot(pixels: &RgbaImage) -> crate::error::Result<TempPath> {
-    let file = tempfile::Builder::new().prefix("lumeview-print-").suffix(".png").tempfile()?;
-    pixels.save_with_format(file.path(), image::ImageFormat::Png)?;
+fn snapshot(mut pages: PrintPages) -> crate::error::Result<TempPath> {
+    if pages.count == 1 {
+        let file = tempfile::Builder::new().prefix("lumeview-print-").suffix(".png").tempfile()?;
+        (pages.render)(0)?.save_with_format(file.path(), image::ImageFormat::Png)?;
+        return Ok(file.into_temp_path());
+    }
+    let file = tempfile::Builder::new().prefix("lumeview-print-").suffix(".tif").tempfile()?;
+    let mut writer = std::io::BufWriter::new(file.as_file());
+    super::super::print_tiff::write_tiff(pages.count, pages.render, &mut writer)?;
+    writer.flush()?;
+    drop(writer);
     Ok(file.into_temp_path())
 }
 

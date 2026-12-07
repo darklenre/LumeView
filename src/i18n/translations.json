@@ -6814,5 +6814,21 @@
     "de": "Freihand",
     "it": "A mano libera",
     "ja": "フリーハンド"
+  },
+  "Print every page": {
+    "pt": "Imprimir todas as páginas",
+    "es": "Imprimir todas las páginas",
+    "fr": "Imprimer toutes les pages",
+    "de": "Alle Seiten drucken",
+    "it": "Stampa tutte le pagine",
+    "ja": "すべてのページを印刷"
+  },
+  "Write the pages to print": {
+    "pt": "Gravar as páginas a imprimir",
+    "es": "Escribir las páginas para imprimir",
+    "fr": "Écrire les pages à imprimer",
+    "de": "Zu druckende Seiten schreiben",
+    "it": "Scrivi le pagine da stampare",
+    "ja": "印刷するページを書き込む"
   }
 }
