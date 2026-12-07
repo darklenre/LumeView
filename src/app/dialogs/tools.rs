@@ -108,6 +108,7 @@ pub(crate) struct PrintSetup {
     dpi: f32,
     percent: f32,
     selection: bool,
+    all_pages: bool,
     header: String,
     footer: String,
     preview: Option<egui::TextureHandle>,
@@ -122,6 +123,7 @@ impl Default for PrintSetup {
             dpi: 300.0,
             percent: 100.0,
             selection: false,
+            all_pages: false,
             header: String::new(),
             footer: String::new(),
             preview: None,
@@ -161,9 +163,13 @@ pub(super) fn show_print(app: &mut App, ui: &mut egui::Ui, state: &mut PrintSetu
             ui.add(egui::Slider::new(&mut state.layout.margin, 0.0..=40.0).suffix(" mm").text(t("Margins")));
             ui.checkbox(&mut state.layout.centered, t("Centered"));
             ui.add_enabled(
-                app.edits.selection.is_some(),
+                app.edits.selection.is_some() && !state.all_pages,
                 egui::Checkbox::new(&mut state.selection, t("Print only the selection")),
             );
+            if app.multipage() {
+                let label = format!("{} ({})", t("Print every page"), app.document.pages);
+                ui.checkbox(&mut state.all_pages, label);
+            }
             ui.horizontal(|ui| {
                 ui.label(t("Header"));
                 ui.add(egui::TextEdit::singleline(&mut state.header).desired_width(200.0).hint_text("$F"));
@@ -216,6 +222,7 @@ pub(super) fn show_print(app: &mut App, ui: &mut egui::Ui, state: &mut PrintSetu
         app.print_with_layout(
             state.layout.clone(),
             state.selection,
+            state.all_pages,
             state.header.clone(),
             state.footer.clone(),
         );

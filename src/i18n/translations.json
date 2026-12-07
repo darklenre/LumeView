@@ -6782,5 +6782,125 @@
     "de": "Der ganze Bildschirm",
     "it": "L’intero schermo",
     "ja": "画面全体"
+  },
+  "Curves": {
+    "pt": "Curvas",
+    "es": "Curvas",
+    "fr": "Courbes",
+    "de": "Gradationskurven",
+    "it": "Curve",
+    "ja": "トーンカーブ"
+  },
+  "Reset": {
+    "pt": "Redefinir",
+    "es": "Restablecer",
+    "fr": "Réinitialiser",
+    "de": "Zurücksetzen",
+    "it": "Ripristina",
+    "ja": "リセット"
+  },
+  "Drag a point to move it; click to add one, right-click to remove it.": {
+    "pt": "Arraste um ponto para movê-lo; clique para adicionar um, clique com o botão direito para removê-lo.",
+    "es": "Arrastre un punto para moverlo; haga clic para añadir uno y clic derecho para quitarlo.",
+    "fr": "Faites glisser un point pour le déplacer ; cliquez pour en ajouter un, clic droit pour le supprimer.",
+    "de": "Ziehen Sie einen Punkt, um ihn zu verschieben; klicken Sie, um einen hinzuzufügen, und rechtsklicken Sie, um ihn zu entfernen.",
+    "it": "Trascina un punto per spostarlo; fai clic per aggiungerne uno, clic destro per rimuoverlo.",
+    "ja": "点をドラッグして移動します。クリックで追加、右クリックで削除します。"
+  },
+  "Freehand": {
+    "pt": "À mão livre",
+    "es": "A mano alzada",
+    "fr": "À main levée",
+    "de": "Freihand",
+    "it": "A mano libera",
+    "ja": "フリーハンド"
+  },
+  "Print every page": {
+    "pt": "Imprimir todas as páginas",
+    "es": "Imprimir todas las páginas",
+    "fr": "Imprimer toutes les pages",
+    "de": "Alle Seiten drucken",
+    "it": "Stampa tutte le pagine",
+    "ja": "すべてのページを印刷"
+  },
+  "Write the pages to print": {
+    "pt": "Gravar as páginas a imprimir",
+    "es": "Escribir las páginas para imprimir",
+    "fr": "Écrire les pages à imprimer",
+    "de": "Zu druckende Seiten schreiben",
+    "it": "Scrivi le pagine da stampare",
+    "ja": "印刷するページを書き込む"
+  },
+  "Edit pages": {
+    "pt": "Editar páginas",
+    "es": "Editar páginas",
+    "fr": "Modifier les pages",
+    "de": "Seiten bearbeiten",
+    "it": "Modifica pagine",
+    "ja": "ページを編集"
+  },
+  "Turn left": {
+    "pt": "Girar à esquerda",
+    "es": "Girar a la izquierda",
+    "fr": "Tourner à gauche",
+    "de": "Nach links drehen",
+    "it": "Ruota a sinistra",
+    "ja": "左に回転"
+  },
+  "Turn right": {
+    "pt": "Girar à direita",
+    "es": "Girar a la derecha",
+    "fr": "Tourner à droite",
+    "de": "Nach rechts drehen",
+    "it": "Ruota a destra",
+    "ja": "右に回転"
+  },
+  "Insert images": {
+    "pt": "Inserir imagens",
+    "es": "Insertar imágenes",
+    "fr": "Insérer des images",
+    "de": "Bilder einfügen",
+    "it": "Inserisci immagini",
+    "ja": "画像を挿入"
+  },
+  "Unsaved changes to the shown page are not included.": {
+    "pt": "As alterações não salvas da página exibida não são incluídas.",
+    "es": "Los cambios sin guardar de la página mostrada no se incluyen.",
+    "fr": "Les modifications non enregistrées de la page affichée ne sont pas incluses.",
+    "de": "Nicht gespeicherte Änderungen der angezeigten Seite werden nicht übernommen.",
+    "it": "Le modifiche non salvate della pagina mostrata non sono incluse.",
+    "ja": "表示中のページの未保存の変更は含まれません。"
+  },
+  "PDF pages are saved as images at 150 DPI.": {
+    "pt": "As páginas PDF são salvas como imagens a 150 DPI.",
+    "es": "Las páginas PDF se guardan como imágenes a 150 PPP.",
+    "fr": "Les pages PDF sont enregistrées comme images à 150 DPI.",
+    "de": "PDF-Seiten werden als Bilder mit 150 DPI gespeichert.",
+    "it": "Le pagine PDF vengono salvate come immagini a 150 DPI.",
+    "ja": "PDF のページは 150 DPI の画像として保存されます。"
+  },
+  "Save as": {
+    "pt": "Salvar como",
+    "es": "Guardar como",
+    "fr": "Enregistrer sous",
+    "de": "Speichern unter",
+    "it": "Salva come",
+    "ja": "名前を付けて保存"
+  },
+  "Pages saved.": {
+    "pt": "Páginas salvas.",
+    "es": "Páginas guardadas.",
+    "fr": "Pages enregistrées.",
+    "de": "Seiten gespeichert.",
+    "it": "Pagine salvate.",
+    "ja": "ページを保存しました。"
+  },
+  "A document needs at least one page.": {
+    "pt": "Um documento precisa de pelo menos uma página.",
+    "es": "Un documento necesita al menos una página.",
+    "fr": "Un document doit avoir au moins une page.",
+    "de": "Ein Dokument braucht mindestens eine Seite.",
+    "it": "Un documento deve avere almeno una pagina.",
+    "ja": "文書には少なくとも 1 ページが必要です。"
   }
 }

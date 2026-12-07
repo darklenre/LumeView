@@ -80,6 +80,8 @@ impl App {
                 geometry: dialogs::GeometryOperation::catalog(),
                 straighten: false,
                 straighten_from: None,
+                outline: None,
+                lasso: Vec::new(),
             },
             animation: AnimationState {
                 current: None,

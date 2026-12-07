@@ -351,8 +351,7 @@ impl App {
     }
     pub(crate) fn clipboard_copy(&mut self) {
         if let Some(im) = &self.document.image {
-            let shape = self.settings.selection_shape;
-            let selected = self.edits.selection.map(|c| crate::selection::cut_out(im, c, shape));
+            let selected = self.edits.selection.map(|c| crate::selection::cut_out(im, &self.shaped(c)));
             let im = selected.as_ref().unwrap_or(im);
             let r = (|| {
                 if self.clipboard.is_none() {

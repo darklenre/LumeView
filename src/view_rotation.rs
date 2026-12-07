@@ -48,6 +48,16 @@ impl Rotation {
             _ => c,
         }
     }
+    /// A point given as fractions (0 to 1) of a rectangle, in the turned rectangle that
+    /// [`Self::crop`] gives for it.
+    pub fn unit(self, [u, v]: [f32; 2]) -> [f32; 2] {
+        match self.0 {
+            1 => [1.0 - v, u],
+            2 => [1.0 - u, 1.0 - v],
+            3 => [v, 1.0 - u],
+            _ => [u, v],
+        }
+    }
     pub fn mesh(self, texture: egui::TextureId, dest: Rect, uv: Rect, center: Pos2) -> egui::Mesh {
         let mut mesh = egui::Mesh::with_texture(texture);
         mesh.add_rect_with_uv(dest, uv, Color32::WHITE);

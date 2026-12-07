@@ -18,6 +18,7 @@ mod jpeg_tools;
 mod manual_ratio;
 mod multipage;
 mod new_image;
+mod page_editor;
 mod palette;
 mod panorama;
 mod rename;
@@ -42,6 +43,7 @@ pub(crate) use jpeg_tools::{ExifDate, JpegText, LosslessDialog};
 pub(crate) use manual_ratio::ManualRatio;
 pub(crate) use multipage::Multipage;
 pub(crate) use new_image::NewImage;
+pub(crate) use page_editor::PageEditor;
 pub(crate) use palette::Palette;
 pub(crate) use panorama::Panorama;
 pub(crate) use rename::Rename;
@@ -108,6 +110,7 @@ pub(crate) enum Dialog {
     Capture(Capture),
     Ocr(Box<Ocr>),
     PrintSetup(Box<PrintSetup>),
+    PageEditor(Box<PageEditor>),
 }
 
 /// Whether a dialog stays open after the current frame.
@@ -157,6 +160,7 @@ impl Dialog {
             Dialog::Capture(..) => "Screen capture",
             Dialog::Ocr(..) => "Recognize text (OCR)",
             Dialog::PrintSetup(..) => "Print",
+            Dialog::PageEditor(..) => "Edit pages",
         }
     }
 
@@ -273,6 +277,7 @@ impl App {
                             | Dialog::ContactSheet(..)
                             | Dialog::Capture(..)
                             | Dialog::PrintSetup(..)
+                            | Dialog::PageEditor(..)
                             | Dialog::Rename(..)
                             | Dialog::Resize(..)
                             | Dialog::ManualRatio(..)
@@ -348,6 +353,7 @@ fn show_content(
         Dialog::Capture(state) => tools::show_capture(app, ui, state),
         Dialog::Ocr(state) => tools::show_ocr(app, ui, state),
         Dialog::PrintSetup(state) => tools::show_print(app, ui, state),
+        Dialog::PageEditor(state) => page_editor::show(app, ui, state),
         Dialog::CanvasSize(state) => canvas_size::show(app, ui, state),
         Dialog::Delete(state) => confirmations::show_delete(app, ui, state),
         Dialog::Information => information::show(app, ui, information_width, information_height),

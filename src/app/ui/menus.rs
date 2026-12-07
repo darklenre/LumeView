@@ -213,6 +213,9 @@ impl App {
                 if item(ui, "Previous page", &shortcuts::label(Action::PreviousImage)) {
                     self.step_page(-1);
                 }
+                if item(ui, "Edit pages", "") {
+                    self.edit_pages();
+                }
                 if item(ui, "Extract all pages", "") {
                     self.extract_pages();
                 }
@@ -347,7 +350,9 @@ impl App {
             }
         });
         ui.menu_button(t("Selection shape"), |ui| {
-            for (label, shape) in [("Rectangle", Shape::Rectangle), ("Ellipse", Shape::Ellipse)] {
+            for (label, shape) in
+                [("Rectangle", Shape::Rectangle), ("Ellipse", Shape::Ellipse), ("Freehand", Shape::Freehand)]
+            {
                 if ui.radio_value(&mut self.settings.selection_shape, shape, t(label)).clicked() {
                     ui.close_menu();
                 }
@@ -590,6 +595,7 @@ impl App {
         }
         for (label, effect) in [
             ("Color corrections", Effect::Corrections(effects::Corrections::default())),
+            ("Curves", Effect::Curves(effects::Curves::default())),
             ("Brightness and contrast", Effect::BrightnessContrast { brightness: 0.0, contrast: 0.0 }),
             ("Saturation", Effect::Saturation(100.0)),
             ("Warm or cool tones", Effect::Temperature(0.0)),

@@ -62,6 +62,11 @@ pub(crate) struct Edits {
     pub(crate) straighten: bool,
     /// Where the straighten line starts, while it is being drawn.
     pub(crate) straighten_from: Option<Pos2>,
+    /// The freehand outline and the selection rectangle it belongs to; it applies while the
+    /// selection is that rectangle.
+    pub(crate) outline: Option<(Crop, crate::selection::Outline)>,
+    /// The freehand outline being drawn, in view pixels.
+    pub(crate) lasso: Vec<[f32; 2]>,
 }
 
 /// How the image is positioned and scaled on the canvas.

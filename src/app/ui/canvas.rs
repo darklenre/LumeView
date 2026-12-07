@@ -191,10 +191,16 @@ impl App {
         }
         let free_selection_started =
             self.start_free_selection(ctx, response, editing, layout, &mut view_selection, &mut view_ratio);
+        let previous = self.edits.selection;
         if !editing {
+            let drawn = self.lasso_input(ctx, response, layout, &mut view_selection);
             if let Some(c) = view_selection {
                 let sel = layout.screen_rect(c);
-                self.draw_selection(ui, shown, sel, c);
+                if self.edits.lasso.is_empty() {
+                    self.draw_selection(ui, shown, sel, c);
+                } else {
+                    self.draw_lasso(ui, layout);
+                }
                 self.begin_selection_drag(response, sel, c, free_selection_started);
                 if let Some(c) = self.drag_selection(ctx, response, layout, view_ratio) {
                     view_selection = Some(c);
@@ -202,6 +208,7 @@ impl App {
             } else if response.dragged() {
                 self.view.pan += ctx.input(|i| i.pointer.delta());
             }
+            let moving = self.edits.drag_start.is_some();
             if response.drag_stopped() {
                 self.edits.drag_start = None;
             }
@@ -209,7 +216,71 @@ impl App {
                 view_selection.map(|c| self.view.rotation.inverse().crop(c.bounded(w, h), (w, h)));
             self.edits.ratio = view_ratio.map(|r| if self.view.rotation.swapped() { 1.0 / r } else { r });
             self.align_selection();
+            if let (Some(points), Some(crop)) = (drawn, self.edits.selection) {
+                let to_source = self.view.rotation.inverse();
+                self.edits.outline = Some((crop, points.into_iter().map(|p| to_source.unit(p)).collect()));
+            } else if let (true, Some((owner, _)), Some(now)) =
+                (moving, self.edits.outline.as_mut(), self.edits.selection)
+            {
+                // The outline follows its selection while it is moved or resized.
+                if Some(*owner) == previous {
+                    *owner = now;
+                }
+            }
         }
+    }
+    /// Extends the freehand outline being drawn and keeps the selection on its bounding
+    /// rectangle. When the drag ends, returns the outline as fractions of that rectangle, or
+    /// clears the selection if the outline is too small.
+    fn lasso_input(
+        &mut self,
+        ctx: &egui::Context,
+        response: &egui::Response,
+        layout: &ImageLayout,
+        view_selection: &mut Option<Crop>,
+    ) -> Option<Vec<[f32; 2]>> {
+        let last = *self.edits.lasso.last()?;
+        if let Some(p) = ctx.input(|i| i.pointer.latest_pos()) {
+            let point = layout.view_point(p);
+            if ((point[0] - last[0]) * layout.sx).hypot((point[1] - last[1]) * layout.sy) >= 2.0 {
+                self.edits.lasso.push(point);
+            }
+        }
+        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, 0.0f32, 0.0f32);
+        for &[x, y] in &self.edits.lasso {
+            (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+        }
+        let (left, top) = (x0.floor() as u32, y0.floor() as u32);
+        let crop = Crop {
+            x: left,
+            y: top,
+            w: (x1.ceil() as u32).saturating_sub(left).max(1),
+            h: (y1.ceil() as u32).saturating_sub(top).max(1),
+        }
+        .bounded(layout.w, layout.h);
+        *view_selection = Some(crop);
+        if !response.drag_stopped() && ctx.input(|i| i.pointer.primary_down()) {
+            return None;
+        }
+        let lasso = std::mem::take(&mut self.edits.lasso);
+        if lasso.len() < 3 || crop.w < 2 || crop.h < 2 {
+            *view_selection = None;
+            return None;
+        }
+        let (fx, fy, fw, fh) = (crop.x as f32, crop.y as f32, crop.w as f32, crop.h as f32);
+        Some(lasso.into_iter().map(|[x, y]| [(x - fx) / fw, (y - fy) / fh]).collect())
+    }
+    /// The freehand outline being drawn.
+    fn draw_lasso(&self, ui: &egui::Ui, layout: &ImageLayout) {
+        let points: Vec<Pos2> = self
+            .edits
+            .lasso
+            .iter()
+            .map(|&[x, y]| layout.shown.min + Vec2::new(x * layout.sx, y * layout.sy))
+            .collect();
+        ui.painter()
+            .add(egui::Shape::line(points.clone(), Stroke::new(3.0_f32, Color32::from_black_alpha(150))));
+        ui.painter().add(egui::Shape::line(points, Stroke::new(1.5_f32, Color32::WHITE)));
     }
     /// Paints the image, through original-resolution tiles when the preview texture is too coarse.
     fn draw_image(
@@ -287,8 +358,13 @@ impl App {
                         *view_ratio = None;
                     }
                     self.edits.lossless = false;
+                    self.edits.outline = None;
                     *view_selection = Some(crop);
-                    self.edits.drag_start = Some((origin, crop, 0));
+                    if self.settings.selection_shape == crate::selection::Shape::Freehand {
+                        self.edits.lasso = vec![layout.view_point(origin)];
+                    } else {
+                        self.edits.drag_start = Some((origin, crop, 0));
+                    }
                     free_selection_started = true;
                 }
             }
@@ -300,7 +376,27 @@ impl App {
         let dark = Color32::from_black_alpha(145);
         let shaped = !self.edits.lossless;
         let ellipse = shaped && self.settings.selection_shape == crate::selection::Shape::Ellipse;
-        if shaped && self.edits.inverted {
+        let outline: Option<Vec<Pos2>> = self
+            .edits
+            .outline
+            .as_ref()
+            .filter(|(owner, _)| {
+                shaped
+                    && self.settings.selection_shape == crate::selection::Shape::Freehand
+                    && Some(*owner) == self.edits.selection
+            })
+            .map(|(_, points)| {
+                points
+                    .iter()
+                    .map(|&p| {
+                        let [u, v] = self.view.rotation.unit(p);
+                        sel.min + Vec2::new(u * sel.width(), v * sel.height())
+                    })
+                    .collect()
+            });
+        if outline.is_some() && self.edits.inverted {
+            // The outline alone marks a freehand selection whose inside stays untouched.
+        } else if shaped && self.edits.inverted {
             // The inside is what stays untouched: dim it instead of the surroundings.
             if ellipse {
                 ui.painter().add(egui::Shape::ellipse_filled(sel.center(), sel.size() / 2.0, dark));
@@ -318,6 +414,13 @@ impl App {
             }
         }
         ui.painter().rect_stroke(sel, 0.0, Stroke::new(1.0_f32, Color32::WHITE), egui::StrokeKind::Inside);
+        if let Some(points) = outline {
+            for stroke in
+                [Stroke::new(3.0_f32, Color32::from_black_alpha(150)), Stroke::new(1.5_f32, Color32::WHITE)]
+            {
+                ui.painter().add(egui::Shape::closed_line(points.clone(), stroke));
+            }
+        }
         if ellipse {
             let radius = sel.size() / 2.0;
             ui.painter().add(egui::Shape::ellipse_stroke(
@@ -765,6 +868,13 @@ impl ImageLayout {
             self.shown.min + Vec2::new(crop.x as f32 * self.sx, crop.y as f32 * self.sy),
             Vec2::new(crop.w as f32 * self.sx, crop.h as f32 * self.sy),
         )
+    }
+    /// The screen position `p` in view pixels, clamped to the image.
+    fn view_point(&self, p: Pos2) -> [f32; 2] {
+        [
+            ((p.x - self.shown.min.x) / self.sx).clamp(0.0, self.w as f32),
+            ((p.y - self.shown.min.y) / self.sy).clamp(0.0, self.h as f32),
+        ]
     }
     /// The view pixel under the screen position `p`, clamped to the image.
     fn pixel_at(&self, p: Pos2) -> (u32, u32) {

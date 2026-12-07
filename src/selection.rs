@@ -3,6 +3,7 @@
 
 use crate::model::Crop;
 use image::{Rgba, RgbaImage};
+use std::sync::Arc;
 
 /// The shape inscribed in the selection rectangle.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
@@ -10,6 +11,41 @@ pub enum Shape {
     #[default]
     Rectangle,
     Ellipse,
+    /// An outline drawn by hand; without one the selection is a rectangle.
+    Freehand,
+}
+
+/// A freehand outline: its points as fractions (0 to 1) of the selection rectangle, so that it
+/// follows the rectangle when the selection is moved or resized.
+pub type Outline = Arc<[[f32; 2]]>;
+
+/// The pixels of a `w`×`h` rectangle whose centres lie inside `outline` (even-odd rule), row by
+/// row.
+pub fn rasterize(outline: &[[f32; 2]], w: u32, h: u32) -> Vec<bool> {
+    let mut inside = vec![false; w as usize * h as usize];
+    if outline.len() < 3 {
+        return inside;
+    }
+    let points: Vec<(f32, f32)> = outline.iter().map(|&[u, v]| (u * w as f32, v * h as f32)).collect();
+    let mut crossings = Vec::new();
+    for y in 0..h {
+        let cy = y as f32 + 0.5;
+        crossings.clear();
+        for (i, &(x0, y0)) in points.iter().enumerate() {
+            let (x1, y1) = points[(i + 1) % points.len()];
+            if (y0 <= cy) != (y1 <= cy) {
+                crossings.push(x0 + (cy - y0) / (y1 - y0) * (x1 - x0));
+            }
+        }
+        crossings.sort_by(f32::total_cmp);
+        let row = &mut inside[(y * w) as usize..((y + 1) * w) as usize];
+        for &[from, to] in crossings.as_chunks::<2>().0 {
+            let start = (from - 0.5).ceil().clamp(0.0, w as f32) as usize;
+            let end = (to - 0.5).ceil().clamp(0.0, w as f32) as usize;
+            row[start..end.max(start)].fill(true);
+        }
+    }
+    inside
 }
 
 /// The guide lines drawn inside the selection.
@@ -36,14 +72,33 @@ impl Grid {
 }
 
 /// The part of the image an operation affects: the selection's shape, or everything outside it.
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub struct Area {
     pub crop: Crop,
     pub shape: Shape,
     pub inverted: bool,
+    /// For a freehand shape, which pixels of the selection rectangle it covers, row by row.
+    mask: Option<Arc<Vec<bool>>>,
 }
 
 impl Area {
+    /// The area of a rectangle, an ellipse, or a freehand `outline`; a freehand shape without an
+    /// outline is a rectangle.
+    pub fn new(crop: Crop, shape: Shape, inverted: bool, outline: Option<&[[f32; 2]]>) -> Self {
+        let mask = outline
+            .filter(|_| shape == Shape::Freehand)
+            .map(|outline| Arc::new(rasterize(outline, crop.w, crop.h)));
+        let shape = if shape == Shape::Freehand && mask.is_none() { Shape::Rectangle } else { shape };
+        Self { crop, shape, inverted, mask }
+    }
+    /// The same area with its rectangle at `crop`, which has the same size.
+    pub fn moved_to(&self, crop: Crop) -> Self {
+        Self { crop, ..self.clone() }
+    }
+    /// The area of everything else.
+    pub fn inverse(&self) -> Self {
+        Self { inverted: !self.inverted, ..self.clone() }
+    }
     /// Whether the pixel (x, y) belongs to the area.
     pub fn contains(&self, x: u32, y: u32) -> bool {
         let c = self.crop;
@@ -57,6 +112,9 @@ impl Area {
                     let dy = (y as f32 + 0.5 - c.y as f32 - ry) / ry;
                     dx * dx + dy * dy <= 1.0
                 }
+                Shape::Freehand => {
+                    self.mask.as_ref().is_none_or(|mask| mask[((y - c.y) * c.w + (x - c.x)) as usize])
+                }
             };
         inside != self.inverted
     }
@@ -67,7 +125,7 @@ impl Area {
 }
 
 /// `edited` where `area` contains the pixel, `original` elsewhere.
-pub fn blend(original: &RgbaImage, edited: &RgbaImage, area: Area) -> RgbaImage {
+pub fn blend(original: &RgbaImage, edited: &RgbaImage, area: &Area) -> RgbaImage {
     RgbaImage::from_fn(original.width(), original.height(), |x, y| {
         if area.contains(x, y) {
             *edited.get_pixel(x, y)
@@ -78,7 +136,7 @@ pub fn blend(original: &RgbaImage, edited: &RgbaImage, area: Area) -> RgbaImage 
 }
 
 /// The image with every pixel of `area` set to `color`.
-pub fn fill(image: &RgbaImage, area: Area, color: Rgba<u8>) -> RgbaImage {
+pub fn fill(image: &RgbaImage, area: &Area, color: Rgba<u8>) -> RgbaImage {
     let mut result = image.clone();
     for (x, y, pixel) in result.enumerate_pixels_mut() {
         if area.contains(x, y) {
@@ -88,12 +146,12 @@ pub fn fill(image: &RgbaImage, area: Area, color: Rgba<u8>) -> RgbaImage {
     result
 }
 
-/// The selection rectangle cut out of the image; pixels outside an elliptical shape become
-/// transparent.
-pub fn cut_out(image: &RgbaImage, crop: Crop, shape: Shape) -> RgbaImage {
+/// The rectangle of `area` cut out of the image; pixels outside its shape become transparent.
+pub fn cut_out(image: &RgbaImage, area: &Area) -> RgbaImage {
+    let crop = area.crop;
     let mut part = image::imageops::crop_imm(image, crop.x, crop.y, crop.w, crop.h).to_image();
-    if shape != Shape::Rectangle {
-        let local = Area { crop: Crop { x: 0, y: 0, ..crop }, shape, inverted: false };
+    if area.shape != Shape::Rectangle {
+        let local = Area { inverted: false, ..area.moved_to(Crop { x: 0, y: 0, ..crop }) };
         for (x, y, pixel) in part.enumerate_pixels_mut() {
             if !local.contains(x, y) {
                 pixel[3] = 0;
@@ -218,11 +276,11 @@ mod tests {
     #[test]
     fn ellipse_and_inverted_areas() {
         let crop = Crop { x: 0, y: 0, w: 10, h: 10 };
-        let ellipse = Area { crop, shape: Shape::Ellipse, inverted: false };
+        let ellipse = Area::new(crop, Shape::Ellipse, false, None);
         assert!(ellipse.contains(5, 5));
         assert!(!ellipse.contains(0, 0));
         assert!(!ellipse.contains(12, 5));
-        let outside = Area { inverted: true, ..ellipse };
+        let outside = ellipse.inverse();
         assert!(outside.contains(0, 0));
         assert!(outside.contains(12, 5));
         assert!(!outside.contains(5, 5));
@@ -231,14 +289,39 @@ mod tests {
     #[test]
     fn fill_and_cut_out_follow_the_shape() {
         let image = numbered(10, 10);
-        let area = Area { crop: Crop { x: 0, y: 0, w: 10, h: 10 }, shape: Shape::Ellipse, inverted: false };
-        let filled = fill(&image, area, Rgba([9, 9, 9, 9]));
+        let area = Area::new(Crop { x: 0, y: 0, w: 10, h: 10 }, Shape::Ellipse, false, None);
+        let filled = fill(&image, &area, Rgba([9, 9, 9, 9]));
         assert_eq!(filled.get_pixel(5, 5).0, [9, 9, 9, 9]);
         assert_eq!(filled.get_pixel(0, 0), image.get_pixel(0, 0));
-        let part = cut_out(&image, Crop { x: 2, y: 2, w: 6, h: 6 }, Shape::Ellipse);
+        let part = cut_out(&image, &Area::new(Crop { x: 2, y: 2, w: 6, h: 6 }, Shape::Ellipse, false, None));
         assert_eq!(part.dimensions(), (6, 6));
         assert_eq!(part.get_pixel(0, 0)[3], 0);
         assert_eq!(part.get_pixel(3, 3).0, [5, 5, 0, 255]);
+    }
+
+    #[test]
+    fn freehand_outlines_follow_the_rectangle() {
+        // A triangle over the left half and the bottom edge of a 10 × 10 rectangle.
+        let triangle: [[f32; 2]; 3] = [[0.0, 0.0], [0.5, 1.0], [0.0, 1.0]];
+        let mask = rasterize(&triangle, 10, 10);
+        assert!(mask[9 * 10 + 1] && !mask[9 * 10 + 6] && !mask[9]);
+        let area = Area::new(Crop { x: 20, y: 30, w: 10, h: 10 }, Shape::Freehand, false, Some(&triangle));
+        assert!(area.contains(21, 39));
+        assert!(!area.contains(28, 31));
+        assert!(!area.contains(5, 5));
+        assert!(area.inverse().contains(28, 31));
+        let moved = area.moved_to(Crop { x: 0, y: 0, w: 10, h: 10 });
+        assert!(moved.contains(1, 9) && !moved.contains(8, 1));
+        let part = cut_out(&numbered(40, 40), &area);
+        assert_eq!((part.get_pixel(1, 9)[3], part.get_pixel(8, 1)[3]), (255, 0));
+        // Without an outline a freehand selection is the whole rectangle.
+        let plain = Area::new(Crop { x: 0, y: 0, w: 4, h: 4 }, Shape::Freehand, false, None);
+        assert!(plain.is_plain_rectangle() && plain.contains(3, 0));
+        // A concave outline: the notch between the two arms is outside.
+        let u: [[f32; 2]; 8] =
+            [[0.0, 0.0], [0.3, 0.0], [0.3, 0.6], [0.7, 0.6], [0.7, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        let mask = rasterize(&u, 10, 10);
+        assert!(mask[10 + 1] && !mask[10 + 5] && mask[10 + 8] && mask[8 * 10 + 5]);
     }
 
     #[test]

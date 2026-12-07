@@ -2,14 +2,22 @@
 //! documents from images.
 
 use crate::{
-    app::{messages::Message, App},
+    app::{
+        dialogs::{Dialog, PageEditor},
+        messages::Message,
+        App,
+    },
     backend::{self, Format, Loaded},
     error,
     i18n::t,
     pages, platform,
 };
 use eframe::egui;
-use std::{path::PathBuf, sync::Arc};
+use image::RgbaImage;
+use std::{
+    path::PathBuf,
+    sync::{atomic::Ordering, Arc},
+};
 
 impl App {
     /// Whether the open file has more than one page.
@@ -70,6 +78,65 @@ impl App {
                 self.view.pan = egui::Vec2::ZERO;
                 self.view.align = true;
                 self.update_texture(ctx);
+            }
+            Err(error) => self.fail(error),
+        }
+    }
+    /// Opens the Edit pages dialog on the open document and loads its page thumbnails.
+    pub(crate) fn edit_pages(&mut self) {
+        let Some(path) = self.document.path.clone().filter(|_| self.multipage() && !self.background.busy)
+        else {
+            return;
+        };
+        let count = self.document.pages;
+        let editor = PageEditor::new(path.clone(), count);
+        let closed = editor.closed.clone();
+        self.feedback.dialog = Some(Dialog::PageEditor(Box::new(editor)));
+        let reporter = self.background.jobs.sender();
+        self.background.jobs.spawn(move || {
+            let thumbnail = |n: usize| {
+                let pixels = backend::load_magick_page(&path, None, n)
+                    .ok()
+                    .filter(|_| !closed.load(Ordering::Relaxed))
+                    .map(|loaded| Arc::new(crate::pixels::fit_within(&*loaded.pixels, 96, 96)));
+                Message::PageThumbnail(path.clone(), n, pixels)
+            };
+            for n in 0..count - 1 {
+                if closed.load(Ordering::Relaxed) {
+                    return Message::PageThumbnail(path.clone(), n, None);
+                }
+                reporter.send(thumbnail(n));
+            }
+            thumbnail(count - 1)
+        });
+    }
+    pub(crate) fn on_page_thumbnail(&mut self, path: PathBuf, page: usize, pixels: Option<Arc<RgbaImage>>) {
+        if let (Some(Dialog::PageEditor(editor)), Some(pixels)) = (&mut self.feedback.dialog, pixels) {
+            if editor.path == path {
+                editor.arrived.push((page, pixels));
+            }
+        }
+    }
+    /// Writes `pages` as the document at `dest` in the background.
+    pub(crate) fn save_pages(&mut self, pages: Vec<pages::NewPage>, dest: PathBuf) {
+        let Some(document) = self.document.path.clone().filter(|_| !self.background.busy) else {
+            return;
+        };
+        let quality = self.settings.save_quality;
+        self.background.busy = true;
+        self.background.saves.begin();
+        self.background.jobs.spawn(move || {
+            let result = pages::rebuild(&document, &pages, &dest, quality);
+            Message::PagesSaved(dest, result)
+        });
+    }
+    pub(crate) fn on_pages_saved(&mut self, path: PathBuf, result: error::Result<()>) {
+        self.background.busy = false;
+        match result {
+            Ok(()) => {
+                self.edits.dirty = false;
+                self.open(path);
+                self.toast(t("Pages saved."));
             }
             Err(error) => self.fail(error),
         }

@@ -7,7 +7,10 @@ use crate::{
     publish::{self, Collision},
 };
 use image::RgbaImage;
-use std::path::{Path, PathBuf};
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
 
 /// Extensions of formats that can hold several pages.
 const MULTIPAGE: &[&str] = &["tif", "tiff", "pdf", "dcx"];
@@ -86,6 +89,67 @@ pub fn append(document: &Path, image: &RgbaImage) -> Result<()> {
     publish::publish(staged, document, Collision::Replace)
 }
 
+/// Where a page of a rebuilt document comes from.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PageSource {
+    /// Page `n` (from 0) of the document being rebuilt.
+    Page(usize),
+    /// The first page of an image file.
+    File(PathBuf),
+}
+
+/// A page of a rebuilt document: its source, turned clockwise by `turns` quarter turns.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NewPage {
+    pub source: PageSource,
+    pub turns: u8,
+}
+
+/// The ImageMagick arguments that read `pages` in order, each turned as asked, from `document`
+/// and image files.
+fn rebuild_inputs(document: &Path, pages: &[NewPage]) -> Vec<OsString> {
+    let mut args: Vec<OsString> = Vec::new();
+    for page in pages {
+        let input = match &page.source {
+            PageSource::Page(n) => format!("{}[{n}]", document.to_string_lossy()),
+            PageSource::File(path) => format!("{}[0]", path.to_string_lossy()),
+        };
+        let vector = match &page.source {
+            PageSource::Page(_) => backend::is_vector(document),
+            PageSource::File(path) => backend::is_vector(path),
+        };
+        args.push("(".into());
+        if vector {
+            args.extend(["-density", backend::VECTOR_DPI, "-background", "white"].map(OsString::from));
+        }
+        args.push(input.into());
+        args.push("-auto-orient".into());
+        if page.turns % 4 != 0 {
+            args.extend(["-rotate".into(), (u32::from(page.turns % 4) * 90).to_string().into()]);
+        }
+        args.push(")".into());
+    }
+    args
+}
+
+/// Writes `pages` of `document` (reordered, turned, removed or taken from other files) as a TIFF
+/// or PDF at `dest`, which may be `document` itself: the new file replaces it only once it is
+/// complete.
+pub fn rebuild(document: &Path, pages: &[NewPage], dest: &Path, quality: u8) -> Result<()> {
+    if pages.is_empty() {
+        return Err(Error::Message("A document needs at least one page."));
+    }
+    let format = Format::from_path(dest)
+        .filter(|f| matches!(f, Format::Tiff | Format::Pdf))
+        .ok_or(Error::Message("Choose a TIFF or PDF document."))?;
+    let staged = publish::stage_in(dest.parent().unwrap_or(Path::new(".")), &format!(".{}", format.ext()))?;
+    let target = format!("{}:{}", format.coder(), staged.path().to_string_lossy());
+    let mut c = command("magick");
+    c.args(rebuild_inputs(document, pages)).arg("-adjoin").args(document_args(format, quality)).arg(target);
+    checked(&mut c)?;
+    publish::publish(staged, dest, Collision::Replace)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,6 +161,42 @@ mod tests {
         assert!(!multipage(Path::new("c.png")));
         assert_eq!(document_args(Format::Tiff, 90), ["-compress", "LZW"]);
         assert_eq!(document_args(Format::Pdf, 80), ["-quality", "80", "-compress", "JPEG"]);
+    }
+
+    #[test]
+    fn rebuild_reads_pages_in_order_with_their_turns() {
+        let pages = [
+            NewPage { source: PageSource::Page(2), turns: 0 },
+            NewPage { source: PageSource::File(PathBuf::from("extra.png")), turns: 1 },
+            NewPage { source: PageSource::Page(0), turns: 6 },
+        ];
+        let args: Vec<String> = rebuild_inputs(Path::new("doc.tif"), &pages)
+            .into_iter()
+            .map(|a| a.into_string().unwrap())
+            .collect();
+        assert_eq!(
+            args,
+            [
+                "(",
+                "doc.tif[2]",
+                "-auto-orient",
+                ")",
+                "(",
+                "extra.png[0]",
+                "-auto-orient",
+                "-rotate",
+                "90",
+                ")",
+                "(",
+                "doc.tif[0]",
+                "-auto-orient",
+                "-rotate",
+                "180",
+                ")"
+            ]
+        );
+        let pdf = rebuild_inputs(Path::new("doc.pdf"), &pages[..1]);
+        assert_eq!(pdf[1..5], ["-density", "150", "-background", "white"].map(OsString::from));
     }
 
     /// Needs ImageMagick: `cargo test --bin lumeview pages_round_trip -- --ignored`.
@@ -122,5 +222,17 @@ mod tests {
         std::fs::create_dir(&out).unwrap();
         assert_eq!(extract(&tiff, &out, "all").unwrap(), 4);
         assert!(out.join("all_page004.png").is_file());
+        // Last page first and turned, the second page dropped, a file inserted, in place.
+        let pages = [
+            NewPage { source: PageSource::Page(3), turns: 1 },
+            NewPage { source: PageSource::File(files[2].clone()), turns: 0 },
+            NewPage { source: PageSource::Page(0), turns: 0 },
+        ];
+        rebuild(&tiff, &pages, &tiff, 90).unwrap();
+        assert_eq!(count(&tiff).unwrap(), 3);
+        let first = backend::load_magick_page(&tiff, None, 0).unwrap().pixels;
+        assert_eq!((first.dimensions(), first.get_pixel(0, 0).0), ((6, 8), [0, 200, 0, 255]));
+        let second = backend::load_magick_page(&tiff, None, 1).unwrap().pixels;
+        assert_eq!(second.get_pixel(0, 0).0, [200, 0, 0, 255]);
     }
 }

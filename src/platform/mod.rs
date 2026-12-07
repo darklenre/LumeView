@@ -7,11 +7,20 @@ mod parent_window;
 #[cfg(not(windows))]
 mod print_portal;
 #[cfg(any(windows, test))]
+mod print_tiff;
+#[cfg(any(windows, test))]
 mod save_filter;
 #[cfg(not(windows))]
 mod unix;
 #[cfg(windows)]
 mod windows;
+
+/// The pages of a print job: how many, and the function that renders page `n` (from 0). The
+/// pages are rendered one at a time on a worker thread once the print dialog is confirmed.
+pub struct PrintPages {
+    pub count: usize,
+    pub render: Box<dyn FnMut(usize) -> crate::error::Result<image::RgbaImage> + Send>,
+}
 
 /// How far printing has got when [`print`] reports back.
 pub enum PrintProgress {

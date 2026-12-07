@@ -67,6 +67,102 @@ impl Default for Corrections {
     }
 }
 
+/// Tone curves: control points (input, output) for the colour channels together (index 0) and
+/// for red, green and blue (1 to 3), sorted by input. Each channel's own curve is applied first,
+/// then the shared one.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Curves {
+    points: [[[u8; 2]; Curves::MAX]; 4],
+    counts: [u8; 4],
+}
+
+impl Default for Curves {
+    fn default() -> Self {
+        let mut points = [[[0; 2]; Curves::MAX]; 4];
+        for channel in &mut points {
+            channel[1] = [255, 255];
+        }
+        Self { points, counts: [2; 4] }
+    }
+}
+
+impl Curves {
+    pub const MAX: usize = 12;
+    pub fn points(&self, channel: usize) -> &[[u8; 2]] {
+        &self.points[channel][..usize::from(self.counts[channel])]
+    }
+    /// Replaces the points of `channel`: sorted by input, one per input, at most [`Self::MAX`],
+    /// and at least one.
+    pub fn set(&mut self, channel: usize, points: &[[u8; 2]]) {
+        let mut sorted = points.to_vec();
+        sorted.sort_by_key(|p| p[0]);
+        sorted.dedup_by_key(|p| p[0]);
+        sorted.truncate(Self::MAX);
+        if sorted.is_empty() {
+            sorted.push([0, 0]);
+        }
+        self.points[channel][..sorted.len()].copy_from_slice(&sorted);
+        self.counts[channel] = sorted.len() as u8;
+    }
+    /// The output of every input value of `channel`'s curve: a monotone cubic through the points
+    /// (Fritsch–Carlson), flat before the first point and after the last.
+    pub fn table(&self, channel: usize) -> [u8; 256] {
+        let points = self.points(channel);
+        let xs: Vec<f32> = points.iter().map(|p| f32::from(p[0])).collect();
+        let ys: Vec<f32> = points.iter().map(|p| f32::from(p[1])).collect();
+        let n = points.len();
+        let mut table = [0u8; 256];
+        if n == 1 {
+            return [points[0][1]; 256];
+        }
+        let delta: Vec<f32> = (0..n - 1).map(|k| (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k])).collect();
+        let mut m = vec![0.0f32; n];
+        m[0] = delta[0];
+        m[n - 1] = delta[n - 2];
+        for k in 1..n - 1 {
+            m[k] = if delta[k - 1] * delta[k] <= 0.0 { 0.0 } else { (delta[k - 1] + delta[k]) / 2.0 };
+        }
+        for k in 0..n - 1 {
+            if delta[k] == 0.0 {
+                m[k] = 0.0;
+                m[k + 1] = 0.0;
+            } else {
+                let (a, b) = (m[k] / delta[k], m[k + 1] / delta[k]);
+                let s = a * a + b * b;
+                if s > 9.0 {
+                    let t = 3.0 / s.sqrt();
+                    m[k] = t * a * delta[k];
+                    m[k + 1] = t * b * delta[k];
+                }
+            }
+        }
+        for (x, out) in table.iter_mut().enumerate() {
+            let x = x as f32;
+            let y = if x <= xs[0] {
+                ys[0]
+            } else if x >= xs[n - 1] {
+                ys[n - 1]
+            } else {
+                let k = xs.iter().rposition(|&xk| xk <= x).unwrap_or(0).min(n - 2);
+                let h = xs[k + 1] - xs[k];
+                let t = (x - xs[k]) / h;
+                let (t2, t3) = (t * t, t * t * t);
+                (2.0 * t3 - 3.0 * t2 + 1.0) * ys[k]
+                    + (t3 - 2.0 * t2 + t) * h * m[k]
+                    + (-2.0 * t3 + 3.0 * t2) * ys[k + 1]
+                    + (t3 - t2) * h * m[k + 1]
+            };
+            *out = y.round().clamp(0.0, 255.0) as u8;
+        }
+        table
+    }
+    /// The red, green and blue tables with each channel's curve followed by the shared one.
+    pub fn tables(&self) -> [[u8; 256]; 3] {
+        let shared = self.table(0);
+        std::array::from_fn(|c| self.table(c + 1).map(|v| shared[usize::from(v)]))
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Effect {
     Grayscale,
@@ -77,6 +173,7 @@ pub enum Effect {
     ShowChannel(Channel),
     AutoLevels,
     Corrections(Corrections),
+    Curves(Curves),
     BrightnessContrast {
         brightness: f32,
         contrast: f32,
@@ -128,6 +225,7 @@ pub enum Effect {
 pub fn catalog() -> Vec<Effect> {
     vec![
         Effect::Corrections(Corrections::default()),
+        Effect::Curves(Curves::default()),
         Effect::BrightnessContrast { brightness: 0.0, contrast: 0.0 },
         Effect::Saturation(100.0),
         Effect::Temperature(0.0),
@@ -179,6 +277,7 @@ impl Effect {
             Effect::ShowChannel(_) => t("Show channel"),
             Effect::AutoLevels => t("Auto-adjust colors"),
             Effect::Corrections(_) => t("Color corrections"),
+            Effect::Curves(_) => t("Curves"),
             Effect::BrightnessContrast { .. } => t("Brightness and contrast"),
             Effect::Saturation(_) => t("Saturation"),
             Effect::Temperature(_) => t("Warm or cool tones"),
@@ -219,8 +318,9 @@ impl Effect {
         )
     }
 
-    /// The controls of the effect's settings; true when one changed.
-    fn controls(&mut self, ui: &mut egui::Ui) -> bool {
+    /// The controls of the effect's settings; true when one changed. `histogram` holds the red,
+    /// green, blue and luminance counts of the image the effect applies to.
+    fn controls(&mut self, ui: &mut egui::Ui, histogram: &[[u32; 256]; 4]) -> bool {
         let mut changed = false;
         let slider =
             |ui: &mut egui::Ui, value: &mut f32, range: std::ops::RangeInclusive<f32>, label: &str| {
@@ -237,6 +337,7 @@ impl Effect {
                         ui.add(egui::Slider::new(value, -100.0..=100.0).text(channel.name())).changed();
                 }
             }
+            Effect::Curves(curves) => changed |= curves_editor(ui, curves, histogram),
             Effect::BrightnessContrast { brightness, contrast } => {
                 changed |= slider(ui, brightness, -100.0..=100.0, "Brightness");
                 changed |= slider(ui, contrast, -100.0..=100.0, "Contrast");
@@ -365,6 +466,16 @@ pub fn apply(source: &RgbaImage, effect: Effect) -> RgbaImage {
         Effect::Button3d(width) => filters::button_3d(source, width),
         Effect::StainedGlass(size) => filters::stained_glass(source, size),
         Effect::TiltShift { focus, blur, saturation } => filters::tilt_shift(source, focus, blur, saturation),
+        Effect::Curves(curves) => {
+            let tables = curves.tables();
+            let mut result = source.clone();
+            for pixel in result.pixels_mut() {
+                for (value, table) in pixel.0.iter_mut().zip(&tables) {
+                    *value = table[usize::from(*value)];
+                }
+            }
+            result
+        }
         _ => {
             let mut result = source.clone();
             for pixel in result.pixels_mut() {
@@ -382,13 +493,13 @@ pub fn apply_in(source: &RgbaImage, effect: Effect, area: Option<Area>) -> RgbaI
         return apply(source, effect);
     };
     if area.inverted {
-        return selection::blend(source, &apply(source, effect), area);
+        return selection::blend(source, &apply(source, effect), &area);
     }
     let c = area.crop;
     let inside = image::imageops::crop_imm(source, c.x, c.y, c.w, c.h).to_image();
     let mut edited = apply(&inside, effect);
     if !area.is_plain_rectangle() {
-        edited = selection::blend(&inside, &edited, Area { crop: Crop { x: 0, y: 0, ..c }, ..area });
+        edited = selection::blend(&inside, &edited, &area.moved_to(Crop { x: 0, y: 0, ..c }));
     }
     let mut result = source.clone();
     image::imageops::replace(&mut result, &edited, i64::from(c.x), i64::from(c.y));
@@ -501,6 +612,7 @@ pub struct Adjustment {
     overview: RgbaImage,
     detail: RgbaImage,
     on_selection: bool,
+    histogram: [[u32; 256]; 4],
     before: Option<(bool, egui::TextureHandle)>,
     after: Option<egui::TextureHandle>,
 }
@@ -515,8 +627,10 @@ impl Adjustment {
         let detail =
             image::imageops::crop_imm(source, area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h)
                 .to_image();
+        let overview = crate::pixels::fit_within(&*inside, PREVIEW.0, PREVIEW.1);
         Self {
-            overview: crate::pixels::fit_within(&*inside, PREVIEW.0, PREVIEW.1),
+            histogram: colors::histogram(&overview, None),
+            overview,
             detail,
             on_selection: region.is_some(),
             selected: selected.min(catalog.len().saturating_sub(1)),
@@ -545,7 +659,7 @@ impl Adjustment {
                 }
             });
         ui.add_space(4.0);
-        changed |= self.catalog[self.selected].controls(ui);
+        changed |= self.catalog[self.selected].controls(ui, &self.histogram);
         let effect = self.effect();
         let spatial = effect.spatial();
         let base = if spatial { &self.detail } else { &self.overview };
@@ -578,6 +692,128 @@ impl Adjustment {
         }
         ui.button(t("Apply")).clicked()
     }
+}
+
+/// The curve of one channel drawn over its histogram: a drag moves the nearest point, a click
+/// adds one, a right-click removes one. True when the curves changed.
+fn curves_editor(ui: &mut egui::Ui, curves: &mut Curves, histogram: &[[u32; 256]; 4]) -> bool {
+    use egui::{pos2, Color32, Stroke};
+    let id = ui.id().with("curves");
+    let mut changed = false;
+    let mut channel: usize = ui.data(|d| d.get_temp(id.with("channel"))).unwrap_or(0);
+    ui.horizontal(|ui| {
+        ui.radio_value(&mut channel, 0, "RGB");
+        for (index, option) in Channel::COLORS.into_iter().enumerate() {
+            ui.radio_value(&mut channel, index + 1, option.name());
+        }
+        if ui.button(t("Reset")).clicked() {
+            curves.set(channel, &[[0, 0], [255, 255]]);
+            changed = true;
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(id.with("channel"), channel));
+    let (rect, response) = ui.allocate_exact_size(egui::Vec2::splat(200.0), egui::Sense::click_and_drag());
+    let to_screen = |[x, y]: [u8; 2]| {
+        pos2(
+            rect.left() + f32::from(x) / 255.0 * rect.width(),
+            rect.bottom() - f32::from(y) / 255.0 * rect.height(),
+        )
+    };
+    let from_screen = |p: egui::Pos2| {
+        let v = |t: f32| (t * 255.0).round().clamp(0.0, 255.0) as u8;
+        [v((p.x - rect.left()) / rect.width()), v((rect.bottom() - p.y) / rect.height())]
+    };
+    let mut points = curves.points(channel).to_vec();
+    let nearest = |points: &[[u8; 2]], p: egui::Pos2| {
+        points
+            .iter()
+            .enumerate()
+            .map(|(i, &q)| (i, to_screen(q).distance(p)))
+            .filter(|&(_, d)| d <= 8.0)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(i, _)| i)
+    };
+    let drag_id = id.with("drag");
+    let insert = |points: &mut Vec<[u8; 2]>, point: [u8; 2]| {
+        if points.len() >= Curves::MAX || points.iter().any(|p| p[0] == point[0]) {
+            return None;
+        }
+        let index = points.iter().position(|p| p[0] > point[0]).unwrap_or(points.len());
+        points.insert(index, point);
+        Some(index)
+    };
+    if let Some(p) = response.interact_pointer_pos() {
+        if response.drag_started_by(egui::PointerButton::Primary) {
+            let start = ui.input(|i| i.pointer.press_origin()).unwrap_or(p);
+            let index = nearest(&points, start).or_else(|| insert(&mut points, from_screen(start)));
+            ui.data_mut(|d| d.insert_temp(drag_id, index));
+        }
+        let dragging: Option<usize> = ui.data(|d| d.get_temp(drag_id)).flatten();
+        if let Some(index) = dragging.filter(|&i| i < points.len() && response.dragged()) {
+            let [x, y] = from_screen(p);
+            let low = if index == 0 { 0 } else { points[index - 1][0].saturating_add(1) };
+            let high = points.get(index + 1).map_or(255, |q| q[0].saturating_sub(1));
+            points[index] = [x.clamp(low, high.max(low)), y];
+        } else if response.clicked() && nearest(&points, p).is_none() {
+            insert(&mut points, from_screen(p));
+        } else if response.secondary_clicked() && points.len() > 2 {
+            if let Some(index) = nearest(&points, p) {
+                points.remove(index);
+            }
+        }
+    }
+    if response.drag_stopped() {
+        ui.data_mut(|d| d.remove::<Option<usize>>(drag_id));
+    }
+    if points != curves.points(channel) {
+        curves.set(channel, &points);
+        changed = true;
+    }
+    let painter = ui.painter_at(rect);
+    let visuals = ui.visuals();
+    painter.rect_filled(rect, 0.0, visuals.extreme_bg_color);
+    let counts = &histogram[if channel == 0 { 3 } else { channel - 1 }];
+    let peak = counts.iter().copied().max().unwrap_or(0).max(1) as f32;
+    let bar = match channel {
+        1 => Color32::from_rgba_unmultiplied(220, 60, 60, 70),
+        2 => Color32::from_rgba_unmultiplied(60, 190, 60, 70),
+        3 => Color32::from_rgba_unmultiplied(70, 110, 230, 70),
+        _ => visuals.weak_text_color().gamma_multiply(0.35),
+    };
+    for (x, &count) in counts.iter().enumerate() {
+        let height = (count as f32 / peak).sqrt() * rect.height();
+        let left = rect.left() + x as f32 / 256.0 * rect.width();
+        painter.rect_filled(
+            egui::Rect::from_min_max(
+                pos2(left, rect.bottom() - height),
+                pos2(left + rect.width() / 256.0, rect.bottom()),
+            ),
+            0.0,
+            bar,
+        );
+    }
+    let grid = Stroke::new(1.0_f32, visuals.weak_text_color().gamma_multiply(0.3));
+    for step in 1..4 {
+        let f = step as f32 / 4.0;
+        painter.vline(rect.left() + rect.width() * f, rect.y_range(), grid);
+        painter.hline(rect.x_range(), rect.top() + rect.height() * f, grid);
+    }
+    painter.line_segment([rect.left_bottom(), rect.right_top()], grid);
+    let line = match channel {
+        1 => Color32::from_rgb(230, 70, 70),
+        2 => Color32::from_rgb(70, 200, 70),
+        3 => Color32::from_rgb(90, 130, 255),
+        _ => visuals.strong_text_color(),
+    };
+    let table = curves.table(channel);
+    let curve: Vec<egui::Pos2> = (0..=255u8).map(|x| to_screen([x, table[usize::from(x)]])).collect();
+    painter.add(egui::Shape::line(curve, Stroke::new(2.0_f32, line)));
+    for &point in curves.points(channel) {
+        painter.circle(to_screen(point), 4.5, visuals.extreme_bg_color, Stroke::new(1.5_f32, line));
+    }
+    painter.rect_stroke(rect, 0.0, visuals.widgets.noninteractive.bg_stroke, egui::StrokeKind::Inside);
+    ui.small(t("Drag a point to move it; click to add one, right-click to remove it."));
+    changed
 }
 
 fn texture(ctx: &egui::Context, name: &str, pixels: &RgbaImage) -> egui::TextureHandle {
@@ -681,20 +917,37 @@ mod tests {
     #[test]
     fn effects_stay_inside_the_selection() {
         let source = RgbaImage::from_pixel(4, 4, image::Rgba([10, 20, 30, 255]));
-        let area = Area { crop: Crop { x: 1, y: 1, w: 2, h: 2 }, shape: Shape::Rectangle, inverted: false };
-        let result = apply_in(&source, Effect::Negative, Some(area));
+        let area = Area::new(Crop { x: 1, y: 1, w: 2, h: 2 }, Shape::Rectangle, false, None);
+        let result = apply_in(&source, Effect::Negative, Some(area.clone()));
         assert_eq!(result.get_pixel(1, 2).0, [245, 235, 225, 255]);
         assert_eq!(result.get_pixel(0, 0), source.get_pixel(0, 0));
         assert_eq!(result.get_pixel(3, 3), source.get_pixel(3, 3));
-        let outside = apply_in(&source, Effect::Negative, Some(Area { inverted: true, ..area }));
+        let outside = apply_in(&source, Effect::Negative, Some(area.inverse()));
         assert_eq!(outside.get_pixel(1, 2), source.get_pixel(1, 2));
         assert_eq!(outside.get_pixel(0, 0).0, [245, 235, 225, 255]);
         let big = RgbaImage::from_pixel(10, 10, image::Rgba([10, 20, 30, 255]));
-        let ellipse =
-            Area { crop: Crop { x: 0, y: 0, w: 10, h: 10 }, shape: Shape::Ellipse, inverted: false };
+        let ellipse = Area::new(Crop { x: 0, y: 0, w: 10, h: 10 }, Shape::Ellipse, false, None);
         let round = apply_in(&big, Effect::Negative, Some(ellipse));
         assert_eq!(round.get_pixel(5, 5).0, [245, 235, 225, 255]);
         assert_eq!(round.get_pixel(0, 0), big.get_pixel(0, 0));
+    }
+    #[test]
+    fn curves_interpolate_without_overshoot_and_compose() {
+        let mut curves = Curves::default();
+        assert_eq!(curves.table(0), std::array::from_fn(|i| i as u8));
+        curves.set(0, &[[255, 255], [0, 0], [64, 128], [64, 10]]);
+        assert_eq!(curves.points(0), &[[0, 0], [64, 128], [255, 255]]);
+        let table = curves.table(0);
+        assert_eq!((table[0], table[64], table[255]), (0, 128, 255));
+        assert!(table.windows(2).all(|w| w[0] <= w[1]), "monotone points give a monotone curve");
+        curves.set(1, &[[0, 255], [255, 0]]);
+        curves.set(0, &[[0, 0], [255, 255]]);
+        let source = RgbaImage::from_pixel(1, 1, image::Rgba([10, 20, 30, 40]));
+        assert_eq!(apply(&source, Effect::Curves(curves)).get_pixel(0, 0).0, [245, 20, 30, 40]);
+        let mut flat = Curves::default();
+        flat.set(2, &[[0, 100], [100, 100], [200, 200], [255, 200]]);
+        let table = flat.table(2);
+        assert!(table[..=100].iter().all(|&v| v == 100) && table[200..].iter().all(|&v| v == 200));
     }
     #[test]
     fn every_kind_appears_once_in_the_catalog() {
