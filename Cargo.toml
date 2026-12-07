@@ -26,13 +26,14 @@ chrono = "0.4"
 # NeuQuant palettes for colour reduction; already built for the GIF encoder of image.
 color_quant = "1.1"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+# Slideshow music, decoded and played in the app so that it pauses with the slideshow.
+rodio = { version = "0.23", default-features = false, features = ["playback", "flac", "mp3", "mp4", "vorbis", "wav"] }
 
 # Printing through the XDG desktop portal (same ashpd as rfd, so no new crates).
 [target.'cfg(not(windows))'.dependencies]
 # raw_handle + wayland: print dialog parented to the main window (x11:<xid> or xdg-foreign).
 ashpd = { version = "0.11", default-features = false, features = ["async-std", "raw_handle", "wayland"] }
 pollster = "0.4"
-libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58.0", features = ["implement", "Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common"] }

@@ -112,8 +112,8 @@ pub(crate) struct Slideshow {
     pub(crate) transition: crate::slideshow::Transition,
     /// The time and text that images of the slideshow list set for themselves.
     pub(crate) notes: std::collections::HashMap<std::path::PathBuf, crate::slideshow::SlideNote>,
-    /// The music player, while the slideshow plays music.
-    pub(crate) music: Option<std::process::Child>,
+    /// The music, while the slideshow plays one.
+    pub(crate) music: Option<crate::music::Music>,
 }
 
 /// Playback state of an animated image.

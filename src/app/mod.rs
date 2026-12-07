@@ -556,6 +556,9 @@ impl eframe::App for App {
         if !self.slideshow.active {
             self.stop_music();
         }
+        if let Some(music) = &self.slideshow.music {
+            music.set_paused(self.slideshow.paused);
+        }
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
             if !self.background.busy
                 && !self.edits.editor.pending()
