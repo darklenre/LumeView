@@ -590,6 +590,7 @@ impl App {
         }
         for (label, effect) in [
             ("Color corrections", Effect::Corrections(effects::Corrections::default())),
+            ("Curves", Effect::Curves(effects::Curves::default())),
             ("Brightness and contrast", Effect::BrightnessContrast { brightness: 0.0, contrast: 0.0 }),
             ("Saturation", Effect::Saturation(100.0)),
             ("Warm or cool tones", Effect::Temperature(0.0)),
